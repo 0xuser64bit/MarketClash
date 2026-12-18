@@ -1,0 +1,74 @@
+import Phaser from "phaser";
+import { AppError } from "@/lib/errors";
+import { BootScene } from "./scenes/boot-scene";
+
+/**
+ * The only entry point into the Phaser runtime.
+ *
+ * Rules for src/game (enforced by ESLint): no React, no Next.js, no Solana or MagicBlock
+ * SDKs. The runtime renders state it is given and reports player intent; it never signs,
+ * sends transactions or decides authoritative match outcomes.
+ */
+
+export const GAME_WIDTH = 1024;
+export const GAME_HEIGHT = 768;
+
+export interface CreateGameOptions {
+  /** Element the canvas is appended to. Must be attached to the document. */
+  parent: HTMLElement;
+  /** `"headless"` runs without a renderer; used by tests. Defaults to `"auto"`. */
+  renderer?: "auto" | "headless";
+}
+
+export interface GameHandle {
+  readonly game: Phaser.Game;
+  /** Resolves when Phaser emits READY (renderer and textures booted; scenes start next). */
+  readonly ready: Promise<void>;
+  /**
+   * Tears the game down and removes its canvas. Idempotent. Resolves after Phaser emits
+   * DESTROY, which happens on the next loop step (also when called before READY).
+   */
+  destroy(): Promise<void>;
+}
+
+export function createGame({
+  parent,
+  renderer = "auto",
+}: CreateGameOptions): GameHandle {
+  if (!parent.isConnected) {
+    throw new AppError(
+      "GAME_RUNTIME",
+      "Game parent element is not attached to the document.",
+    );
+  }
+
+  const game = new Phaser.Game({
+    type: renderer === "headless" ? Phaser.HEADLESS : Phaser.AUTO,
+    parent,
+    width: GAME_WIDTH,
+    height: GAME_HEIGHT,
+    backgroundColor: "#0b0d12",
+    banner: false,
+    scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+    scene: [BootScene],
+    ...(renderer === "headless" && { audio: { noAudio: true } }),
+  });
+
+  const ready = new Promise<void>((resolve) => {
+    game.events.once(Phaser.Core.Events.READY, () => resolve());
+  });
+
+  let destroyed: Promise<void> | undefined;
+
+  return {
+    game,
+    ready,
+    destroy() {
+      destroyed ??= new Promise<void>((resolve) => {
+        game.events.once(Phaser.Core.Events.DESTROY, () => resolve());
+        game.destroy(true);
+      });
+      return destroyed;
+    },
+  };
+}

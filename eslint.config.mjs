@@ -40,6 +40,47 @@ const eslintConfig = defineConfig([
     },
   },
   {
+    // The Phaser runtime is framework- and chain-agnostic (ADR 0004).
+    files: ["src/game/**/*.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: [
+                "react",
+                "react-dom",
+                "react/*",
+                "react-dom/*",
+                "next",
+                "next/*",
+              ],
+              message:
+                "src/game must not depend on React or Next.js (ADR 0004).",
+            },
+            {
+              group: [
+                "@solana/*",
+                "@solana-program/*",
+                "@magicblock-labs/*",
+                "@anchor-lang/*",
+                "@coral-xyz/*",
+                "@/chain/*",
+              ],
+              message:
+                "src/game must not touch chain code; the app layer passes it state (ADR 0004).",
+            },
+            {
+              group: ["@/app/*", "@/components/*"],
+              message: "src/game must not import from the UI layer (ADR 0004).",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // Loaded by next.config.ts, where the "@/" path alias does not resolve.
     files: [
       "src/env.ts",
