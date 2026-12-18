@@ -1,0 +1,9 @@
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.ico binary
+*.so binary
+
+pnpm-lock.yaml linguist-generated=true
+anchor/Cargo.lock linguist-generated=true

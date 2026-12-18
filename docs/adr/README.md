@@ -1,0 +1,30 @@
+# Architecture Decision Records
+
+An ADR records one significant decision: its context, the choice, and the consequences.
+They exist so a future maintainer (human or AI) can see _why_ the codebase looks the way
+it does before changing it.
+
+## When to write one
+
+Write an ADR when a change:
+
+- adds, removes or replaces a framework, SDK or toolchain version line;
+- moves a boundary between the app, the game runtime and the onchain program;
+- changes a trust, signing, randomness or settlement assumption;
+- resolves (or reopens) an item marked **Open** below.
+
+Bug fixes, refactors inside one module and dependency patch bumps do not need one.
+
+## Process
+
+1. Copy [`0000-template.md`](0000-template.md) to the next number: `NNNN-short-title.md`.
+2. Fill it in with status `Proposed`, then `Accepted` once it is merged.
+3. Never rewrite an accepted ADR's decision. Supersede it with a new ADR and set the old
+   one's status to `Superseded by NNNN`.
+4. Add it to the index below in the same commit.
+
+## Index
+
+| ADR                                             | Title                         | Status   |
+| ----------------------------------------------- | ----------------------------- | -------- |
+| [0001](0001-record-architecture-decisions.md)   | Record architecture decisions | Accepted |

@@ -1,0 +1,42 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.*
+
+# Next.js / build output
+.next/
+out/
+build/
+next-env.d.ts
+*.tsbuildinfo
+
+# Testing
+coverage/
+
+# Anchor / Rust
+anchor/target/
+.anchor/
+test-ledger/
+.surfpool/
+**/*.rs.bk
+
+# Secrets: environment files and keypairs never belong in git.
+# `.env.example` is the only committed env file.
+.env
+.env.*
+!.env.example
+*.pem
+*keypair*.json
+id.json
+
+# Claude Code personal overrides
+.claude/settings.local.json
+CLAUDE.local.md
+
+# Tooling / OS / editors
+.vercel/
+.DS_Store
+*.log
+.idea/
+.vscode/*
+!.vscode/extensions.json
