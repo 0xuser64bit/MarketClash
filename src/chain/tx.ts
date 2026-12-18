@@ -65,6 +65,12 @@ export interface SendOptions {
   readonly signers?: readonly Keypair[];
   /** Fee payer; defaults to the signer. */
   readonly feePayer?: PublicKey;
+  /**
+   * Ephemeral Rollups execute a transaction during preflight and return its error from
+   * `sendTransaction`, so a successful send already means it ran. Set this for ER
+   * connections to skip the separate confirmation round-trip.
+   */
+  readonly executedOnSend?: boolean;
 }
 
 /**
@@ -111,6 +117,7 @@ export async function sendInstructions(
       cause,
     });
   }
+  if (options.executedOnSend) return signature;
 
   const result = await connection
     .confirmTransaction(

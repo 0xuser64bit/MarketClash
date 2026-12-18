@@ -61,6 +61,18 @@ describe("sendInstructions", () => {
     expect(send).toHaveBeenCalledOnce();
   });
 
+  it("skips the confirmation round-trip on an Ephemeral Rollup", async () => {
+    const connection = fakeConnection();
+    vi.spyOn(connection, "sendRawTransaction").mockResolvedValue("er-sig");
+    const confirm = vi.spyOn(connection, "confirmTransaction");
+    await expect(
+      sendInstructions(connection, keypairSigner(payer), [ix], {
+        executedOnSend: true,
+      }),
+    ).resolves.toBe("er-sig");
+    expect(confirm).not.toHaveBeenCalled();
+  });
+
   it("reports onchain failures with the program reason", async () => {
     const connection = fakeConnection();
     vi.spyOn(connection, "sendRawTransaction").mockResolvedValue("sig");

@@ -106,9 +106,7 @@ async function send(
     layer === "er" ? er : base,
     signer,
     instructions,
-    {
-      signers,
-    },
+    { signers, executedOnSend: layer === "er" },
   );
   const ms = Date.now() - started;
   report.push({ step, layer, signature, ms });
