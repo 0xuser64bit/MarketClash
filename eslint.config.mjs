@@ -24,6 +24,21 @@ const eslintConfig = defineConfig([
       "@typescript-eslint/consistent-type-imports": "error",
     },
   },
+  {
+    // Environment access goes through the validated `env` object only.
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/env.ts"],
+    rules: {
+      "no-restricted-properties": [
+        "error",
+        {
+          object: "process",
+          property: "env",
+          message: "Import `env` from '@/env' instead of reading process.env.",
+        },
+      ],
+    },
+  },
   // Must stay last: turns off stylistic rules that conflict with Prettier.
   prettier,
   globalIgnores([

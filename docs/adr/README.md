@@ -29,3 +29,4 @@ Bug fixes, refactors inside one module and dependency patch bumps do not need on
 | ------------------------------------------------------- | --------------------------------------- | -------- |
 | [0001](0001-record-architecture-decisions.md)           | Record architecture decisions           | Accepted |
 | [0002](0002-application-stack-and-repository-layout.md) | Application stack and repository layout | Accepted |
+| [0003](0003-environment-configuration-and-secrets.md)   | Environment configuration and secrets   | Accepted |
