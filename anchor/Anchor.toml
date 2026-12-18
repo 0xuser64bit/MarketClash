@@ -12,6 +12,9 @@ skip-lint = false
 [programs.localnet]
 market_clash = "9XvWmQJ3LhWn9N2BPJPSh2XrjPeVRpGSqMBJqzkwQuY4"
 
+[programs.devnet]
+market_clash = "9XvWmQJ3LhWn9N2BPJPSh2XrjPeVRpGSqMBJqzkwQuY4"
+
 [provider]
 cluster = "localnet"
 wallet = "~/.config/solana/id.json"

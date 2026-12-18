@@ -1,6 +1,6 @@
 # 0005. Anchor workspace and program toolchain
 
-- Status: Accepted
+- Status: Accepted; the SBPF arch decision is superseded by [0011](0011-sbpf-v3-deployment-target.md)
 - Date: 2026-12-18
 
 ## Context

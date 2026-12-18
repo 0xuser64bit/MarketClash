@@ -33,9 +33,9 @@ pnpm dev                     # http://localhost:3000, /play mounts the game runt
 | `pnpm format`        | Prettier write                                                       |
 | `pnpm clean`         | Remove `.next`, coverage and TypeScript build info                   |
 | `pnpm skills:verify` | Check vendored agent skills match `.claude/skills.lock.json`         |
-| `pnpm anchor:check`  | Program fmt, clippy, build (SBPF v0) and LiteSVM tests               |
-| `pnpm anchor:build`  | Program build only                                                   |
-| `pnpm anchor:test`   | Program build + tests                                                |
+| `pnpm anchor:check`  | Program fmt, clippy, LiteSVM tests (SBPF v0) and deploy build (v3)   |
+| `pnpm anchor:build`  | Deploy build only (SBPF v3, ADR 0011)                                |
+| `pnpm anchor:test`   | Test build (SBPF v0) + unit and LiteSVM tests                        |
 
 CI (`.github/workflows/ci.yml`) runs `pnpm check`, `pnpm build` and `make -C anchor check`.
 
@@ -55,10 +55,10 @@ CI (`.github/workflows/ci.yml`) runs `pnpm check`, `pnpm build` and `make -C anc
 
 ## Troubleshooting
 
-| Symptom                                                         | Fix                                                                                              |
-| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| Type errors that do not match the code after editing `tsconfig` | `pnpm clean` (TypeScript build info can go stale)                                                |
-| `Invalid environment variables` on dev/build                    | Compare `.env.local` with `.env.example`                                                         |
-| Anchor warns that `anchor-lang` and CLI versions differ         | Install Anchor CLI 1.2.2 (see prerequisites)                                                     |
-| Anchor reports a program ID mismatch on a fresh clone           | Expected for local builds; see [onchain](onchain.md#program-identity-and-keys)                   |
-| LiteSVM fails to load the program (`InvalidAccountData`)        | The binary was built with the wrong SBPF arch; build via `pnpm anchor:build`, not `anchor build` |
+| Symptom                                                         | Fix                                                                                          |
+| --------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Type errors that do not match the code after editing `tsconfig` | `pnpm clean` (TypeScript build info can go stale)                                            |
+| `Invalid environment variables` on dev/build                    | Compare `.env.local` with `.env.example`                                                     |
+| Anchor warns that `anchor-lang` and CLI versions differ         | Install Anchor CLI 1.2.2 (see prerequisites)                                                 |
+| Anchor reports a program ID mismatch on a fresh clone           | Expected for local builds; see [onchain](onchain.md#program-identity-and-keys)               |
+| LiteSVM fails to load the program (`InvalidAccountData`)        | The test binary has the wrong SBPF arch; run `pnpm anchor:test`, which builds v0 for LiteSVM |

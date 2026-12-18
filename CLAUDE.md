@@ -10,8 +10,8 @@ asks for that feature specifically.
 
 - `pnpm check`: format check, lint, typecheck, tests, skill lock (run before every commit)
 - `pnpm build`: production build; `pnpm dev`: local server on :3000
-- `pnpm anchor:check`: program fmt, clippy, SBPF v0 build, LiteSVM tests
-- Use `pnpm anchor:build`, never bare `anchor build` (wrong SBPF arch, see ADR 0005)
+- `pnpm anchor:check`: program fmt, clippy, LiteSVM tests (SBPF v0), deploy build (v3)
+- Use `pnpm anchor:build`, never bare `anchor build` (SBPF arch and tools, see ADR 0011)
 - Workflows: `/commit-step`, `/new-adr`, `/program-change`, `/game-change`
 
 ## Where to look before changing

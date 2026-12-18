@@ -1,8 +1,10 @@
 # Onchain program
 
 The Anchor workspace lives in [`anchor/`](../anchor). It currently contains one
-**instruction-less** program, `market_clash`: program identity, build and test
-infrastructure only. Decisions: [ADR 0005](adr/0005-anchor-workspace-and-program-toolchain.md).
+**instruction-less** program, `market_clash`, deployed on **devnet** at
+`9XvWmQJ3LhWn9N2BPJPSh2XrjPeVRpGSqMBJqzkwQuY4`: program identity, build and test
+infrastructure only. Decisions: [ADR 0005](adr/0005-anchor-workspace-and-program-toolchain.md),
+[ADR 0011](adr/0011-sbpf-v3-deployment-target.md).
 
 ## Layout
 
@@ -19,48 +21,47 @@ anchor/
 
 ## Commands
 
-| Command             | What it does                                                    |
-| ------------------- | --------------------------------------------------------------- |
-| `pnpm anchor:build` | `anchor build` with the pinned SBPF arch and platform tools     |
-| `pnpm anchor:test`  | build, then run the LiteSVM tests (`cargo test`)                |
-| `pnpm anchor:check` | `cargo fmt --check`, clippy with `-D warnings`, build and tests |
+| Command             | What it does                                                             |
+| ------------------- | ------------------------------------------------------------------------ |
+| `pnpm anchor:build` | SBPF **v3** deploy build into `target/deploy/` plus IDL in `target/idl/` |
+| `pnpm anchor:test`  | SBPF **v0** build into `target/litesvm/`, then unit + LiteSVM tests      |
+| `pnpm anchor:check` | fmt check, clippy `-D warnings`, tests, then the v3 build                |
 
-These delegate to `make -C anchor <target>`, which also works without Node.js. Do not
-run a bare `anchor build`: it would build SBPF v3, which devnet and mainnet reject (see below).
+These delegate to `make -C anchor <target>`. Never run a bare `anchor build` or a
+`cargo build-sbf` without the Makefile flags.
 
 ## Toolchain
 
-| Tool              | Version                                 | Notes                                                                                              |
-| ----------------- | --------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| Anchor CLI / lang | 1.2.2                                   | Pinned in `Anchor.toml`. With an older CLI, Anchor warns and falls back unless `avm` is installed. |
-| Solana CLI        | 3.1.14 (verified locally; pinned in CI) | Anchor 1.2 CI tests 4.1.x; upgrading is a deliberate change.                                       |
-| Platform tools    | v1.57                                   | Anchor 1.2's default, pinned in the Makefile.                                                      |
-| SBPF arch         | **v0**                                  | v3 (Anchor's default) is inactive on devnet and mainnet-beta.                                      |
-| LiteSVM           | 0.10.0                                  | Anchor template pin. 0.13 conflicts with `anchor-lang` 1.2.2; 0.14+ needs solana 4.x crates.       |
+| Tool              | Version                                   | Notes                                                 |
+| ----------------- | ----------------------------------------- | ----------------------------------------------------- |
+| Anchor CLI / lang | 1.2.2                                     | Pinned in `Anchor.toml`.                              |
+| Solana CLI        | 3.1.14 local; **Agave ≥ 4.4 for deploys** | 3.1 cannot parse v3 ELFs (ADR 0011).                  |
+| Platform tools    | v1.57                                     | Pinned in the Makefile.                               |
+| SBPF arch         | **v3** deploy / v0 tests                  | SIMD-0500 rejects v0–v2 deploys on devnet (ADR 0011). |
+| LiteSVM           | 0.10.0                                    | Cannot load v3; 0.14+ needs solana 4.x crates.        |
 
-Check SBPF feature gates before changing the arch:
+## Deploying and upgrading
 
 ```bash
-solana feature status -u devnet BUwGLeF3Lxyfv1J1wY8biFHBB2hrk2QhbNftQf3VV3cC
+make -C anchor build
+solana program deploy anchor/target/deploy/market_clash.so -u https://rpc.magicblock.app/devnet --use-rpc
 ```
+
+Run the second command with an Agave ≥ 4.4 `solana` binary. In our deploys the public
+devnet RPC dropped many buffer writes; MagicBlock's devnet RPC with `--use-rpc` did not.
 
 ## Program identity and keys
 
-- The program ID in `declare_id!` and `Anchor.toml` is a **localnet placeholder**. Its
-  keypair lives in `anchor/target/deploy/` (gitignored) on the machine that generated it.
-- Before the first devnet deployment, generate the canonical program keypair, store it
-  outside the repository (password manager or offline storage), then run
-  `anchor keys sync` and commit the updated ID.
-- The upgrade authority is a wallet keypair outside the repo. Moving it to a multisig is a
-  pre-mainnet requirement.
+- The program was deployed with the keypair Anchor generated in `anchor/target/deploy/`
+  (gitignored). It is not needed again: upgrades are signed by the upgrade authority, the
+  deployer wallet `8ttfqCTZ…k83d`, which is also the hard-coded `ADMIN`. Moving the
+  upgrade authority to a multisig is a pre-mainnet requirement.
 - Nothing under `anchor/` may contain a keypair in git; `.gitignore` blocks `*keypair*.json`.
-- On a fresh clone (and in CI) Anchor generates a new local keypair and warns that it
-  differs from `declare_id!`. That is expected for build and test. Deploying requires the
-  canonical keypair.
 
 ## Testing approach
 
-- **Unit/program tests:** LiteSVM, in-process, against the real compiled `.so`.
+- **Unit/program tests:** LiteSVM, in-process, against the program source compiled as SBPF v0
+  (ADR 0011).
 - **Integration tests** (Surfpool, MagicBlock's `magicsvm` for ER flows) are added with
   the first instructions that need them.
 

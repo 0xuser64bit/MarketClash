@@ -1,8 +1,9 @@
-//! Program-level smoke tests. They prove the compiled `.so` deploys, is executable, and
-//! dispatches through Anchor, without any game instruction existing yet.
+//! Program-level smoke tests. They prove the compiled `.so` loads, is executable, and
+//! dispatches through Anchor.
 //!
-//! Run with `anchor test` (builds the program first); `cargo test` alone needs a prior
-//! `anchor build` because the binary is embedded with `include_bytes!`.
+//! Run with `make -C anchor test`, which builds the LiteSVM (v0) binary first; `cargo test`
+//! alone needs a prior `make -C anchor build-test` because the binary is embedded with
+//! `include_bytes!`.
 
 use {
     anchor_lang::{error::ErrorCode, prelude::Pubkey},
@@ -15,7 +16,7 @@ use {
 
 const PROGRAM_SO: &[u8] = include_bytes!(concat!(
     env!("CARGO_TARGET_TMPDIR"),
-    "/../deploy/market_clash.so"
+    "/../litesvm/market_clash.so"
 ));
 
 fn svm_with_program() -> (LiteSVM, Pubkey) {
