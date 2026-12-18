@@ -1,6 +1,6 @@
 # 0006. Match authority and real-time execution
 
-- Status: **Open**
+- Status: Proposed (accepted once a devnet end-to-end match passes on the deployed program)
 - Date: 2026-12-18
 
 ## Context
@@ -10,34 +10,72 @@ Rollups for real-time play, VRF for random events and session keys to avoid a wa
 per action. The browser is untrusted. A backend service would add hosting, secrets and an
 operational burden that a solo engineer should only accept for a proven need.
 
-MagicBlock facts (from the official skill, checked 2026-12-14/18): delegated accounts run
-under their original program on the ER, so delegation is not an authorization boundary;
-without the fee-vault path a delegation allows 10 commits before commits fail; accounts
-above 10,240 bytes cannot be committed; VRF results arrive in a separate, authenticated
-callback; session tokens carry no application limits of their own.
+MagicBlock facts (from the official skill and live devnet checks, 2026-12-18):
 
-## Direction (proposed, not accepted)
+- Delegated accounts run under their original program on the ER, so delegation is not an
+  authorization boundary. Without the fee-vault path a delegation allows 10 commits.
+  Accounts above 10,240 bytes cannot be committed.
+- VRF results arrive in a separate callback signed by the VRF program's scoped identity
+  for the callback program. The ephemeral queue `5hBR571x…` serves ER requests.
+- ER transaction fees are zero. Delegation deposits about 0.003 SOL.
+- The MagicBlock pricing oracle (`PriCems5tHihc6UDXDjzjeawomAwBduWMGAi8ZUjppd`) keeps
+  Pyth Lazer feeds fresh (sub-second) on every devnet ER, `devnet-as`, `devnet-eu`,
+  `devnet-us` and `devnet-tee`. The base-layer copies are stale (owned by the Delegation
+  Program). The ER clock matched wall-clock time.
 
-1. **The program is the referee.** Match rules execute in `market_clash` instructions. The
-   client sends intents and renders resulting state. No off-chain authority server.
-2. **Match state is delegated to an ER for the duration of a match** and settled with
-   commit-and-undelegate at the end. Ownership, loadout locking and rewards stay on base.
-3. **VRF** for chance-based events only, with request/callback correlation stored in match
-   state and a defined timeout path if the callback never arrives.
-4. **Session keys** (`SessionTokenV2`) scoped to in-match instructions and the match's lifetime.
+## Decision
 
-## Questions to resolve before accepting
+1. **The program is the referee.** Every rule runs in `market_clash` instructions; the
+   client sends intents and renders state. There is no authority server.
+2. **Lifecycle.**
 
-- Hidden information: are loadouts or hands secret until reveal? If yes: commit-reveal, or
-  a Private ER (TEE), with its added trust assumption.
-- Matchmaking without a backend: onchain lobby account, invite links, or a minimal service?
-- Turn timers and forfeits: who triggers a timeout (opponent instruction, Hydra crank)?
-- Commit cadence: per turn, checkpoint or terminal only, given the 10-commit cap and fees.
-- Recovery: what happens to a match if the ER or a player disappears mid-match?
-- Fee payer: does each player pay, or is a delegated payer sponsored?
+   | Where      | Steps                                                                                                                                                                                    |
+   | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+   | Base layer | `create_match` and `join_match` verify loadouts and escrow stakes. The joiner's transaction also runs `delegate_match` to the creator's chosen validator, from an allowlist in `Config`. |
+   | ER         | `request_seed` (VRF) → three commit-reveal rounds → `finish_match`. `finish_match` commits and undelegates once, so a match uses one of its 10 commits.                                  |
+   | Base layer | `settle_match` pays the pot and updates ratings; `claim_reward` mints the winner's card.                                                                                                 |
 
-## Validation required before acceptance
+3. **Hidden moves use commit-reveal on the public ER.** A move is
+   `sha256(match ‖ round ‖ seat ‖ card ‖ direction ‖ salt)`. A Private ER (TEE) would add a
+   hardware trust assumption and a second SDK path for a problem that commit-reveal
+   already solves for simultaneous moves. Not revealing scores a forfeit (−$500), which is
+   worse than any stop-loss, so withholding never pays.
+4. **Prices come from the MagicBlock oracle on the ER.** The program checks each feed's
+   address (its oracle PDA), owner, discriminator, `feed_id`, `posted_slot`, sign and age
+   (≤ 10 s). An unreadable price scores flat. The window opens with the second commit's
+   snapshot, and the first call after it closes takes the closing snapshot. A close later
+   than 10 s after `window_end` scores the round flat, so stalling never helps a losing
+   side.
+5. **Timers.** Deadlines live in match state. `advance` is a permissionless crank that
+   either client, or the house bot, calls to apply forfeits and close windows. Hydra
+   cranks are not needed at this cadence.
+6. **Recovery.**
+   - Randomness that never arrives: the match is voidable 120 s after the join (which
+     delegates it).
+   - A match that cannot advance (a feed account missing or substituted): voidable 300 s
+     after its deadline. Stale or invalid prices never block a match; they score flat.
+   - A match joined but never delegated: voidable on the base layer.
+   - Voided matches refund both stakes and change no ratings.
+   - Known gap: if an ER validator disappears while a match is delegated, recovery needs
+     the Delegation Program's rollback path, which is not wired yet.
+7. **Session keys are per-match keys stored in the match**, not `SessionTokenV2`.
+   - Each seat registers a fresh browser-generated key at create/join. It can act only
+     for that seat, in that match, through `request_seed`, `commit_move` and
+     `reveal_move`.
+   - The wallet can rotate it (`rotate_session_key`).
+   - Funds, rewards, delegation and cancellation stay wallet-only.
+   - This needs no extra program or SDK, scopes authority exactly, and expires with the
+     match.
+8. **Matchmaking is onchain.**
+   - Open matches are program accounts with status `Open`. Clients list them with
+     `getProgramAccounts` filters.
+   - Invites name a wallet.
 
-A devnet spike: delegate a match PDA, run instructions on the router-selected ER, request
-and receive one VRF callback, act through a session key, and commit-and-undelegate, all
-with tests (LiteSVM for program logic; `magicsvm` or devnet for ER behaviour).
+## Consequences
+
+- No server is needed for fairness; the bot is a convenience, not an authority.
+- Each match costs a delegation deposit (refunded at undelegation) and one commit.
+- The commit-reveal UX needs the client to keep a salt until it reveals. The client keeps
+  it in memory and `localStorage`, and the session key can be rotated from another device.
+- Revisit PER if moves ever need to stay secret after a round, and the validator-loss
+  rollback before mainnet.

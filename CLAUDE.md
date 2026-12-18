@@ -40,5 +40,5 @@ asks for that feature specifically.
   `anchor/` and `src/chain`, `architecture-reviewer` for cross-cutting changes,
   `commit-reviewer` before each commit.
 - Vendored skills in `.claude/skills` are read-only (`pnpm skills:verify`).
-- Open decisions (ADRs 0006 to 0008) block chain client libraries, ER usage and asset
-  standards; resolve the ADR before adding them.
+- Chain client libraries, ER usage and card assets follow ADRs 0006 to 0008; SBPF v3
+  deploys follow ADR 0011. Changing any of them needs a superseding ADR.

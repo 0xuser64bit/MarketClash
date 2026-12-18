@@ -25,5 +25,5 @@ paths:
   authority, so the program keypair is never needed again.
 - Run Solana CLIs with `NO_DNA=1`. Target localnet or devnet; mainnet needs an explicit
   user request and an accepted ADR.
-- `src/chain` holds cluster config today. Adding a client library waits on ADR 0007;
-  keep SDK types inside `src/chain` adapters.
+- Client libraries are fixed by ADR 0007 (web3.js 1.x, Anchor TS, MagicBlock SDK); keep
+  SDK types inside `src/chain` adapters.
