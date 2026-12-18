@@ -1,8 +1,35 @@
 # Market Clash
 
-A competitive, multiplayer collectible card game on Solana.
+A competitive, multiplayer collectible card game on Solana: 1v1 matches with three-card
+loadouts of owned cards, real-time play on MagicBlock Ephemeral Rollups, verifiable
+randomness, and onchain rewards.
 
 > **Status:** engineering foundation only. No gameplay, card mechanics, matchmaking or
-> reward logic is implemented yet.
+> reward logic is implemented yet. See [product context](docs/product.md).
 
-Architecture decisions live in [`docs/adr/`](docs/adr/README.md).
+## Stack
+
+Next.js 16 + React 19 + TypeScript 6 · Phaser 4 · Anchor 1.2 (Rust) · MagicBlock
+(Ephemeral Rollups, VRF, session keys, planned) · pnpm · Vitest · LiteSVM
+
+## Quick start
+
+```bash
+pnpm install
+pnpm dev          # http://localhost:3000
+pnpm check        # format, lint, types, tests
+pnpm anchor:check # program fmt, clippy, build, tests (needs Rust, Solana CLI, Anchor)
+```
+
+Full setup: [docs/development.md](docs/development.md).
+
+## Documentation
+
+| Document                                       | Read it when                                  |
+| ---------------------------------------------- | --------------------------------------------- |
+| [Architecture](docs/architecture.md)           | Changing anything that crosses a directory    |
+| [Product context](docs/product.md)             | Planning a feature                            |
+| [Integration boundaries](docs/integrations.md) | Touching Solana, MagicBlock, wallets or keys  |
+| [Onchain program](docs/onchain.md)             | Working in `anchor/`                          |
+| [Development](docs/development.md)             | Setting up, running commands, troubleshooting |
+| [Decisions (ADRs)](docs/adr/README.md)         | Wondering why something is the way it is      |

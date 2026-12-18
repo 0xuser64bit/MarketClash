@@ -1,7 +1,19 @@
 # Architecture
 
-Market Clash is one Next.js application, one Phaser runtime and (later) one Anchor workspace
-in a single repository. This document is the map; the _why_ lives in [ADRs](adr/README.md).
+Market Clash is one Next.js application, one Phaser runtime and one Anchor workspace in a
+single repository. This document is the map; the _why_ lives in [ADRs](adr/README.md).
+
+## System context
+
+| Part               | Location     | Role                                                                 |
+| ------------------ | ------------ | -------------------------------------------------------------------- |
+| Web app            | `src/`       | UI shell, wallet UX (planned), hosts the game runtime                |
+| Game runtime       | `src/game/`  | Phaser rendering and input; untrusted, never authoritative           |
+| Chain client       | `src/chain/` | Cluster config today; transaction building/routing later             |
+| Onchain program    | `anchor/`    | Authoritative rules and settlement ([onchain](onchain.md))           |
+| MagicBlock ER, VRF | external     | Real-time execution and randomness ([integrations](integrations.md)) |
+
+There is no backend service or database. Adding one requires an ADR.
 
 ## Source layout
 
