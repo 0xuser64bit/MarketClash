@@ -3,6 +3,137 @@ import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 import prettier from "eslint-config-prettier/flat";
 
+// ---------------------------------------------------------------------------
+// Module boundaries (docs/architecture.md, ADR 0004).
+//
+//   app, components -> lib, env, chain, game (types only; runtime via dynamic import)
+//   game            -> lib, phaser
+//   chain           -> lib, env
+//   lib             -> env
+//
+// Cross-directory imports use the "@/" alias so these rules see them. The few modules
+// loaded by next.config.ts are the exception: the alias does not resolve there.
+// ---------------------------------------------------------------------------
+
+const REACT_AND_NEXT = [
+  "react",
+  "react-dom",
+  "react/*",
+  "react-dom/*",
+  "next",
+  "next/*",
+];
+const CHAIN_SDKS = [
+  "@solana/*",
+  "@solana-program/*",
+  "@magicblock-labs/*",
+  "@anchor-lang/*",
+  "@coral-xyz/*",
+];
+
+const deny = (group, message) => ({ group, message });
+
+const LAYERS = [
+  {
+    dir: "src/game/",
+    files: ["src/game/**/*.ts"],
+    patterns: [
+      deny(
+        REACT_AND_NEXT,
+        "src/game must not depend on React or Next.js (ADR 0004).",
+      ),
+      deny(
+        [...CHAIN_SDKS, "@/chain/*"],
+        "src/game must not touch chain code; the app layer passes it state (ADR 0004).",
+      ),
+      deny(
+        ["@/app/*", "@/components/*"],
+        "src/game must not import from the UI layer.",
+      ),
+    ],
+  },
+  {
+    dir: "src/chain/",
+    files: ["src/chain/**/*.ts"],
+    patterns: [
+      deny(
+        [...REACT_AND_NEXT, "phaser", "@/game/*"],
+        "src/chain is framework-agnostic and never touches rendering.",
+      ),
+      deny(
+        ["@/app/*", "@/components/*"],
+        "src/chain must not import from the UI layer.",
+      ),
+    ],
+  },
+  {
+    dir: "src/lib/",
+    files: ["src/lib/**/*.ts"],
+    patterns: [
+      deny(
+        [...REACT_AND_NEXT, "phaser", ...CHAIN_SDKS],
+        "src/lib holds framework-free shared utilities.",
+      ),
+      deny(
+        ["@/app/*", "@/components/*", "@/game/*", "@/chain/*"],
+        "src/lib must not depend on feature layers.",
+      ),
+    ],
+  },
+  {
+    // No config-path files live in the UI layer.
+    dir: undefined,
+    files: ["src/app/**/*.{ts,tsx}", "src/components/**/*.{ts,tsx}"],
+    patterns: [
+      deny(
+        ["phaser"],
+        "Only src/game imports Phaser; the UI loads it through GameHost's dynamic import (ADR 0004).",
+      ),
+    ],
+  },
+];
+
+// Imported (directly or transitively) by next.config.ts, where "@/" does not resolve.
+const CONFIG_PATH_FILES = [
+  "src/env.ts",
+  "src/chain/cluster.ts",
+  "src/lib/errors.ts",
+  "src/lib/log-levels.ts",
+];
+
+const USE_ALIAS = deny(
+  ["../*"],
+  "Use the @/ alias for imports outside this directory so boundary rules apply.",
+);
+const USE_RELATIVE = deny(
+  ["@/*"],
+  "This module is loaded by next.config.ts, where @/ does not resolve; use a relative import.",
+);
+
+const boundaryConfigs = LAYERS.flatMap(({ dir, files, patterns }) => [
+  {
+    files,
+    ignores: CONFIG_PATH_FILES,
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        { patterns: [...patterns, USE_ALIAS] },
+      ],
+    },
+  },
+  {
+    files: CONFIG_PATH_FILES.filter(
+      (file) => dir !== undefined && file.startsWith(dir),
+    ),
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        { patterns: [...patterns, USE_RELATIVE] },
+      ],
+    },
+  },
+]).filter((config) => config.files.length > 0);
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
@@ -39,64 +170,24 @@ const eslintConfig = defineConfig([
       ],
     },
   },
+  ...boundaryConfigs,
   {
-    // The Phaser runtime is framework- and chain-agnostic (ADR 0004).
-    files: ["src/game/**/*.ts"],
-    rules: {
-      "no-restricted-imports": [
-        "error",
-        {
-          patterns: [
-            {
-              group: [
-                "react",
-                "react-dom",
-                "react/*",
-                "react-dom/*",
-                "next",
-                "next/*",
-              ],
-              message:
-                "src/game must not depend on React or Next.js (ADR 0004).",
-            },
-            {
-              group: [
-                "@solana/*",
-                "@solana-program/*",
-                "@magicblock-labs/*",
-                "@anchor-lang/*",
-                "@coral-xyz/*",
-                "@/chain/*",
-              ],
-              message:
-                "src/game must not touch chain code; the app layer passes it state (ADR 0004).",
-            },
-            {
-              group: ["@/app/*", "@/components/*"],
-              message: "src/game must not import from the UI layer (ADR 0004).",
-            },
-          ],
-        },
-      ],
-    },
+    files: ["src/env.ts"],
+    rules: { "no-restricted-imports": ["error", { patterns: [USE_RELATIVE] }] },
   },
   {
-    // Loaded by next.config.ts, where the "@/" path alias does not resolve.
-    files: [
-      "src/env.ts",
-      "src/chain/cluster.ts",
-      "src/lib/errors.ts",
-      "src/lib/log-levels.ts",
-    ],
+    // Static value imports of the runtime would pull Phaser into the page bundle.
+    files: ["src/app/**/*.{ts,tsx}", "src/components/**/*.{ts,tsx}"],
     rules: {
-      "no-restricted-imports": [
+      "@typescript-eslint/no-restricted-imports": [
         "error",
         {
           patterns: [
             {
-              group: ["@/*"],
+              group: ["@/game/*"],
+              allowTypeImports: true,
               message:
-                "This module is loaded by next.config.ts; use a relative import.",
+                "Import only types from @/game; GameHost loads the runtime with a dynamic import (ADR 0004).",
             },
           ],
         },

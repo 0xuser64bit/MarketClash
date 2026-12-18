@@ -1,0 +1,52 @@
+# Architecture
+
+Market Clash is one Next.js application, one Phaser runtime and (later) one Anchor workspace
+in a single repository. This document is the map; the _why_ lives in [ADRs](adr/README.md).
+
+## Source layout
+
+```
+src/
+  app/           Next.js routes, layouts, error boundaries (UI shell)
+  components/    React components; game/game-host.tsx mounts the Phaser runtime
+  game/          Phaser runtime: no React, no Next.js, no chain SDKs
+  chain/         Solana / MagicBlock client boundary (today: cluster config only)
+  lib/           Framework-free shared utilities: logger, errors
+  env.ts         The only reader of process.env (validated, ADR 0003)
+  instrumentation.ts  Server error logging hook
+```
+
+## Dependency rules
+
+```
+app, components ──► lib, env, chain, game (types only)
+game            ──► lib, phaser
+chain           ──► lib, env
+lib             ──► env
+```
+
+- The UI never imports Phaser values statically. `GameHost` loads `@/game/create-game`
+  with a dynamic `import()` so Phaser stays out of the server and initial bundles.
+- `src/game` and `src/chain` never import each other. The app layer is the only place
+  where rendering and chain state meet.
+- Cross-directory imports use the `@/` alias. Exception: `src/env.ts` and the modules
+  it imports are loaded by `next.config.ts`, where the alias does not resolve, so they use
+  relative imports.
+
+All of the above is enforced by ESLint (`eslint.config.mjs`, "Module boundaries"). If a
+rule blocks a change, revisit the design or write an ADR; do not disable the rule inline.
+
+## Runtime lifecycles
+
+- **Next.js** renders the shell. Pages are server components unless they need browser APIs.
+- **Phaser** is created by `GameHost` after mount and destroyed on unmount; see
+  [ADR 0004](adr/0004-game-runtime-boundary.md).
+
+## Cross-cutting concerns
+
+| Concern       | Where                                     | Notes                                                        |
+| ------------- | ----------------------------------------- | ------------------------------------------------------------ |
+| Configuration | `src/env.ts`, `.env.example`              | Validated at `next dev` / `next build` start.                |
+| Logging       | `src/lib/logger.ts`                       | JSON lines on the server, objects in the browser.            |
+| Errors        | `src/lib/errors.ts`, `src/app/*error.tsx` | `AppError` codes; users only ever see a digest.              |
+| Server errors | `src/instrumentation.ts`                  | `onRequestError` logs with digest; headers are never logged. |
