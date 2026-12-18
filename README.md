@@ -17,7 +17,7 @@ Next.js 16 + React 19 + TypeScript 6 · Phaser 4 · Anchor 1.2 (Rust) · MagicBl
 ```bash
 pnpm install
 pnpm dev          # http://localhost:3000
-pnpm check        # format, lint, types, tests
+pnpm check        # format, lint, types, tests, skill lock
 pnpm anchor:check # program fmt, clippy, build, tests (needs Rust, Solana CLI, Anchor)
 ```
 
@@ -32,4 +32,5 @@ Full setup: [docs/development.md](docs/development.md).
 | [Integration boundaries](docs/integrations.md) | Touching Solana, MagicBlock, wallets or keys  |
 | [Onchain program](docs/onchain.md)             | Working in `anchor/`                          |
 | [Development](docs/development.md)             | Setting up, running commands, troubleshooting |
+| [AI environment](docs/ai-environment.md)       | Working with Claude Code, skills, hooks       |
 | [Decisions (ADRs)](docs/adr/README.md)         | Wondering why something is the way it is      |

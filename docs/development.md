@@ -22,19 +22,20 @@ pnpm dev                     # http://localhost:3000, /play mounts the game runt
 
 ## Commands
 
-| Command             | What it does                                             |
-| ------------------- | -------------------------------------------------------- |
-| `pnpm dev`          | Next.js dev server (Turbopack)                           |
-| `pnpm build`        | Production build; validates env first                    |
-| `pnpm check`        | format check, lint, typecheck, unit tests (CI runs this) |
-| `pnpm test`         | Vitest once; `pnpm test:watch` to watch                  |
-| `pnpm lint`         | ESLint, zero warnings allowed                            |
-| `pnpm typecheck`    | Route type generation + `tsc --noEmit`                   |
-| `pnpm format`       | Prettier write                                           |
-| `pnpm clean`        | Remove `.next`, coverage and TypeScript build info       |
-| `pnpm anchor:check` | Program fmt, clippy, build (SBPF v0) and LiteSVM tests   |
-| `pnpm anchor:build` | Program build only                                       |
-| `pnpm anchor:test`  | Program build + tests                                    |
+| Command              | What it does                                                         |
+| -------------------- | -------------------------------------------------------------------- |
+| `pnpm dev`           | Next.js dev server (Turbopack)                                       |
+| `pnpm build`         | Production build; validates env first                                |
+| `pnpm check`         | format check, lint, typecheck, unit tests, skill lock (CI runs this) |
+| `pnpm test`          | Vitest once; `pnpm test:watch` to watch                              |
+| `pnpm lint`          | ESLint, zero warnings allowed                                        |
+| `pnpm typecheck`     | Route type generation + `tsc --noEmit`                               |
+| `pnpm format`        | Prettier write                                                       |
+| `pnpm clean`         | Remove `.next`, coverage and TypeScript build info                   |
+| `pnpm skills:verify` | Check vendored agent skills match `.claude/skills.lock.json`         |
+| `pnpm anchor:check`  | Program fmt, clippy, build (SBPF v0) and LiteSVM tests               |
+| `pnpm anchor:build`  | Program build only                                                   |
+| `pnpm anchor:test`   | Program build + tests                                                |
 
 CI (`.github/workflows/ci.yml`) runs `pnpm check`, `pnpm build` and `make -C anchor check`.
 
