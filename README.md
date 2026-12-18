@@ -4,8 +4,9 @@ A competitive, multiplayer collectible card game on Solana: 1v1 matches with thr
 loadouts of owned cards, real-time play on MagicBlock Ephemeral Rollups, verifiable
 randomness, and onchain rewards.
 
-> **Status:** engineering foundation only. No gameplay, card mechanics, matchmaking or
-> reward logic is implemented yet. See [product context](docs/product.md).
+> **Status:** the onchain program (cards, matches, settlement, rewards) is live on devnet,
+> see [onchain](docs/onchain.md); the web client is in progress. See
+> [product context](docs/product.md).
 
 ## Stack
 

@@ -1,8 +1,9 @@
 # Market Clash
 
-Competitive 1v1 collectible card game on Solana. **Status: engineering foundation only.**
-Do not implement gameplay, cards, matchmaking, rewards or chain features unless the user
-asks for that feature specifically.
+Competitive 1v1 collectible card game on Solana. **Status: devnet product for the MagicBlock
+Solana Blitz hackathon** (program, client and game; see `docs/product.md`).
+Rules, cards and settlement live in the Anchor program; the client renders and sends
+intents. Change gameplay only through `/program-change` or `/game-change`.
 
 @AGENTS.md
 
