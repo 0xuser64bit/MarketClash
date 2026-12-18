@@ -8,3 +8,9 @@ anchor/target/
 
 # Rewritten by `next dev`; formatting it would fight Next.js.
 AGENTS.md
+
+# Vendored third-party agent skills are kept byte-identical to upstream (.claude/skills.lock.json).
+.claude/skills/magicblock/
+.claude/skills/solana-dev/
+.claude/skills/vercel-react-best-practices/
+.claude/skills/web-design-guidelines/

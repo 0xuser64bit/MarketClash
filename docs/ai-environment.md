@@ -1,0 +1,34 @@
+# AI development environment
+
+Claude Code is the primary development environment. This page lists what it loads and
+where everything lives.
+
+## Skills
+
+| Skill                         | Source                                                                                          | Install               | Use for                                          |
+| ----------------------------- | ----------------------------------------------------------------------------------------------- | --------------------- | ------------------------------------------------ |
+| `magicblock`                  | [magicblock-labs/magicblock-dev-skill](https://github.com/magicblock-labs/magicblock-dev-skill) | vendored, locked      | Ephemeral Rollups, delegation, VRF, session keys |
+| `solana-dev`                  | [solana-foundation/solana-dev-skill](https://github.com/solana-foundation/solana-dev-skill)     | vendored, locked      | Anchor, clients, wallets, testing, security      |
+| `phaser4-core`                | `phaser` npm package (`node_modules/phaser/skills/`)                                            | pnpm link, on install | Phaser 4 rules and a map of the topic skills     |
+| `vercel-react-best-practices` | [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills)                         | vendored, locked      | React and Next.js performance                    |
+| `web-design-guidelines`       | [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills)                         | vendored, locked      | UI review against web interface guidelines       |
+
+Pinned commits and file hashes are in `.claude/skills.lock.json`; the policy is
+[ADR 0009](adr/0009-third-party-agent-skills.md).
+
+`phaser4-core` links to other Phaser topic skills as `../<topic>/SKILL.md`. Only
+`phaser4-core` is linked, so read those at `node_modules/phaser/skills/<topic>/SKILL.md`.
+
+### Updating a vendored skill
+
+```bash
+node scripts/skills.mjs vendor solana-dev <commit-sha>   # fetch, copy, re-hash
+git diff .claude/skills/solana-dev                        # read every change
+pnpm skills:verify
+```
+
+Commit the update by itself (`chore(skills): update solana-dev to <sha>`).
+
+### Linking another Phaser skill
+
+Add it to `permissions.phaser.skills` in `pnpm-workspace.yaml` and run `pnpm install`.

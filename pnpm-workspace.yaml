@@ -14,3 +14,12 @@ overrides:
   "eslint-plugin-import>eslint:peer": "^10.0.0"
   "eslint-plugin-jsx-a11y>eslint:peer": "^10.0.0"
   "eslint-plugin-react>eslint:peer": "^10.0.0"
+
+# Agent skills shipped inside dependencies are linked into .claude/skills on install, so
+# they always match the installed version. Only approved skills are linked; the links are
+# gitignored (see the "# pnpm" block in .claude/skills/.gitignore).
+permissions:
+  phaser:
+    skills: [phaser4-core]
+skills:
+  dirs: [.claude/skills]
