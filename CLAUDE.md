@@ -1,0 +1,40 @@
+# Market Clash
+
+Competitive 1v1 collectible card game on Solana. **Status: engineering foundation only.**
+Do not implement gameplay, cards, matchmaking, rewards or chain features unless the user
+asks for that feature specifically.
+
+@AGENTS.md
+
+## Commands
+
+- `pnpm check`: format check, lint, typecheck, tests, skill lock (run before every commit)
+- `pnpm build`: production build; `pnpm dev`: local server on :3000
+- `pnpm anchor:check`: program fmt, clippy, SBPF v0 build, LiteSVM tests
+- Use `pnpm anchor:build`, never bare `anchor build` (wrong SBPF arch, see ADR 0005)
+
+## Where to look before changing
+
+| Area                            | Read first                                                   |
+| ------------------------------- | ------------------------------------------------------------ |
+| Anything crossing directories   | `docs/architecture.md` (layer rules are lint-enforced)       |
+| `src/app`, `src/components`     | `node_modules/next/dist/docs/`, `.claude/rules/frontend.md`  |
+| `src/game`                      | `phaser4-core` skill, `.claude/rules/game.md`                |
+| `anchor/`, `src/chain`, wallets | `docs/integrations.md`, `solana-dev` and `magicblock` skills |
+| Env vars, secrets               | `src/env.ts`, ADR 0003                                       |
+| Why something is the way it is  | `docs/adr/README.md`                                         |
+
+## Rules
+
+- Never invent an API. Read the installed package, its docs or the matching skill first.
+- The client is untrusted: authoritative state, randomness, ownership and settlement are
+  decided onchain. Treat signatures, keys and RPC data as security boundaries.
+- Config only via `@/env`; logs only via `@/lib/logger`; errors as `AppError` codes.
+- New dependency: exact version, check compatibility, record version-line changes in an ADR.
+  No backend, database or paid service without an accepted ADR.
+- Tests sit next to code (`*.test.ts(x)`); every change ships with tests and doc updates.
+- Commits: Conventional Commits, one logical change, checks passing. No `Co-Authored-By`
+  or other attribution trailers. Never amend, reset or discard changes you did not make.
+- Vendored skills in `.claude/skills` are read-only (`pnpm skills:verify`).
+- Open decisions (ADRs 0006 to 0008) block chain client libraries, ER usage and asset
+  standards; resolve the ADR before adding them.

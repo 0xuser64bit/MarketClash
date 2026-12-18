@@ -3,6 +3,19 @@
 Claude Code is the primary development environment. This page lists what it loads and
 where everything lives.
 
+## Context files
+
+| File                        | Loaded                                            | Holds                                                      |
+| --------------------------- | ------------------------------------------------- | ---------------------------------------------------------- |
+| `CLAUDE.md`                 | Every session                                     | Status, commands, where to look, project-wide rules        |
+| `AGENTS.md`                 | Imported by `CLAUDE.md`                           | Next.js notices, rewritten by `next dev`; do not hand-edit |
+| `.claude/rules/frontend.md` | When working in `src/app`, `src/components`       | Next.js, React, UI and testing conventions                 |
+| `.claude/rules/game.md`     | When working in `src/game`, `src/components/game` | Phaser lifecycle and the untrusted-renderer boundary       |
+| `.claude/rules/solana.md`   | When working in `anchor/`, `src/chain`            | Program security, build and test rules                     |
+
+Keep these short: they cost context in every matching session. Detail belongs in `docs/`,
+which they point to.
+
 ## Skills
 
 | Skill                         | Source                                                                                          | Install               | Use for                                          |
