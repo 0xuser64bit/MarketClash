@@ -1,0 +1,183 @@
+// @vitest-environment node
+import { BN } from "@anchor-lang/core";
+import {
+  DELEGATION_PROGRAM_ID,
+  delegationRecordPdaFromDelegatedAccount,
+} from "@magicblock-labs/ephemeral-rollups-sdk";
+import { Connection, Keypair, PublicKey } from "@solana/web3.js";
+import { describe, expect, it } from "vitest";
+import {
+  MATCH_OFFSETS,
+  PROGRAM_IDENTITY,
+  commitMoveIx,
+  createMatchIx,
+  decodeMatch,
+  delegateMatchIx,
+  joinMatchIx,
+  requestSeedIx,
+  settleMatchIx,
+} from "./client";
+import { FEED_KEYS } from "./oracle";
+import {
+  EPHEMERAL_VRF_QUEUE,
+  PROGRAM_ID,
+  cardPda,
+  matchPda,
+  profilePda,
+  programFor,
+  vaultPda,
+} from "./program";
+
+const program = programFor(new Connection("http://127.0.0.1:1"));
+const key = () => Keypair.generate().publicKey;
+
+describe("instruction builders", () => {
+  const creator = key();
+  const loadout = [0, 1, 2].map(() => ({ mint: key(), tokenAccount: key() }));
+
+  it("create_match names its PDAs and passes the loadout as card/token pairs", async () => {
+    const ix = await createMatchIx(program, {
+      creator,
+      nonce: 9n,
+      windowSecs: 20,
+      stakeLamports: 10_000_000n,
+      invited: PublicKey.default,
+      validator: key(),
+      sessionKey: key(),
+      loadout,
+    });
+    const match = matchPda(creator, 9n);
+    const keys = ix.keys.map((k) => k.pubkey.toBase58());
+    expect(ix.programId.equals(PROGRAM_ID)).toBe(true);
+    expect(keys.slice(0, 5)).toEqual(
+      [creator, profilePda(creator), keys[2], match, vaultPda(match)].map(
+        String,
+      ),
+    );
+    expect(keys.slice(-6)).toEqual(
+      loadout.flatMap((c) => [
+        cardPda(c.mint).toBase58(),
+        c.tokenAccount.toBase58(),
+      ]),
+    );
+    expect(ix.keys[0]?.isSigner).toBe(true);
+  });
+
+  it("join_match and delegate_match target the same match", async () => {
+    const opponent = key();
+    const match = matchPda(creator, 3n);
+    const join = await joinMatchIx(program, {
+      opponent,
+      matchAccount: match,
+      matchId: 12n,
+      sessionKey: key(),
+      loadout,
+    });
+    const delegate = await delegateMatchIx(program, opponent, creator, 3n);
+    expect(join.keys[2]?.pubkey.equals(match)).toBe(true);
+    const delegateKeys = delegate.keys.map((k) => k.pubkey.toBase58());
+    expect(delegateKeys).toContain(match.toBase58());
+    expect(delegateKeys).toContain(
+      delegationRecordPdaFromDelegatedAccount(match).toBase58(),
+    );
+    expect(delegateKeys).toContain(DELEGATION_PROGRAM_ID.toBase58());
+  });
+
+  it("request_seed uses the ephemeral VRF queue and the program identity", async () => {
+    const ix = await requestSeedIx(program, key(), key());
+    const keys = ix.keys.map((k) => k.pubkey.toBase58());
+    expect(keys).toContain(EPHEMERAL_VRF_QUEUE.toBase58());
+    expect(keys).toContain(PROGRAM_IDENTITY.toBase58());
+  });
+
+  it("moves carry the six price feeds as read-only accounts", async () => {
+    const ix = await commitMoveIx(program, key(), key(), 0, new Uint8Array(32));
+    const feeds = ix.keys.slice(2);
+    expect(feeds.map((k) => k.pubkey.toBase58())).toEqual(
+      FEED_KEYS.map(String),
+    );
+    expect(feeds.every((k) => !k.isWritable && !k.isSigner)).toBe(true);
+  });
+
+  it("settle_match pays the stored players and their profiles", async () => {
+    const players = [key(), key()] as const;
+    const ix = await settleMatchIx(program, key(), key(), players);
+    const keys = ix.keys.map((k) => k.pubkey.toBase58());
+    expect(keys.slice(3, 7)).toEqual(
+      [
+        players[0],
+        players[1],
+        profilePda(players[0]),
+        profilePda(players[1]),
+      ].map(String),
+    );
+  });
+});
+
+describe("match decoding", () => {
+  it("round-trips the account and keeps the filter offsets in sync", async () => {
+    const creator = key();
+    const players = [key(), key()];
+    const zeroPrices = () => Array.from({ length: 6 }, () => new BN(0));
+    const snapshot = { mint: key(), asset: 1, rarity: 2 };
+    const data = await program.coder.accounts.encode("match", {
+      creator,
+      nonce: new BN(5),
+      matchId: new BN(77),
+      bump: 254,
+      vaultBump: 253,
+      status: { active: {} },
+      validator: key(),
+      invited: PublicKey.default,
+      stakeLamports: new BN(10_000_000),
+      windowSecs: 20,
+      createdAt: new BN(1_766_000_000),
+      players,
+      sessionKeys: [key(), key()],
+      loadouts: [Array(3).fill(snapshot), Array(3).fill(snapshot)],
+      seed: Array(32).fill(7),
+      vrfNonce: new BN(1),
+      vrfRequestedAt: new BN(0),
+      delegatedAt: new BN(0),
+      events: [1, 2, 3],
+      round: 1,
+      phase: { window: {} },
+      phaseDeadline: new BN(1_766_000_030),
+      windowEnd: new BN(1_766_000_020),
+      commitments: [Array(32).fill(0), Array(32).fill(0)],
+      committed: [true, false],
+      moves: [
+        Array(3).fill({ card: 0, direction: 1, state: 1 }),
+        Array(3).fill({ card: 0, direction: 0, state: 0 }),
+      ],
+      startPrices: [zeroPrices(), zeroPrices(), zeroPrices()],
+      endPrices: [zeroPrices(), zeroPrices(), zeroPrices()],
+      roundPnl: [
+        [new BN(-500), new BN(0), new BN(0)],
+        [new BN(500), new BN(0), new BN(0)],
+      ],
+      totals: [new BN(-500), new BN(500)],
+      roundWins: [0, 1],
+      cardsUsed: [1, 1],
+      winner: 255,
+      finishedAt: new BN(0),
+      settled: false,
+      rewardClaimed: false,
+    });
+    expect(data[MATCH_OFFSETS.status]).toBe(3);
+    expect(
+      data.subarray(MATCH_OFFSETS.playerOne, MATCH_OFFSETS.playerOne + 32),
+    ).toEqual(players[0]?.toBuffer());
+    expect(
+      data.subarray(MATCH_OFFSETS.playerTwo, MATCH_OFFSETS.playerTwo + 32),
+    ).toEqual(players[1]?.toBuffer());
+
+    const view = decodeMatch(program, key(), data);
+    expect(view.status).toBe("active");
+    expect(view.phase).toBe("window");
+    expect(view.matchId).toBe(77n);
+    expect(view.totals).toEqual([-500, 500]);
+    expect(view.loadouts[1]?.[2]?.rarity).toBe(2);
+    expect(view.creator.equals(creator)).toBe(true);
+  });
+});

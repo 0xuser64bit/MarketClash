@@ -203,6 +203,8 @@ const eslintConfig = defineConfig([
     "coverage/**",
     "anchor/target/**",
     "next-env.d.ts",
+    // Anchor-generated IDL types, copied verbatim by scripts/sync-idl.mjs.
+    "src/chain/idl/**",
   ]),
 ]);
 

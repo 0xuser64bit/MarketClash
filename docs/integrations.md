@@ -23,7 +23,7 @@ call from memory: these SDKs change faster than any model's training data.
 | Layer               | Owns                                                                            | Never                                                                 |
 | ------------------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
 | `src/game`          | Rendering, animation, input → intent                                            | Imports SDKs, signs, decides outcomes (lint-enforced)                 |
-| `src/app`, UI       | Wallet connection UX, confirmations, error display                              | Holds private keys, trusts client-computed results                    |
+| `src/app`, UI       | Wallet connection UX, confirmations, error display, per-match session keys      | Holds wallet keys, trusts client-computed results                     |
 | `src/chain`         | Clusters, connections, transaction building and routing, account decoding       | Imports React or Phaser (lint-enforced)                               |
 | Program (`anchor/`) | All authoritative rules: ownership checks, legal moves, outcomes, reward payout | Trusts any value the client could forge                               |
 | MagicBlock ER       | Low-latency execution of delegated match accounts under the program's own rules | Is treated as an authorization boundary (delegation grants no rights) |

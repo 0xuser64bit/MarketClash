@@ -1,6 +1,6 @@
 /**
  * Solana cluster selection. Pure configuration: no SDK imports, no network access.
- * Which client library talks to the cluster is an open decision (ADR 0007).
+ * Connections are built from it by the chain client (ADR 0007).
  */
 
 import { AppError } from "../lib/errors";

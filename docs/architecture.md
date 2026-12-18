@@ -7,9 +7,9 @@ single repository. This document is the map; the _why_ lives in [ADRs](adr/READM
 
 | Part               | Location     | Role                                                                 |
 | ------------------ | ------------ | -------------------------------------------------------------------- |
-| Web app            | `src/`       | UI shell, wallet UX (planned), hosts the game runtime                |
+| Web app            | `src/`       | UI shell and wallet UX; hosts the game runtime                       |
 | Game runtime       | `src/game/`  | Phaser rendering and input; untrusted, never authoritative           |
-| Chain client       | `src/chain/` | Cluster config today; transaction building/routing later             |
+| Chain client       | `src/chain/` | Instruction builders, account views, ER routing, transaction sending |
 | Onchain program    | `anchor/`    | Authoritative rules and settlement ([onchain](onchain.md))           |
 | MagicBlock ER, VRF | external     | Real-time execution and randomness ([integrations](integrations.md)) |
 
@@ -22,8 +22,8 @@ src/
   app/           Next.js routes, layouts, error boundaries (UI shell)
   components/    React components; game/game-host.tsx mounts the Phaser runtime
   game/          Phaser runtime: no React, no Next.js, no chain SDKs
-  chain/         Solana / MagicBlock client boundary (today: cluster config only)
-  lib/           Framework-free shared utilities: logger, errors
+  chain/         Solana / MagicBlock client: program IDL, instructions, accounts, sending
+  lib/           Framework-free shared utilities: logger, errors, mirrored game rules
   env.ts         The only reader of process.env (validated, ADR 0003)
   instrumentation.ts  Server error logging hook
 ```

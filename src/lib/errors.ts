@@ -3,7 +3,13 @@
  * else is treated as unexpected. Codes are added when a feature needs them, never
  * speculatively.
  */
-export type AppErrorCode = "INVALID_CONFIGURATION" | "GAME_RUNTIME";
+export type AppErrorCode =
+  | "INVALID_CONFIGURATION"
+  | "GAME_RUNTIME"
+  /** A transaction was rejected, failed onchain or did not confirm in time. */
+  | "TRANSACTION_FAILED"
+  /** The wallet is missing, disconnected or refused to sign. */
+  | "WALLET_UNAVAILABLE";
 
 export class AppError extends Error {
   override readonly name = "AppError";
