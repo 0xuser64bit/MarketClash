@@ -63,3 +63,15 @@ Commit the update by itself (`chore(skills): update solana-dev to <sha>`).
 ### Linking another Phaser skill
 
 Add it to `permissions.phaser.skills` in `pnpm-workspace.yaml` and run `pnpm install`.
+
+## Review subagents
+
+Read-only reviewers in `.claude/agents/`. They report findings; the main session fixes.
+
+| Agent                       | Model  | Run it                                                            |
+| --------------------------- | ------ | ----------------------------------------------------------------- |
+| `onchain-security-reviewer` | opus   | After any change under `anchor/` or `src/chain/`                  |
+| `architecture-reviewer`     | sonnet | When a change adds a module or dependency, or crosses directories |
+| `commit-reviewer`           | haiku  | Right before committing, on the staged diff                       |
+
+New or changed agents load when a Claude Code session starts.

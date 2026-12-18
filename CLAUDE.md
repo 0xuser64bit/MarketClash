@@ -35,6 +35,9 @@ asks for that feature specifically.
 - Tests sit next to code (`*.test.ts(x)`); every change ships with tests and doc updates.
 - Commits: Conventional Commits, one logical change, checks passing. No `Co-Authored-By`
   or other attribution trailers. Never amend, reset or discard changes you did not make.
+- Review with the subagents in `.claude/agents/`: `onchain-security-reviewer` for
+  `anchor/` and `src/chain`, `architecture-reviewer` for cross-cutting changes,
+  `commit-reviewer` before each commit.
 - Vendored skills in `.claude/skills` are read-only (`pnpm skills:verify`).
 - Open decisions (ADRs 0006 to 0008) block chain client libraries, ER usage and asset
   standards; resolve the ADR before adding them.
