@@ -64,6 +64,18 @@ Commit the update by itself (`chore(skills): update solana-dev to <sha>`).
 
 Add it to `permissions.phaser.skills` in `pnpm-workspace.yaml` and run `pnpm install`.
 
+## Project workflow skills
+
+Project-owned skills in `.claude/skills/` (tracked, editable, formatted like other docs).
+Invoke them as slash commands, or let Claude pick them by description.
+
+| Skill             | Use for                                                                          |
+| ----------------- | -------------------------------------------------------------------------------- |
+| `/commit-step`    | One step as one reviewed Conventional Commit: scope, tests, docs, checks, review |
+| `/new-adr`        | Next-numbered ADR from the template, added to the index                          |
+| `/program-change` | Test-first change to the Anchor program with a security review                   |
+| `/game-change`    | Phaser change with headless tests and a browser mount/dispose check              |
+
 ## Review subagents
 
 Read-only reviewers in `.claude/agents/`. They report findings; the main session fixes.

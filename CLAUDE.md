@@ -12,6 +12,7 @@ asks for that feature specifically.
 - `pnpm build`: production build; `pnpm dev`: local server on :3000
 - `pnpm anchor:check`: program fmt, clippy, SBPF v0 build, LiteSVM tests
 - Use `pnpm anchor:build`, never bare `anchor build` (wrong SBPF arch, see ADR 0005)
+- Workflows: `/commit-step`, `/new-adr`, `/program-change`, `/game-change`
 
 ## Where to look before changing
 
