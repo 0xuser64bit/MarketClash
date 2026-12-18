@@ -1,0 +1,17 @@
+# pnpm settings only: this repository is a single package, not a monorepo.
+# Dependencies are saved with exact versions; pnpm-lock.yaml is the source of truth.
+savePrefix: ""
+
+# Packages allowed to run install scripts. Everything else is blocked by default.
+allowBuilds:
+  sharp: false
+  unrs-resolver: false
+
+
+# eslint-config-next 16.5 (and Next's official template) runs on ESLint 10, but these
+# transitive plugins have not widened their peer ranges yet. Accepted deliberately; see
+# docs/adr/0002-application-stack-and-repository-layout.md. Remove once upstream catches up.
+overrides:
+  "eslint-plugin-import>eslint:peer": "^10.0.0"
+  "eslint-plugin-jsx-a11y>eslint:peer": "^10.0.0"
+  "eslint-plugin-react>eslint:peer": "^10.0.0"
