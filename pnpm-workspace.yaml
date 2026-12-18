@@ -7,7 +7,6 @@ allowBuilds:
   sharp: false
   unrs-resolver: false
 
-
 # eslint-config-next 16.5 (and Next's official template) runs on ESLint 10, but these
 # transitive plugins have not widened their peer ranges yet. Accepted deliberately; see
 # docs/adr/0002-application-stack-and-repository-layout.md. Remove once upstream catches up.

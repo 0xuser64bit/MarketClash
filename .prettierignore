@@ -1,0 +1,10 @@
+# Generated or tool-managed files
+pnpm-lock.yaml
+next-env.d.ts
+.next/
+out/
+coverage/
+anchor/target/
+
+# Rewritten by `next dev`; formatting it would fight Next.js.
+AGENTS.md

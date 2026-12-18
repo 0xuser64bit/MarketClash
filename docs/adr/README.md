@@ -25,7 +25,7 @@ Bug fixes, refactors inside one module and dependency patch bumps do not need on
 
 ## Index
 
-| ADR                                             | Title                         | Status   |
-| ----------------------------------------------- | ----------------------------- | -------- |
-| [0001](0001-record-architecture-decisions.md)   | Record architecture decisions | Accepted |
+| ADR                                                     | Title                                   | Status   |
+| ------------------------------------------------------- | --------------------------------------- | -------- |
+| [0001](0001-record-architecture-decisions.md)           | Record architecture decisions           | Accepted |
 | [0002](0002-application-stack-and-repository-layout.md) | Application stack and repository layout | Accepted |
