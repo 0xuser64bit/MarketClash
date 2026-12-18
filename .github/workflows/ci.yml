@@ -1,0 +1,103 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# Third-party actions are pinned to commit SHAs; the comment names the release.
+jobs:
+  web:
+    name: Web · format, lint, types, tests, build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Reads the pnpm version from package.json "packageManager".
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - run: pnpm build
+
+  anchor:
+    name: Anchor · fmt, clippy, build, tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      # Keep in step with docs/onchain.md. Digests come from the GitHub release assets.
+      SOLANA_VERSION: 3.1.14
+      SOLANA_SHA256: 06f97c065cc977cbec2f13ffc9bc9d3b92fef485431fcb370a269de69532ef51
+      ANCHOR_VERSION: 1.2.2
+      ANCHOR_SHA256: e2c35a973bcfe476f3a89b120e99820f917229faf33d3e71f6625bd94199e741
+      PLATFORM_TOOLS: v1.57
+    defaults:
+      run:
+        working-directory: anchor
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Rust from rust-toolchain.toml
+        run: rustup toolchain install && cargo --version
+
+      - name: Cache Solana CLI
+        id: solana-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.local/share/solana-release
+          key: solana-cli-${{ env.SOLANA_VERSION }}-${{ runner.os }}
+
+      - name: Install Solana CLI (verified tarball)
+        if: steps.solana-cache.outputs.cache-hit != 'true'
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/solana.tar.bz2" \
+            "https://github.com/anza-xyz/agave/releases/download/v${SOLANA_VERSION}/solana-release-x86_64-unknown-linux-gnu.tar.bz2"
+          echo "${SOLANA_SHA256}  $RUNNER_TEMP/solana.tar.bz2" | sha256sum --check
+          mkdir -p ~/.local/share
+          tar -xjf "$RUNNER_TEMP/solana.tar.bz2" -C ~/.local/share
+
+      - name: Install Anchor CLI (verified binary)
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/anchor" \
+            "https://github.com/otter-sec/anchor/releases/download/v${ANCHOR_VERSION}/anchor-${ANCHOR_VERSION}-x86_64-unknown-linux-gnu"
+          echo "${ANCHOR_SHA256}  $RUNNER_TEMP/anchor" | sha256sum --check
+          mkdir -p ~/.local/bin
+          install -m 0755 "$RUNNER_TEMP/anchor" ~/.local/bin/anchor
+
+      - name: Add tools to PATH
+        run: |
+          echo "$HOME/.local/share/solana-release/bin" >> "$GITHUB_PATH"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Cache Solana platform tools
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/solana
+          key: solana-platform-tools-${{ env.PLATFORM_TOOLS }}-${{ runner.os }}
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: anchor -> target
+
+      - run: solana --version && anchor --version
+
+      # A fresh checkout has no program keypair, so Anchor generates one and warns that it
+      # differs from declare_id!. Expected for build/test; see docs/onchain.md.
+      - run: make check
