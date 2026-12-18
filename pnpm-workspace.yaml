@@ -9,6 +9,8 @@ allowBuilds:
   # Optional native speedups for `ws` (pulled in by @solana/web3.js); the JS fallback is used.
   bufferutil: false
   utf-8-validate: false
+  # tsx (scripts only) uses the prebuilt @esbuild/<platform> package; no install script needed.
+  esbuild: false
 
 # eslint-config-next 16.5 (and Next's official template) runs on ESLint 10, but these
 # transitive plugins have not widened their peer ranges yet. Accepted deliberately; see

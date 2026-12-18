@@ -146,5 +146,7 @@ devnet RPC dropped many buffer writes; MagicBlock's devnet RPC with `--use-rpc` 
   spoofed VRF identity, deadlines, payout-account tricks.
   - Signature verification is off, so the tests can act as `ADMIN` and the VRF identity.
   - The ER's delegation and VRF request are simulated by writing the state they produce.
-- **Devnet end-to-end**: a scripted match against the deployed v3 program covers what
-  LiteSVM cannot: real delegation, VRF, oracle feeds and commit-and-undelegate.
+- **Devnet end-to-end**: `cd anchor && anchor run e2e --provider.cluster devnet` plays a
+  staked match between two fresh wallets against the deployed v3 program. It covers what
+  LiteSVM cannot: real delegation, VRF, oracle feeds and commit-and-undelegate. It funds
+  the players from the Anchor.toml wallet and sweeps their balances back afterwards.

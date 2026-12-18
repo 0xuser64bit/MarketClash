@@ -1,6 +1,6 @@
 # 0006. Match authority and real-time execution
 
-- Status: Proposed (accepted once a devnet end-to-end match passes on the deployed program)
+- Status: Accepted (validated on devnet, see Validation)
 - Date: 2026-12-18
 
 ## Context
@@ -79,3 +79,18 @@ MagicBlock facts (from the official skill and live devnet checks, 2026-12-18):
   it in memory and `localStorage`, and the session key can be rotated from another device.
 - Revisit PER if moves ever need to stay secret after a round, and the validator-loss
   rollback before mainnet.
+
+## Validation
+
+`anchor run e2e --provider.cluster devnet` (`scripts/e2e-devnet.ts`) played a 0.01 SOL match
+between two fresh wallets on the deployed SBPF v3 program on 2026-12-18 (match
+`GXB7MNu4CWRCUPvyfkFPCnuXQLbaShgSuhFsVbZ6sK6j`, devnet-us ER):
+
+- Join and delegation landed in one Solana transaction. The match was readable on the ER
+  about 1.1 s later.
+- The VRF callback arrived 0.6 s after `request_seed`, on the ephemeral queue, accepted
+  through the scoped identity.
+- Three commit-reveal rounds read live oracle prices. Commit-and-undelegate returned the
+  match to Solana in 0.7 s. Settlement paid the pot, moved ratings by 16 and minted the
+  reward card.
+- Session keys with zero lamports signed every ER transaction, so players never fund them.

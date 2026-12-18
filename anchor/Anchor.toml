@@ -22,3 +22,5 @@ wallet = "~/.config/solana/id.json"
 [scripts]
 # Program tests run in-process with LiteSVM; no validator is started.
 test = "cargo test"
+# Devnet end-to-end match (scripts/e2e-devnet.ts); the wallet below funds it.
+e2e = "pnpm --dir .. exec tsx scripts/e2e-devnet.ts"

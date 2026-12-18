@@ -37,6 +37,7 @@ pnpm dev                     # http://localhost:3000, /play mounts the game runt
 | `pnpm anchor:build`  | Deploy build only (SBPF v3, ADR 0011)                                |
 | `pnpm anchor:test`   | Test build (SBPF v0) + unit and LiteSVM tests                        |
 | `pnpm idl:sync`      | Copy the program IDL and types into `src/chain/idl/` after a build   |
+| `anchor run e2e`     | From `anchor/`, with `--provider.cluster devnet`: full devnet match  |
 
 CI (`.github/workflows/ci.yml`) runs `pnpm check`, `pnpm build` and `make -C anchor check`.
 
