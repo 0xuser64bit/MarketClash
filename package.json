@@ -17,7 +17,8 @@
     "format:check": "prettier --check .",
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "clean": "rm -rf .next coverage tsconfig.tsbuildinfo"
   },
   "dependencies": {
     "@t3-oss/env-nextjs": "0.13.11",

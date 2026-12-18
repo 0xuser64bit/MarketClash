@@ -3,6 +3,8 @@
  * Which client library talks to the cluster is an open decision (ADR 0007).
  */
 
+import { AppError } from "../lib/errors";
+
 export const SOLANA_CLUSTERS = ["localnet", "devnet", "mainnet-beta"] as const;
 
 export type SolanaCluster = (typeof SOLANA_CLUSTERS)[number];
@@ -26,7 +28,8 @@ export function resolveClusterConfig(input: {
     return { cluster: input.cluster, rpcUrl: input.rpcUrl };
   }
   if (input.cluster === "mainnet-beta") {
-    throw new Error(
+    throw new AppError(
+      "INVALID_CONFIGURATION",
       "An explicit RPC URL is required for mainnet-beta; the public endpoint is rate-limited and unsuitable for production.",
     );
   }

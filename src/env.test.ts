@@ -4,6 +4,8 @@ import { createAppEnv } from "./env";
 const unset = {
   NEXT_PUBLIC_SOLANA_CLUSTER: undefined,
   NEXT_PUBLIC_SOLANA_RPC_URL: undefined,
+  NEXT_PUBLIC_LOG_LEVEL: undefined,
+  NODE_ENV: undefined,
 };
 
 describe("createAppEnv", () => {
@@ -13,6 +15,7 @@ describe("createAppEnv", () => {
 
   it("treats empty strings as unset", () => {
     const env = createAppEnv({
+      ...unset,
       NEXT_PUBLIC_SOLANA_CLUSTER: "",
       NEXT_PUBLIC_SOLANA_RPC_URL: "",
     });
@@ -37,6 +40,7 @@ describe("createAppEnv", () => {
 
   it("accepts mainnet with an explicit RPC URL", () => {
     const env = createAppEnv({
+      ...unset,
       NEXT_PUBLIC_SOLANA_CLUSTER: "mainnet-beta",
       NEXT_PUBLIC_SOLANA_RPC_URL: "https://rpc.example.test",
     });

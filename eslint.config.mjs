@@ -39,6 +39,29 @@ const eslintConfig = defineConfig([
       ],
     },
   },
+  {
+    // Loaded by next.config.ts, where the "@/" path alias does not resolve.
+    files: [
+      "src/env.ts",
+      "src/chain/cluster.ts",
+      "src/lib/errors.ts",
+      "src/lib/log-levels.ts",
+    ],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["@/*"],
+              message:
+                "This module is loaded by next.config.ts; use a relative import.",
+            },
+          ],
+        },
+      ],
+    },
+  },
   // Must stay last: turns off stylistic rules that conflict with Prettier.
   prettier,
   globalIgnores([
