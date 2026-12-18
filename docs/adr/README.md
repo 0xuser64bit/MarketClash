@@ -36,3 +36,4 @@ Bug fixes, refactors inside one module and dependency patch bumps do not need on
 | [0007](0007-typescript-chain-client-stack.md)           | TypeScript chain client stack                 | Open     |
 | [0008](0008-collectible-card-assets-and-rewards.md)     | Collectible card assets and reward settlement | Open     |
 | [0009](0009-third-party-agent-skills.md)                | Third-party agent skills                      | Accepted |
+| [0010](0010-claude-code-permissions-and-hooks.md)       | Claude Code permissions and hooks             | Accepted |

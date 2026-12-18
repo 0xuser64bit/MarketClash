@@ -35,3 +35,5 @@ the most likely configuration failures for a solo Web3 project.
 - A paid RPC key used from the browser must be domain-restricted at the provider.
 - Hosting-provider environment scopes (preview vs production) map onto these variables
   when deployment is introduced. That needs its own ADR.
+- The coding agent is denied the same secret files by project settings and hooks
+  ([ADR 0010](0010-claude-code-permissions-and-hooks.md)).

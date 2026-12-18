@@ -16,6 +16,24 @@ where everything lives.
 Keep these short: they cost context in every matching session. Detail belongs in `docs/`,
 which they point to.
 
+## Permissions and hooks
+
+`.claude/settings.json` denies reading secrets, asks before dependency changes, downloads,
+pushes, deploys and key generation, and allows the project's check commands. Two hooks run
+on every matching tool call:
+
+| Hook                | Does                                                                                                                         |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `pre-tool-use.mjs`  | Denies secret access, attribution trailers and edits to generated or vendored files; asks before destructive git and mainnet |
+| `post-tool-use.mjs` | Formats the edited file with Prettier or rustfmt and reports syntax errors                                                   |
+
+Shell commands are matched as text, so write documentation that names secret files with the
+file tools rather than a heredoc. Policy lives in `.claude/hooks/policy.mjs` with tests in
+`hooks.test.mjs`; rationale and limits are in
+[ADR 0010](adr/0010-claude-code-permissions-and-hooks.md). Personal overrides go in
+`.claude/settings.local.json` (gitignored). `.claude/launch.json` defines the `web` dev
+server for the desktop app's preview pane.
+
 ## Skills
 
 | Skill                         | Source                                                                                          | Install               | Use for                                          |
