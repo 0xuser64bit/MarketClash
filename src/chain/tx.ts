@@ -5,6 +5,7 @@
  */
 
 import {
+  type BlockhashWithExpiryBlockHeight,
   type Connection,
   type Keypair,
   type PublicKey,
@@ -71,6 +72,8 @@ export interface SendOptions {
    * connections to skip the separate confirmation round-trip.
    */
   readonly executedOnSend?: boolean;
+  /** Source of a recent blockhash (e.g. a `BlockhashCache`); defaults to fetching one. */
+  readonly getBlockhash?: () => Promise<BlockhashWithExpiryBlockHeight>;
 }
 
 /**
@@ -84,8 +87,8 @@ export async function sendInstructions(
   instructions: readonly TransactionInstruction[],
   options: SendOptions = {},
 ): Promise<string> {
-  const { blockhash, lastValidBlockHeight } =
-    await connection.getLatestBlockhash("confirmed");
+  const { blockhash, lastValidBlockHeight } = await (options.getBlockhash?.() ??
+    connection.getLatestBlockhash("confirmed"));
   const tx = new Transaction({
     feePayer: options.feePayer ?? signer.publicKey,
     blockhash,
