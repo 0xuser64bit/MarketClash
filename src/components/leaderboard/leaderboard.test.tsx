@@ -80,8 +80,20 @@ describe("Leaderboard", () => {
     ).getAllByRole("row");
     expect(rows).toHaveLength(3);
     expect(within(rows[1] as HTMLElement).getByText("you")).toBeInTheDocument();
-    expect(
-      within(rows[1] as HTMLElement).getByText("+$365.60"),
-    ).toBeInTheDocument();
+    expect(within(rows[1] as HTMLElement).getByText("+$365.60")).toHaveClass(
+      "text-gain",
+    );
+    expect(rows[1]).toHaveAttribute("aria-current", "true");
+    expect(rows[2]).not.toHaveAttribute("aria-current");
+    expect(within(rows[1] as HTMLElement).getByText("01")).toBeInTheDocument();
+  });
+
+  it("points an empty board at the lobby", () => {
+    hooks.profiles = { data: [], loading: false };
+    render(<Leaderboard />);
+    expect(screen.getByRole("link", { name: "Play a match" })).toHaveAttribute(
+      "href",
+      "/play",
+    );
   });
 });

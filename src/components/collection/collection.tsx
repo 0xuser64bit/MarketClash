@@ -2,12 +2,15 @@
 
 import { useWallet } from "@solana/wallet-adapter-react";
 import Link from "next/link";
-import { addressUrl } from "@/chain/explorer";
-import { CardTile } from "@/components/cards/card-tile";
-import { useOwnedCards } from "@/components/hooks/use-chain";
-import { WalletButton } from "@/components/wallet/wallet-button";
+import { useState } from "react";
 import type { OwnedCard } from "@/chain/client";
-import { RARITIES, asset, rarity } from "@/lib/rules";
+import { addressUrl } from "@/chain/explorer";
+import { CardImage } from "@/components/cards/card-image";
+import { useOwnedCards } from "@/components/hooks/use-chain";
+import { buttonClass } from "@/components/ui/button";
+import { Segmented } from "@/components/ui/segmented";
+import { WalletButton } from "@/components/wallet/wallet-button";
+import { RARITIES, REWARD_ODDS, asset, rarity } from "@/lib/rules";
 
 /** Rarest first, then newest first (so a fresh reward card leads its rarity). */
 export function sortCards(cards: readonly OwnedCard[]): OwnedCard[] {
@@ -18,77 +21,127 @@ export function sortCards(cards: readonly OwnedCard[]): OwnedCard[] {
   );
 }
 
+type Grade = "all" | "0" | "1" | "2" | "3";
+
+/** The player's cards as a binder, filtered by printing grade. */
 export function Collection() {
   const { publicKey } = useWallet();
   const cards = useOwnedCards(publicKey);
+  const [grade, setGrade] = useState<Grade>("all");
 
   if (!publicKey) {
     return (
-      <div className="flex flex-col items-start gap-4">
-        <p className="text-foreground/70">
-          Connect a wallet to see your cards.
+      <section
+        aria-labelledby="collection-connect"
+        className="flex max-w-lg flex-col items-start gap-4"
+      >
+        <h2
+          id="collection-connect"
+          className="font-serif text-3xl leading-tight"
+        >
+          Connect to see your cards.
+        </h2>
+        <p className="leading-relaxed text-ink-2">
+          Cards are tokens in your wallet, so the collection is read from the
+          wallet you connect.
         </p>
         <WalletButton />
-      </div>
+      </section>
     );
   }
   if (cards.loading)
-    return <p className="text-foreground/60">Loading cards…</p>;
+    return (
+      <p aria-live="polite" className="text-ink-3">
+        Reading your cards from Solana…
+      </p>
+    );
   const owned = sortCards(cards.data ?? []);
   if (owned.length === 0) {
     return (
-      <p className="text-foreground/70">
-        No cards yet.{" "}
-        <Link href="/play" className="text-violet-300 underline">
-          Claim your free starter deck
+      <section
+        aria-labelledby="collection-empty"
+        className="flex max-w-lg flex-col items-start gap-4"
+      >
+        <h2 id="collection-empty" className="font-serif text-3xl leading-tight">
+          No cards yet.
+        </h2>
+        <p className="leading-relaxed text-ink-2">
+          Every player starts with three Common cards, free. Win matches to mint
+          rarer ones.
+        </p>
+        <Link href="/play" className={buttonClass("primary", "no-underline")}>
+          Claim your starter deck
         </Link>
-        .
-      </p>
+      </section>
     );
   }
 
-  const counts = RARITIES.map(
-    (r) => owned.filter((c) => c.rarity === r.index).length,
-  );
+  const count = (index: number) =>
+    owned.filter((c) => c.rarity === index).length;
+  const shown =
+    grade === "all" ? owned : owned.filter((c) => c.rarity === Number(grade));
   return (
-    <div className="flex flex-col gap-6">
-      <ul className="flex flex-wrap gap-2 text-sm" aria-label="Cards by rarity">
-        {RARITIES.map((r, i) => (
-          <li
-            key={r.name}
-            className="rounded-full border border-white/10 px-3 py-1"
-            style={{ color: r.color }}
-          >
-            {r.name}: {counts[i]}
-          </li>
-        ))}
-      </ul>
-      <ul className="grid grid-cols-2 gap-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
-        {owned.map((card) => (
-          <li
-            key={card.mint.toBase58()}
-            className="flex flex-col items-center gap-2"
-          >
-            <CardTile
-              assetIndex={card.asset}
-              rarityIndex={card.rarity}
-              serial={card.serial}
-            />
-            <p className="text-center text-xs text-foreground/60">
-              {asset(card.asset).name} · {rarity(card.rarity).leverage}x ·{" "}
-              {card.origin === 0 ? "Starter" : "Reward"}
-            </p>
-            <a
-              href={addressUrl(card.mint)}
-              target="_blank"
-              rel="noreferrer"
-              className="text-xs text-violet-300 underline"
-            >
-              View mint
-            </a>
-          </li>
-        ))}
-      </ul>
+    <div className="flex flex-col gap-10">
+      <div className="max-w-2xl">
+        <Segmented<Grade>
+          legend="Printing grade"
+          value={grade}
+          onChange={setGrade}
+          options={[
+            { value: "all", label: `All ${owned.length}` },
+            ...RARITIES.map((r) => ({
+              value: String(r.index) as Grade,
+              label: `${r.name} ${count(r.index)}`,
+            })),
+          ]}
+        />
+      </div>
+
+      {shown.length === 0 ? (
+        <p className="max-w-lg leading-relaxed text-ink-2">
+          No {rarity(Number(grade)).name} cards yet. A reward card is{" "}
+          {rarity(Number(grade)).name} {REWARD_ODDS[Number(grade)]}% of the
+          time: win a match, then claim it from the result.
+        </p>
+      ) : (
+        <ul className="grid grid-cols-2 gap-x-6 gap-y-12 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+          {shown.map((card) => {
+            const a = asset(card.asset);
+            const r = rarity(card.rarity);
+            const serial = `No. ${card.serial.toString().padStart(4, "0")}`;
+            return (
+              <li key={card.mint.toBase58()} className="flex flex-col gap-3">
+                <CardImage
+                  assetIndex={card.asset}
+                  rarityIndex={card.rarity}
+                  width={200}
+                  className="w-full rounded-card shadow-card"
+                />
+                <div className="flex flex-col gap-1">
+                  <p className="flex items-baseline justify-between gap-2">
+                    <span className="figure text-sm text-ink">{serial}</span>
+                    <span className="caps">
+                      {card.origin === 0 ? "Starter" : "Reward"}
+                    </span>
+                  </p>
+                  <p className="text-sm text-ink-2">
+                    {a.name} · <span className="figure">{r.leverage}×</span>
+                  </p>
+                  <a
+                    href={addressUrl(card.mint)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-xs text-ink-3 hover:text-ink"
+                    aria-label={`Mint of ${a.symbol} ${r.name} ${serial} on the explorer`}
+                  >
+                    Mint ↗
+                  </a>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </div>
   );
 }

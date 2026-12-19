@@ -180,6 +180,19 @@ cannot read CSS, so `DESK` in the scene repeats the tokens; keep the two in step
   the picked one heavier, with a mono legend.
 - **Result.** A band across the chart, so both final hands stay in view around it.
 
+## Collection and leaderboard
+
+- **Collection** is a binder: a printing-grade filter that carries each grade's count
+  ("Rare 1"), then the printed cards with their serial, origin (Starter or Reward), name,
+  leverage and a link to the mint. An empty grade says how often a reward card is that
+  grade, so an empty shelf reads as something to win.
+- **Leaderboard** is a ranked ledger: rank in mono, the player's key, rating, record,
+  total PnL in gain or loss, and cards minted. The connected player's row is raised and
+  marked `aria-current`. On small screens the record and cards columns drop so PnL stays
+  in view.
+- **Segmented controls** never wrap a label: a control too wide for its column scrolls
+  sideways.
+
 ## Cards
 
 Cards are the collectible and the hero of every screen, so they are the one place the

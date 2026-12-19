@@ -1,22 +1,46 @@
-import { Keypair } from "@solana/web3.js";
-import { describe, expect, it, vi } from "vitest";
+import { Keypair, type PublicKey } from "@solana/web3.js";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { OwnedCard } from "@/chain/client";
-import { sortCards } from "./collection";
+import { Collection, sortCards } from "./collection";
 
-// The page's hooks read the chain; only the ordering is under test here.
-vi.mock("@/components/hooks/use-chain", () => ({ useOwnedCards: vi.fn() }));
-vi.mock("@/chain/explorer", () => ({ addressUrl: vi.fn() }));
+const hooks = vi.hoisted(() => ({
+  wallet: null as PublicKey | null,
+  cards: { data: undefined, loading: false } as {
+    data: OwnedCard[] | undefined;
+    loading: boolean;
+  },
+}));
 
-const card = (rarity: number, serial: number): OwnedCard => ({
+vi.mock("@solana/wallet-adapter-react", () => ({
+  useWallet: () => ({ publicKey: hooks.wallet }),
+}));
+// The page's hooks read the chain; this test covers what it shows.
+vi.mock("@/components/hooks/use-chain", () => ({
+  useOwnedCards: () => hooks.cards,
+}));
+vi.mock("@/chain/explorer", () => ({
+  addressUrl: (a: { toString(): string }) => `https://explorer.test/${a}`,
+}));
+vi.mock("@/components/wallet/wallet-button", () => ({
+  WalletButton: () => <button type="button">Connect wallet</button>,
+}));
+
+const card = (rarity: number, serial: number, asset = 0): OwnedCard => ({
   address: Keypair.generate().publicKey,
   mint: Keypair.generate().publicKey,
   tokenAccount: Keypair.generate().publicKey,
-  asset: 0,
+  asset,
   rarity,
   serial: BigInt(serial),
-  origin: 0,
+  origin: serial > 20 ? 1 : 0,
   mintedBy: Keypair.generate().publicKey,
   mintedAt: 0,
+});
+
+beforeEach(() => {
+  hooks.wallet = Keypair.generate().publicKey;
+  hooks.cards = { data: [], loading: false };
 });
 
 describe("sortCards", () => {
@@ -25,5 +49,47 @@ describe("sortCards", () => {
     expect(sortCards(cards).map((c) => Number(c.serial))).toEqual([
       5, 29, 28, 26,
     ]);
+  });
+});
+
+describe("Collection", () => {
+  it("asks for a wallet, then points an empty wallet at the starter deck", () => {
+    hooks.wallet = null;
+    const { rerender } = render(<Collection />);
+    expect(
+      screen.getByRole("button", { name: "Connect wallet" }),
+    ).toBeInTheDocument();
+
+    hooks.wallet = Keypair.generate().publicKey;
+    rerender(<Collection />);
+    expect(
+      screen.getByRole("link", { name: "Claim your starter deck" }),
+    ).toHaveAttribute("href", "/play");
+  });
+
+  it("files cards by printing grade, with counts and an empty grade explained", () => {
+    hooks.cards = {
+      data: [card(0, 15, 0), card(0, 16, 1), card(1, 22, 4)],
+      loading: false,
+    };
+    render(<Collection />);
+    expect(screen.getAllByRole("listitem")).toHaveLength(3);
+    expect(screen.getByText("No. 0022")).toBeInTheDocument();
+    expect(screen.getByText("Reward")).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", {
+        name: "Mint of WIF Rare No. 0022 on the explorer",
+      }),
+    ).toHaveAttribute(
+      "href",
+      expect.stringContaining("https://explorer.test/"),
+    );
+
+    fireEvent.click(screen.getByRole("radio", { name: "Common 2" }));
+    expect(screen.getAllByRole("listitem")).toHaveLength(2);
+
+    fireEvent.click(screen.getByRole("radio", { name: "Legendary 0" }));
+    expect(screen.queryAllByRole("listitem")).toHaveLength(0);
+    expect(screen.getByText(/Legendary 5% of the time/)).toBeInTheDocument();
   });
 });
