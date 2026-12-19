@@ -40,8 +40,12 @@ This page is the reference for every screen. Tokens live in `src/app/globals.css
 | `gain`, `loss`          | `#4cc38a`, `#f0604f`  | Long and gain, short and loss                |
 | `gold`                  | `#d4af5a`             | Legendary, and warnings that need attention  |
 
-Use opacity modifiers sparingly (`border-loss/45`, `bg-loss/10`); never introduce a new
-hex value in a component.
+These are the only named colours (shadows and the dialog scrim are black at low alpha):
+`globals.css` switches Tailwind's default palette off
+(`--color-*: initial`), so `bg-violet-500` or `text-white` generate nothing. Use opacity
+modifiers sparingly (`border-loss/45`, `bg-loss/10`); never introduce a new hex value in a
+component. The two places that cannot read CSS repeat the tokens and must stay in step:
+the arena (`DESK` in `arena-scene.ts`) and the card art (`CARD_PAPER` in `card-art.ts`).
 
 ### Type
 
