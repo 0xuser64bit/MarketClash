@@ -1,36 +1,51 @@
 import type { ButtonHTMLAttributes } from "react";
 
+/**
+ * Paper is the primary action: the one thing on the desk printed like a card. Everything
+ * else is drawn in ink.
+ */
 const VARIANTS = {
   primary:
-    "bg-violet-500 text-white hover:bg-violet-400 focus-visible:outline-violet-300 disabled:bg-violet-500/40",
+    "bg-paper text-paper-ink hover:bg-paper-bright disabled:bg-paper/40 disabled:text-paper-ink/70",
   secondary:
-    "border border-white/15 bg-white/5 text-foreground hover:bg-white/10 focus-visible:outline-violet-400",
-  danger:
-    "border border-red-400/30 bg-red-500/10 text-red-200 hover:bg-red-500/20 focus-visible:outline-red-300",
-  long: "bg-emerald-500 text-emerald-950 hover:bg-emerald-400 focus-visible:outline-emerald-200",
-  short:
-    "bg-rose-500 text-white hover:bg-rose-400 focus-visible:outline-rose-200",
+    "border border-line-strong text-ink hover:border-ink-3 hover:bg-raised",
+  quiet: "text-ink-2 hover:bg-raised hover:text-ink",
+  danger: "border border-loss/45 text-loss hover:bg-loss/10",
+  long: "bg-gain text-sunken hover:bg-gain/90",
+  short: "bg-loss text-sunken hover:bg-loss/90",
+} as const;
+
+const SIZES = {
+  sm: "h-8 px-3 text-[0.8125rem]",
+  md: "h-10 px-4 text-sm",
+  lg: "h-12 px-6 text-[0.9375rem]",
 } as const;
 
 export type ButtonVariant = keyof typeof VARIANTS;
+export type ButtonSize = keyof typeof SIZES;
 
 export function buttonClass(
   variant: ButtonVariant = "primary",
   extra = "",
+  size: ButtonSize = "md",
 ): string {
-  return `inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60 ${VARIANTS[variant]} ${extra}`;
+  return `inline-flex shrink-0 select-none items-center justify-center gap-2 rounded-sm font-medium whitespace-nowrap transition-colors duration-150 ease-out disabled:cursor-not-allowed ${SIZES[size]} ${VARIANTS[variant]} ${extra}`;
 }
 
 export function Button({
   variant = "primary",
+  size = "md",
   className = "",
   type = "button",
   ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant }) {
+}: ButtonHTMLAttributes<HTMLButtonElement> & {
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+}) {
   return (
     <button
       type={type}
-      className={buttonClass(variant, className)}
+      className={buttonClass(variant, className, size)}
       {...props}
     />
   );

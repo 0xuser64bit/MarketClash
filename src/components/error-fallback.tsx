@@ -26,20 +26,24 @@ export function ErrorFallback({ error, retry, boundary }: ErrorFallbackProps) {
   }, [boundary, digest, error]);
 
   return (
-    <div role="alert" className="flex flex-col items-start gap-3">
-      <h2 className="text-2xl font-semibold">Something went wrong.</h2>
-      <p className="text-foreground/70">
-        The error was logged. You can try again.
+    <div role="alert" className="flex flex-col items-start gap-5">
+      <p className="caps">Error</p>
+      <h2 className="font-serif text-4xl leading-tight text-ink">
+        Something went wrong.
+      </h2>
+      <p className="max-w-prose text-ink-2">
+        This page failed to draw. Your cards, stakes and matches live onchain
+        and are unaffected. The error was logged.
       </p>
       {digest && (
-        <p className="text-sm text-foreground/60">
-          Reference: <code className="font-mono">{digest}</code>
+        <p className="text-sm text-ink-3">
+          Reference: <code className="figure text-ink-2">{digest}</code>
         </p>
       )}
       <button
         type="button"
         onClick={retry}
-        className="rounded-md border border-foreground/20 px-4 py-2 hover:bg-foreground/10 focus-visible:outline-2 focus-visible:outline-offset-2"
+        className="inline-flex h-10 items-center rounded-sm bg-paper px-4 text-sm font-medium text-paper-ink transition-colors hover:bg-paper-bright"
       >
         Try again
       </button>

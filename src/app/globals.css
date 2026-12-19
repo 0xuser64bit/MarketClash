@@ -1,20 +1,115 @@
 @import "tailwindcss";
 
-:root {
-  --background: #0b0d12;
-  --foreground: #e8eaf0;
-  color-scheme: dark;
-}
+/*
+ * Market Clash design tokens (docs/design.md).
+ *
+ * The interface is a dark trading desk; the cards are printed paper on it. Colour is
+ * kept for money (gain, loss), for each asset's ink, and for legendary gold. Everything
+ * else is ink on graphite, separated by hairlines rather than boxes.
+ */
+@theme {
+  /* Desk: warm graphite, darkest first. */
+  --color-sunken: #0c0b0a;
+  --color-ground: #11100e;
+  --color-raised: #191815;
+  --color-line: #2c2a26;
+  --color-line-strong: #423f38;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  /* Text on the desk, strongest first. */
+  --color-ink: #ece5d8;
+  --color-ink-2: #b3ac9e;
+  --color-ink-3: #8a8478;
+
+  /* Paper: the cards and primary actions. */
+  --color-paper: #efe8da;
+  --color-paper-bright: #faf5eb;
+  --color-paper-ink: #1b1915;
+
+  /* Money. Long and gain share green, short and loss share red. */
+  --color-gain: #4cc38a;
+  --color-loss: #f0604f;
+  --color-gold: #d4af5a;
+
+  /* Old names, kept until every screen has moved to the tokens above. */
+  --color-background: #11100e;
+  --color-foreground: #ece5d8;
+
   --font-sans:
-    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --font-serif:
+    "Iowan Old Style", "Palatino Linotype", Palatino, "URW Palladio L", P052,
+    "Book Antiqua", Georgia, serif;
+  --font-mono:
+    ui-monospace, "SF Mono", SFMono-Regular, "Cascadia Mono", "Segoe UI Mono",
+    Menlo, Consolas, "Liberation Mono", monospace;
+
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-card: 10px;
+
+  --shadow-lift: 0 1px 0 rgb(0 0 0 / 0.35), 0 18px 40px -16px rgb(0 0 0 / 0.7);
+  --shadow-card: 0 1px 1px rgb(0 0 0 / 0.4), 0 10px 24px -10px rgb(0 0 0 / 0.8);
+
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
+/* Small uppercase labels above figures, the voice of a statement header. */
+@utility caps {
+  font-size: 0.6875rem;
+  line-height: 1rem;
+  font-weight: 500;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--color-ink-3);
+}
+
+/* Market and chain data: monospaced, every digit the same width. */
+@utility figure {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums slashed-zero;
+  letter-spacing: -0.01em;
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    background: var(--color-ground);
+    color: var(--color-ink);
+    scrollbar-color: var(--color-line-strong) var(--color-ground);
+  }
+
+  body {
+    font-feature-settings: "kern", "liga";
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background: var(--color-paper);
+    color: var(--color-paper-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-paper);
+    outline-offset: 2px;
+  }
+
+  a {
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+  }
+
+  dialog::backdrop {
+    background: rgb(8 7 6 / 0.78);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
 }

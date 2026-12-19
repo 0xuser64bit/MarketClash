@@ -1,6 +1,6 @@
 /**
  * What a wallet signature will do, shown before the wallet asks (frontend rules: cluster,
- * fee payer and effect).
+ * fee payer and effect). Set like the small print under a ticket: cluster, payer, effect.
  */
 export function SigningNote({
   payer,
@@ -10,11 +10,12 @@ export function SigningNote({
   effect: string;
 }) {
   return (
-    <p className="text-xs text-foreground/55">
-      <span className="rounded bg-amber-400/15 px-1.5 py-0.5 font-medium text-amber-200">
-        Devnet
-      </span>{" "}
-      Fee payer: <span className="font-mono">{payer}</span>. {effect}
+    <p className="text-xs leading-relaxed text-ink-3">
+      <span className="font-medium text-ink-2">Devnet</span>
+      <span aria-hidden> · </span>
+      Fee payer <span className="figure text-ink-2">{payer}</span>
+      <span aria-hidden> · </span>
+      {effect}
     </p>
   );
 }

@@ -1,0 +1,78 @@
+# Design
+
+Market Clash is a duel on a live market: two players, three hidden calls, one price line,
+a result anyone can verify. The interface should feel like a well-kept trading desk with
+printed cards on it. It should be quiet, exact and fast, and the money should be the only
+loud thing.
+
+This page is the reference for every screen. Tokens live in `src/app/globals.css`.
+
+## Principles
+
+1. **Colour is money.** Green means long or gain, red means short or loss, and nothing
+   else uses them. Each asset has one ink colour for its cards and its chart line. Gold
+   marks Legendary. Every other surface is ink on graphite.
+2. **Rules, not boxes.** Sections are separated by hairlines and space. A border means
+   "this is one object you act on" (a form, a dialog, a card), not decoration.
+3. **Paper is precious.** Cards are the only printed objects on the desk, and the
+   primary action of a screen is printed on the same paper. One paper button per view.
+4. **Figures are tape.** Prices, PnL, timers, ratings, addresses and hashes are set in
+   the monospace face with tabular digits, so columns line up and numbers do not jitter.
+5. **Say what happens.** Copy names the effect ("Creates the match and escrows 0.05 SOL"),
+   never a slogan. Every signature is preceded by its cluster, payer and effect.
+6. **Motion confirms, it does not decorate.** A card lifts when picked, a result prints
+   when it lands. Nothing loops, glows or floats. `prefers-reduced-motion` turns
+   transitions off.
+
+## Tokens
+
+### Colour
+
+| Token                   | Value                 | Use                                          |
+| ----------------------- | --------------------- | -------------------------------------------- |
+| `sunken`                | `#0c0b0a`             | Wells: the arena, code, text on gain or loss |
+| `ground`                | `#11100e`             | The page                                     |
+| `raised`                | `#191815`             | Inputs, dialogs, hover fills                 |
+| `line`, `line-strong`   | `#2c2a26`, `#423f38`  | Hairlines; borders of things you act on      |
+| `ink`, `ink-2`, `ink-3` | `#ece5d8` → `#8a8478` | Text, strongest first (all pass WCAG AA)     |
+| `paper`, `paper-bright` | `#efe8da`, `#faf5eb`  | Cards and the primary action                 |
+| `paper-ink`             | `#1b1915`             | Text on paper                                |
+| `gain`, `loss`          | `#4cc38a`, `#f0604f`  | Long and gain, short and loss                |
+| `gold`                  | `#d4af5a`             | Legendary, and warnings that need attention  |
+
+Use opacity modifiers sparingly (`border-loss/45`, `bg-loss/10`); never introduce a new
+hex value in a component.
+
+### Type
+
+Three voices, all system fonts so builds stay offline (ADR 0002):
+
+| Voice | Class        | Stack (first match wins)                     | Use                               |
+| ----- | ------------ | -------------------------------------------- | --------------------------------- |
+| Serif | `font-serif` | Iowan Old Style, Palatino, Palladio, Georgia | Titles, results, card faces       |
+| Sans  | `font-sans`  | system-ui, Segoe UI, Roboto                  | Instructions, controls, body text |
+| Mono  | `figure`     | SF Mono, Cascadia Mono, Menlo, Consolas      | Prices, PnL, timers, keys, hashes |
+
+- `caps` is the small uppercase label above a figure, the voice of a statement header.
+- `figure` is a utility, not a font token: the monospace face (`font-mono`) with
+  tabular, slashed-zero digits.
+- Titles use the serif at regular weight and tight leading; do not bold the serif.
+
+### Shape, depth and motion
+
+- Radius: `rounded-xs` (2 px) for marks, `rounded-sm` (4 px) for controls and dialogs,
+  `rounded-card` (10 px) only for cards.
+- Shadow: `shadow-card` under cards, which sit on the desk; `shadow-lift` under dialogs
+  and menus. Nothing else casts a shadow.
+- Easing: `ease-out`, redefined as `cubic-bezier(0.2, 0.7, 0.2, 1)` (Tailwind's default is
+  flatter), 150 ms for state changes.
+- Focus: a 2 px paper outline, offset 2 px, on every focusable element.
+
+## Components
+
+| Component       | File                                 | Notes                                                |
+| --------------- | ------------------------------------ | ---------------------------------------------------- |
+| `Button`        | `src/components/ui/button.tsx`       | `primary` (paper), `secondary`, `quiet`, `danger`    |
+| `Modal`         | `src/components/ui/modal.tsx`        | Native `<dialog>`, hairline border, `shadow-lift`    |
+| `SigningNote`   | `src/components/ui/signing-note.tsx` | Cluster, fee payer and effect before every signature |
+| `ErrorFallback` | `src/components/error-fallback.tsx`  | Digest only; reassures that onchain state is intact  |

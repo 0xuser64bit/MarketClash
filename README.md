@@ -60,6 +60,7 @@ To play locally against your own bot, see [development](docs/development.md#play
 | [Product](docs/product.md)                     | You want to know how the game plays            |
 | [Submission](docs/submission.md)               | You are judging or demoing the hackathon entry |
 | [Architecture](docs/architecture.md)           | Changing anything that crosses a directory     |
+| [Design](docs/design.md)                       | Changing how any screen looks or reads         |
 | [Onchain program](docs/onchain.md)             | Working in `anchor/`                           |
 | [Integration boundaries](docs/integrations.md) | Touching Solana, MagicBlock, wallets or keys   |
 | [Operations](docs/operations.md)               | Deploying the web app or the house bot         |

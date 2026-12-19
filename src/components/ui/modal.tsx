@@ -43,7 +43,7 @@ export function Modal({
         event.preventDefault();
         if (dismissible) onClose();
       }}
-      className={`m-auto w-[calc(100%-2rem)] rounded-2xl border border-white/10 bg-[#11151d] p-6 text-foreground backdrop:bg-black/70 ${className}`}
+      className={`m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overflow-y-auto rounded-sm border border-line-strong bg-raised p-6 text-ink shadow-lift sm:p-8 ${className}`}
     >
       {children}
     </dialog>
