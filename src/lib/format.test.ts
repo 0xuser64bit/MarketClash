@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { formatSol, seriesChangeBp } from "./format";
+import { formatSol, seriesChangeBp, shortKey } from "./format";
+
+describe("shortKey", () => {
+  it("keeps the first and last four characters", () => {
+    expect(shortKey("F5v1ScyKCULEznDB4rKyDpWpfgcRr2wfpHvHCBCx7fNU")).toBe(
+      "F5v1…7fNU",
+    );
+  });
+});
 
 describe("formatSol", () => {
   it("formats stakes", () => {

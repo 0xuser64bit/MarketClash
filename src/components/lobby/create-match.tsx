@@ -15,6 +15,7 @@ import {
   useSigner,
 } from "@/components/hooks/use-chain";
 import { Button } from "@/components/ui/button";
+import { Segmented, type SegmentedOption } from "@/components/ui/segmented";
 import { SigningNote } from "@/components/ui/signing-note";
 import { shortKey } from "@/components/wallet/wallet-button";
 import { env } from "@/env";
@@ -26,6 +27,14 @@ const STAKES = [0n, 10_000_000n, 50_000_000n, 100_000_000n];
 const WINDOWS = [10, 20, 30, 60];
 const HOUSE_BOT = env.NEXT_PUBLIC_HOUSE_BOT;
 
+type Opponent = "open" | "house" | "invite";
+
+const OPPONENT_HINT: Record<Opponent, string> = {
+  house: "Always online, joins in seconds. Free matches only.",
+  open: "Listed in the lobby until someone takes the seat.",
+  invite: "Only this wallet can take the seat.",
+};
+
 export function CreateMatch({ cards }: { cards: readonly OwnedCard[] }) {
   const program = useProgram();
   const signer = useSigner();
@@ -36,7 +45,7 @@ export function CreateMatch({ cards }: { cards: readonly OwnedCard[] }) {
     picked ?? cards.slice(0, RULES.loadoutSize).map((c) => c.mint.toBase58());
   const [stake, setStake] = useState(0n);
   const [windowSecs, setWindowSecs] = useState<number>(RULES.defaultWindowSecs);
-  const [opponent, setOpponent] = useState<"open" | "house" | "invite">(
+  const [opponent, setOpponent] = useState<Opponent>(
     HOUSE_BOT ? "house" : "open",
   );
   const [invite, setInvite] = useState("");
@@ -115,43 +124,44 @@ export function CreateMatch({ cards }: { cards: readonly OwnedCard[] }) {
     }
   };
 
+  const opponents: SegmentedOption<Opponent>[] = [
+    ...(HOUSE_BOT ? [{ value: "house" as const, label: "House bot" }] : []),
+    { value: "open", label: "Anyone" },
+    { value: "invite", label: "Invite" },
+  ];
+  const opponentLabel =
+    opponent === "house"
+      ? "the house bot"
+      : opponent === "invite"
+        ? inviteKey
+          ? shortKey(inviteKey.toBase58())
+          : "an invited wallet"
+        : "anyone";
+
   return (
     <Panel title="New match">
       <form
-        className="flex flex-col gap-5"
+        className="flex flex-col gap-8"
         onSubmit={(event) => void submit(event)}
       >
-        <CardPicker cards={cards} selected={selected} onChange={setSelected} />
+        <CardPicker
+          cards={cards}
+          selected={selected}
+          onChange={setSelected}
+          legend="1 · Loadout"
+        />
 
-        <fieldset>
-          <legend className="text-sm font-medium">Opponent</legend>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {(
-              [
-                ...(HOUSE_BOT ? [["house", "House bot (instant, free)"]] : []),
-                ["open", "Anyone"],
-                ["invite", "Invite a wallet"],
-              ] as [typeof opponent, string][]
-            ).map(([value, label]) => (
-              <label
-                key={value}
-                className="cursor-pointer rounded-lg border border-white/15 px-3 py-2 text-sm has-[:checked]:border-violet-400 has-[:checked]:bg-violet-500/20 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-violet-400"
-              >
-                <input
-                  type="radio"
-                  name="opponent"
-                  value={value}
-                  className="sr-only"
-                  checked={opponent === value}
-                  onChange={() => setOpponent(value)}
-                />
-                {label}
-              </label>
-            ))}
-          </div>
+        <div className="flex flex-col gap-3">
+          <Segmented
+            legend="2 · Opponent"
+            options={opponents}
+            value={opponent}
+            onChange={setOpponent}
+            hint={OPPONENT_HINT[opponent]}
+          />
           {opponent === "invite" && (
-            <div className="mt-3">
-              <label htmlFor="invite" className="text-sm text-foreground/70">
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="invite" className="text-sm text-ink-2">
                 Wallet address to invite
               </label>
               <input
@@ -160,77 +170,96 @@ export function CreateMatch({ cards }: { cards: readonly OwnedCard[] }) {
                 onChange={(e) => setInvite(e.target.value)}
                 autoComplete="off"
                 spellCheck={false}
-                className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 font-mono text-sm focus-visible:outline-2 focus-visible:outline-violet-400"
+                placeholder="Base58 address"
+                className="figure h-10 w-full rounded-sm border border-line-strong bg-sunken px-3 text-sm text-ink placeholder:text-ink-3 aria-invalid:border-loss"
                 aria-invalid={Boolean(inviteError)}
                 aria-describedby="invite-error"
               />
-              <p id="invite-error" className="mt-1 text-xs text-red-300">
+              <p id="invite-error" className="min-h-4 text-xs text-loss">
                 {inviteError}
               </p>
             </div>
           )}
-        </fieldset>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <label className="flex flex-col gap-1 text-sm font-medium">
-            Stake per player
-            <select
-              value={effectiveStake.toString()}
-              disabled={houseMatch}
-              onChange={(e) => setStake(BigInt(e.target.value))}
-              className="rounded-lg border border-white/15 bg-black/30 px-3 py-2 font-normal focus-visible:outline-2 focus-visible:outline-violet-400"
-            >
-              {STAKES.map((s) => (
-                <option key={s.toString()} value={s.toString()}>
-                  {s === 0n ? "Free (rating only)" : formatSol(s)}
-                </option>
-              ))}
-            </select>
-            {houseMatch && (
-              <span className="text-xs font-normal text-foreground/50">
-                House matches are free.
-              </span>
-            )}
-          </label>
-          <label className="flex flex-col gap-1 text-sm font-medium">
-            Price window
-            <select
-              value={windowSecs}
-              onChange={(e) => setWindowSecs(Number(e.target.value))}
-              className="rounded-lg border border-white/15 bg-black/30 px-3 py-2 font-normal focus-visible:outline-2 focus-visible:outline-violet-400"
-            >
-              {WINDOWS.map((w) => (
-                <option key={w} value={w}>
-                  {w} seconds
-                </option>
-              ))}
-            </select>
-          </label>
         </div>
 
-        <p className="text-sm text-foreground/60">
-          Ephemeral Rollup:{" "}
-          {validator ? (
-            <>
-              <span className="font-medium text-foreground">
-                {validator.v.label}
-              </span>
-              {validator.ms !== null &&
-                ` (${validator.ms} ms from you, nearest)`}
-            </>
-          ) : (
-            "measuring latency…"
-          )}
-        </p>
+        <div className="flex flex-col gap-4">
+          <p className="caps">3 · Terms</p>
+          <div className="grid gap-6 sm:grid-cols-2">
+            <Segmented
+              legend="Price window"
+              options={WINDOWS.map((w) => ({
+                value: String(w),
+                label: `${w} s`,
+              }))}
+              value={String(windowSecs)}
+              onChange={(v) => setWindowSecs(Number(v))}
+            />
+            <Segmented
+              legend="Stake per player, SOL"
+              options={STAKES.map((s) => ({
+                value: s.toString(),
+                label: s === 0n ? "Free" : formatSol(s).replace(" SOL", ""),
+              }))}
+              value={effectiveStake.toString()}
+              onChange={(v) => setStake(BigInt(v))}
+              disabled={houseMatch}
+              hint={
+                houseMatch
+                  ? "House matches are free."
+                  : effectiveStake > 0n
+                    ? `Escrowed in the program vault; the winner takes ${formatSol(effectiveStake * 2n)}.`
+                    : "Rating only, nothing at stake."
+              }
+            />
+          </div>
+        </div>
 
-        <div className="flex flex-col gap-2">
-          <Button type="submit" disabled={!ready || busy}>
-            {busy ? "Waiting for wallet…" : "Create match"}
-          </Button>
+        <div className="flex flex-col gap-4 border-t border-line pt-6">
+          <p className="text-sm leading-relaxed text-ink-2">
+            Best of {RULES.rounds} against{" "}
+            <span className="text-ink">{opponentLabel}</span>,{" "}
+            <span className="figure whitespace-nowrap text-ink">
+              {windowSecs} s
+            </span>{" "}
+            price windows,{" "}
+            <span className="text-ink">
+              {effectiveStake > 0n
+                ? `${formatSol(effectiveStake)} each`
+                : "free"}
+            </span>
+            .{" "}
+            {validator ? (
+              <>
+                Runs on the{" "}
+                <span className="text-ink">{validator.v.label}</span> rollup
+                {validator.ms !== null && (
+                  <>
+                    ,{" "}
+                    <span className="figure whitespace-nowrap text-ink">
+                      {validator.ms} ms
+                    </span>{" "}
+                    from you (the nearest)
+                  </>
+                )}
+                .
+              </>
+            ) : (
+              <span className="text-ink-3">Finding the nearest rollup…</span>
+            )}
+          </p>
+          <div>
+            <Button type="submit" size="lg" disabled={!ready || busy}>
+              {busy
+                ? "Waiting for wallet…"
+                : loadout.length < RULES.loadoutSize
+                  ? `Pick ${RULES.loadoutSize - loadout.length} more`
+                  : "Create match"}
+            </Button>
+          </div>
           {signer && (
             <SigningNote
               payer={shortKey(signer.publicKey.toBase58())}
-              effect={`Creates the match${effectiveStake > 0n ? ` and escrows ${formatSol(effectiveStake)}` : ""}. Moves are signed by a match-only session key, with no more wallet pop-ups until settlement.`}
+              effect={`Creates the match${effectiveStake > 0n ? ` and escrows ${formatSol(effectiveStake)}` : ""}. Moves are then signed by a match-only session key: no more wallet pop-ups until settlement.`}
             />
           )}
           <ErrorText error={error} />

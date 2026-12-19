@@ -2,7 +2,7 @@
 
 import type { OwnedCard } from "@/chain/client";
 import { RULES, asset, rarity } from "@/lib/rules";
-import { CardTile } from "./card-tile";
+import { CardImage } from "./card-image";
 
 /** Choose exactly three cards for a loadout. Order of picking is the loadout order. */
 export function CardPicker({
@@ -20,48 +20,68 @@ export function CardPicker({
     if (selected.includes(mint)) onChange(selected.filter((m) => m !== mint));
     else if (selected.length < RULES.loadoutSize) onChange([...selected, mint]);
   };
+  const full = selected.length >= RULES.loadoutSize;
   return (
-    <fieldset>
-      <legend className="text-sm font-medium">
-        {legend}{" "}
-        <span className="text-foreground/50">
-          ({selected.length}/{RULES.loadoutSize} picked)
+    <fieldset className="min-w-0">
+      <legend className="caps mb-3 flex w-full items-baseline justify-between gap-3">
+        <span>{legend}</span>
+        <span className={`figure ${full ? "text-ink" : "text-ink-3"}`}>
+          {selected.length}/{RULES.loadoutSize} picked
         </span>
       </legend>
-      <ul className="mt-2 grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-6">
+      <ul className="grid grid-cols-3 gap-x-4 gap-y-5 px-1.5 sm:grid-cols-4 lg:grid-cols-5">
         {cards.map((card) => {
           const mint = card.mint.toBase58();
           const order = selected.indexOf(mint);
           const picked = order >= 0;
-          const full = !picked && selected.length >= RULES.loadoutSize;
+          const blocked = !picked && full;
           return (
             <li key={mint}>
               <label
-                className={`relative block cursor-pointer rounded-xl p-1 transition ${
-                  picked
-                    ? "bg-violet-500/25 ring-2 ring-violet-400"
-                    : "hover:bg-white/5"
-                } ${full ? "cursor-not-allowed opacity-50" : ""} has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-violet-400`}
+                className={`group relative block cursor-pointer rounded-card transition-[translate,opacity] duration-150 ease-out ${
+                  picked ? "-translate-y-1.5" : "hover:-translate-y-0.5"
+                } ${blocked ? "cursor-not-allowed opacity-40 hover:translate-y-0" : ""} has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-paper`}
               >
                 <input
                   type="checkbox"
                   className="sr-only"
                   checked={picked}
-                  disabled={full}
+                  disabled={blocked}
                   onChange={() => toggle(mint)}
-                  aria-label={`${asset(card.asset).symbol} ${rarity(card.rarity).name} #${card.serial}`}
-                />
-                <CardTile
-                  assetIndex={card.asset}
-                  rarityIndex={card.rarity}
-                  serial={card.serial}
-                  size="sm"
+                  aria-label={`${asset(card.asset).symbol} ${rarity(card.rarity).name} No. ${card.serial}`}
+                  aria-describedby={picked ? `${mint}-order` : undefined}
                 />
                 {picked && (
-                  <span className="absolute top-1 right-1 grid size-6 place-items-center rounded-full bg-violet-500 text-xs font-bold text-white">
-                    {order + 1}
+                  <span id={`${mint}-order`} className="sr-only">
+                    Pick {order + 1} of {RULES.loadoutSize}
                   </span>
                 )}
+                <span className="relative block">
+                  <span
+                    aria-hidden
+                    className={`pointer-events-none absolute -inset-1.5 z-10 rounded-[14px] border-2 transition-colors ${
+                      picked ? "border-ink" : "border-transparent"
+                    }`}
+                  />
+                  {picked && (
+                    <span
+                      aria-hidden
+                      className="figure absolute -top-2.5 -left-2.5 z-20 grid size-6 place-items-center rounded-full bg-ink text-xs font-semibold text-sunken"
+                    >
+                      {order + 1}
+                    </span>
+                  )}
+                  <CardImage
+                    assetIndex={card.asset}
+                    rarityIndex={card.rarity}
+                    width={108}
+                    decorative
+                    className="w-full rounded-card shadow-card"
+                  />
+                </span>
+                <span className="figure mt-2.5 block text-xs text-ink-3">
+                  No. {card.serial.toString().padStart(4, "0")}
+                </span>
               </label>
             </li>
           );

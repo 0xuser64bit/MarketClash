@@ -13,6 +13,7 @@ import {
 import { baseConnection } from "@/chain/connections";
 import { canJoin, cancelMatch, joinMatch } from "@/chain/lobby";
 import { sessionMatchKeys } from "@/chain/session";
+import { CardImage } from "@/components/cards/card-image";
 import { CardPicker } from "@/components/cards/card-picker";
 import {
   requireSigner,
@@ -22,12 +23,14 @@ import {
   useSigner,
 } from "@/components/hooks/use-chain";
 import { usePoll } from "@/components/hooks/use-poll";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClass } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { SigningNote } from "@/components/ui/signing-note";
 import { shortKey } from "@/components/wallet/wallet-button";
+import { env } from "@/env";
 import { formatSol } from "@/lib/format";
-import { RULES, asset, rarity } from "@/lib/rules";
+import { RULES, asset, formatPnl, rarity } from "@/lib/rules";
+import { type SummaryTone, matchSummary } from "./match-summary";
 import { ErrorText, Panel } from "./panel";
 
 export function OpenMatches({ cards }: { cards: readonly OwnedCard[] }) {
@@ -37,48 +40,57 @@ export function OpenMatches({ cards }: { cards: readonly OwnedCard[] }) {
   const visible = (open.data ?? []).filter((m) => canJoin(m, publicKey));
 
   return (
-    <Panel title="Open matches">
-      {open.loading && <p className="text-sm text-foreground/60">Loading…</p>}
+    <Panel
+      title="Open seats"
+      actions={
+        visible.length > 0 && (
+          <span className="figure text-xs text-ink-3">{visible.length}</span>
+        )
+      }
+    >
+      {open.loading && <p className="text-sm text-ink-3">Reading Solana…</p>}
       {!open.loading && visible.length === 0 && (
-        <p className="text-sm text-foreground/60">
-          No open matches right now. Create one, or play the house bot.
+        <p className="text-sm leading-relaxed text-ink-3">
+          Nobody is waiting right now. Create a match and anyone can take the
+          seat{env.NEXT_PUBLIC_HOUSE_BOT ? ", or play the house bot" : ""}.
         </p>
       )}
-      <ul className="flex flex-col gap-2">
-        {visible.map((m) => (
-          <li
-            key={m.address.toBase58()}
-            className="flex items-center justify-between gap-3 rounded-xl border border-white/10 px-3 py-2"
-          >
-            <div className="min-w-0">
-              <p className="text-sm font-medium">
-                {formatSol(m.stakeLamports)} · {m.windowSecs}s window
-                {!m.invited.equals(PublicKey.default) && (
-                  <span className="ml-2 text-xs text-violet-300">
-                    Invited you
+      {visible.length > 0 && (
+        <ul className="flex flex-col">
+          {visible.map((m) => (
+            <li
+              key={m.address.toBase58()}
+              className="flex items-center justify-between gap-4 border-b border-line py-3 first:pt-0"
+            >
+              <div className="flex min-w-0 flex-col gap-1">
+                <p className="flex flex-wrap items-baseline gap-x-3 text-sm">
+                  <span className="figure text-ink">
+                    {formatSol(m.stakeLamports)}
                   </span>
-                )}
-              </p>
-              <p className="truncate text-xs text-foreground/55">
-                by{" "}
-                <span className="font-mono">
-                  {shortKey(m.creator.toBase58())}
-                </span>{" "}
-                ·{" "}
-                {m.loadouts[0]
-                  ?.map(
-                    (c) =>
-                      `${asset(c.asset).symbol} ${rarity(c.rarity).leverage}x`,
-                  )
-                  .join(", ")}
-              </p>
-            </div>
-            <Button variant="secondary" onClick={() => setJoining(m)}>
-              Join
-            </Button>
-          </li>
-        ))}
-      </ul>
+                  <span className="figure text-ink-2">{m.windowSecs} s</span>
+                  <span className="figure text-ink-3">
+                    {shortKey(m.creator.toBase58())}
+                  </span>
+                  {!m.invited.equals(PublicKey.default) && (
+                    <span className="caps text-gold">Invited you</span>
+                  )}
+                </p>
+                <p className="truncate text-xs text-ink-3">
+                  {loadoutLine(m.loadouts[0])}
+                </p>
+              </div>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setJoining(m)}
+                aria-label={`Join ${shortKey(m.creator.toBase58())}'s match`}
+              >
+                Join
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
       {joining && (
         <JoinDialog
           match={joining}
@@ -88,6 +100,14 @@ export function OpenMatches({ cards }: { cards: readonly OwnedCard[] }) {
       )}
     </Panel>
   );
+}
+
+function loadoutLine(
+  loadout: MatchView["loadouts"][number] | undefined,
+): string {
+  return (loadout ?? [])
+    .map((c) => `${asset(c.asset).symbol} ${rarity(c.rarity).leverage}×`)
+    .join(" · ");
 }
 
 export function JoinDialog({
@@ -130,60 +150,81 @@ export function JoinDialog({
     }
   };
 
+  const theirs = match.loadouts[0] ?? [];
   return (
     <Modal labelledBy="join-title" onClose={onClose} dismissible={!busy}>
-      <div>
-        <h2 id="join-title" className="text-lg font-semibold">
-          Join match · {formatSol(match.stakeLamports)} · {match.windowSecs}s
-          window
-        </h2>
-        <p className="mt-1 text-sm text-foreground/60">
-          Your opponent plays{" "}
-          {match.loadouts[0]
-            ?.map((c) => `${asset(c.asset).symbol} ${rarity(c.rarity).name}`)
-            .join(", ")}
-          .
-        </p>
-        <div className="mt-4">
-          <CardPicker
-            cards={cards}
-            selected={selected}
-            onChange={setSelected}
-          />
-        </div>
-        <div className="mt-5 flex flex-wrap items-center gap-3">
-          <Button
-            onClick={() => void join()}
-            disabled={busy || loadout.length !== RULES.loadoutSize}
-          >
-            {busy ? "Waiting for wallet…" : "Join and start"}
-          </Button>
-          <Button variant="secondary" onClick={onClose} disabled={busy}>
-            Cancel
-          </Button>
-        </div>
-        {signer && (
-          <div className="mt-3">
+      <div className="flex flex-col gap-7">
+        <header className="flex flex-col gap-2">
+          <p className="caps">Join match</p>
+          <h2 id="join-title" className="font-serif text-3xl leading-tight">
+            Take the seat
+          </h2>
+          <p className="text-sm text-ink-2">
+            Best of {RULES.rounds},{" "}
+            <span className="figure whitespace-nowrap text-ink">
+              {match.windowSecs} s
+            </span>{" "}
+            windows,{" "}
+            <span className="text-ink">
+              {match.stakeLamports > 0n
+                ? `${formatSol(match.stakeLamports)} each`
+                : "free"}
+            </span>
+            , against{" "}
+            <span className="figure text-ink">
+              {shortKey(match.creator.toBase58())}
+            </span>
+            .
+          </p>
+        </header>
+        <section aria-labelledby="their-hand" className="flex flex-col gap-3">
+          <h3 id="their-hand" className="caps">
+            Their loadout
+          </h3>
+          <ul className="flex gap-3">
+            {theirs.map((c, i) => (
+              <li key={i} className="w-20">
+                <CardImage
+                  assetIndex={c.asset}
+                  rarityIndex={c.rarity}
+                  width={80}
+                  className="w-full rounded-[6px] shadow-card"
+                />
+              </li>
+            ))}
+          </ul>
+        </section>
+        <CardPicker
+          cards={cards}
+          selected={selected}
+          onChange={setSelected}
+          legend="Your loadout"
+        />
+        <div className="flex flex-col gap-3 border-t border-line pt-6">
+          <div className="flex flex-wrap items-center gap-3">
+            <Button
+              size="lg"
+              onClick={() => void join()}
+              disabled={busy || loadout.length !== RULES.loadoutSize}
+            >
+              {busy ? "Waiting for wallet…" : "Join and start"}
+            </Button>
+            <Button variant="quiet" size="lg" onClick={onClose} disabled={busy}>
+              Cancel
+            </Button>
+          </div>
+          {signer && (
             <SigningNote
               payer={shortKey(signer.publicKey.toBase58())}
-              effect={`Joins${match.stakeLamports > 0n ? `, escrows ${formatSol(match.stakeLamports)}` : ""} and delegates the match to a MagicBlock Ephemeral Rollup in one transaction.`}
+              effect={`Joins${match.stakeLamports > 0n ? `, escrows ${formatSol(match.stakeLamports)}` : ""} and hands the match to a MagicBlock Ephemeral Rollup, in one transaction.`}
             />
-          </div>
-        )}
-        <ErrorText error={error} />
+          )}
+          <ErrorText error={error} />
+        </div>
       </div>
     </Modal>
   );
 }
-
-const STATUS_LABEL: Record<string, string> = {
-  open: "Waiting",
-  ready: "Starting",
-  awaitingSeed: "Starting",
-  active: "Live",
-  finished: "Finished",
-  voided: "Voided",
-};
 
 export function MyMatches() {
   const { publicKey } = useWallet();
@@ -239,55 +280,85 @@ export function MyMatches() {
   return (
     <Panel title="Your matches">
       {rows.length === 0 && (
-        <p className="text-sm text-foreground/60">No matches yet.</p>
+        <p className="text-sm text-ink-3">
+          None yet. Your first match will appear here.
+        </p>
       )}
-      <ul className="flex flex-col gap-2">
-        {rows.map(({ view: m, live }) => {
-          const key = m.address.toBase58();
-          const settledLabel = m.settled ? "Settled" : STATUS_LABEL[m.status];
-          return (
-            <li
-              key={key}
-              className="flex items-center justify-between gap-3 rounded-xl border border-white/10 px-3 py-2"
-            >
-              <div className="min-w-0">
-                <p className="text-sm font-medium">
-                  <span
-                    className={live ? "text-emerald-300" : "text-foreground/70"}
-                  >
-                    {live ? "Live on ER" : settledLabel}
-                  </span>
-                  {" · "}
-                  {formatSol(m.stakeLamports)}
-                </p>
-                <p className="truncate font-mono text-xs text-foreground/50">
-                  {shortKey(key)}
-                </p>
-              </div>
-              <div className="flex gap-2">
-                {m.status === "open" &&
-                  publicKey &&
-                  m.creator.equals(publicKey) && (
-                    <Button
-                      variant="danger"
-                      onClick={() => void cancel(m)}
-                      disabled={busy === key}
-                    >
-                      {busy === key ? "Cancelling…" : "Cancel"}
-                    </Button>
+      {rows.length > 0 && (
+        <ul className="flex flex-col">
+          {rows.map(({ view: m, live }) => {
+            const key = m.address.toBase58();
+            const summary = matchSummary(
+              m,
+              publicKey,
+              live,
+              env.NEXT_PUBLIC_HOUSE_BOT,
+            );
+            const mine =
+              m.status === "open" && publicKey && m.creator.equals(publicKey);
+            return (
+              <li
+                key={key}
+                className="flex items-center gap-4 border-b border-line py-3 first:pt-0"
+              >
+                <span
+                  className={`flex w-20 shrink-0 items-center gap-2 text-sm ${TONE[summary.tone]}`}
+                >
+                  {summary.tone === "live" && (
+                    <span
+                      aria-hidden
+                      className="size-1.5 rounded-full bg-gain"
+                    />
                   )}
+                  {summary.status}
+                </span>
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className="truncate text-sm text-ink">
+                    vs {summary.opponent}
+                  </span>
+                  <span className="figure truncate text-xs text-ink-3">
+                    {formatSol(m.stakeLamports)} · {m.windowSecs} s
+                  </span>
+                </span>
+                {summary.totalCents !== null && (
+                  <span
+                    className={`figure text-sm ${summary.totalCents > 0 ? "text-gain" : summary.totalCents < 0 ? "text-loss" : "text-ink-2"}`}
+                  >
+                    {formatPnl(summary.totalCents)}
+                  </span>
+                )}
+                {mine && (
+                  <Button
+                    variant="danger"
+                    size="sm"
+                    onClick={() => void cancel(m)}
+                    disabled={busy === key}
+                    aria-label={`Cancel match ${shortKey(key)}`}
+                  >
+                    {busy === key ? "Cancelling…" : "Cancel"}
+                  </Button>
+                )}
                 <Link
                   href={`/match/${key}`}
-                  className="rounded-lg border border-white/15 px-3 py-2 text-sm font-semibold hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-violet-400"
+                  className={buttonClass("quiet", "", "sm")}
+                  aria-label={`Open match ${shortKey(key)}`}
                 >
-                  Open
+                  Open →
                 </Link>
-              </div>
-            </li>
-          );
-        })}
-      </ul>
+              </li>
+            );
+          })}
+        </ul>
+      )}
       <ErrorText error={error} />
     </Panel>
   );
 }
+
+const TONE: Record<SummaryTone, string> = {
+  live: "text-ink",
+  gain: "text-gain",
+  loss: "text-loss",
+  attention: "text-gold",
+  muted: "text-ink-3",
+};

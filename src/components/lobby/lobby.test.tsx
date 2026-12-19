@@ -44,6 +44,7 @@ vi.mock("@/components/wallet/wallet-button", () => ({
 vi.mock("./onboarding", () => ({
   Onboarding: () => <p>Onboarding</p>,
   FaucetHint: () => <p>Low balance</p>,
+  StarterDeck: () => <p>Starter deck</p>,
 }));
 vi.mock("./create-match", () => ({ CreateMatch: () => <p>Create match</p> }));
 vi.mock("./match-lists", () => ({
@@ -82,12 +83,15 @@ describe("Lobby", () => {
     expect(
       screen.getByRole("button", { name: "Connect wallet" }),
     ).toBeInTheDocument();
+    expect(screen.getByText("Starter deck")).toBeInTheDocument();
   });
 
   it("waits for the profile before choosing a screen", () => {
     hooks.profile = polled(undefined, true);
     render(<Lobby />);
-    expect(screen.getByText("Loading your profile…")).toBeInTheDocument();
+    expect(
+      screen.getByText("Reading your profile from Solana…"),
+    ).toBeInTheDocument();
   });
 
   it.each([
@@ -103,7 +107,10 @@ describe("Lobby", () => {
   it("shows stats, matches and the faucet hint once onboarded", () => {
     hooks.balance = polled(0.01 * LAMPORTS_PER_SOL);
     render(<Lobby />);
-    expect(screen.getByText("+$365.60")).toBeInTheDocument();
+    expect(
+      screen.getByRole("region", { name: "Your record" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("+$365.60")).toHaveClass("text-gain");
     expect(screen.getByText("1W 0L 0D")).toBeInTheDocument();
     expect(screen.getByText("Create match")).toBeInTheDocument();
     expect(screen.getByText("Open matches")).toBeInTheDocument();

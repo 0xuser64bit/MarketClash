@@ -31,15 +31,20 @@ describe("CardPicker", () => {
     render(<Harness />);
     const box = (name: string) => screen.getByRole("checkbox", { name });
 
-    fireEvent.click(box("SOL Common #1"));
-    fireEvent.click(box("BTC Common #2"));
-    fireEvent.click(box("ETH Common #3"));
+    fireEvent.click(box("SOL Common No. 1"));
+    fireEvent.click(box("BTC Common No. 2"));
+    fireEvent.click(box("ETH Common No. 3"));
 
-    expect(screen.getByText("(3/3 picked)")).toBeInTheDocument();
-    expect(box("BONK Common #4")).toBeDisabled();
+    expect(screen.getByText("3/3 picked")).toBeInTheDocument();
+    expect(box("BTC Common No. 2")).toHaveAccessibleDescription("Pick 2 of 3");
+    expect(box("BONK Common No. 4")).toBeDisabled();
 
-    fireEvent.click(box("BTC Common #2"));
-    expect(box("BTC Common #2")).not.toBeChecked();
-    expect(box("BONK Common #4")).toBeEnabled();
+    expect(
+      screen.getByRole("group", { name: /Your loadout/ }),
+    ).toBeInTheDocument();
+
+    fireEvent.click(box("BTC Common No. 2"));
+    expect(box("BTC Common No. 2")).not.toBeChecked();
+    expect(box("BONK Common No. 4")).toBeEnabled();
   });
 });

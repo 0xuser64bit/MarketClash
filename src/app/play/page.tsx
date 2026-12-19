@@ -5,14 +5,11 @@ export const metadata: Metadata = { title: "Play" };
 
 export default function PlayPage() {
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-4 py-8 sm:px-6">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">Play</h1>
-        <p className="mt-1 text-foreground/60">
-          Build a three-card loadout, then challenge the house or another
-          player.
-        </p>
-      </div>
+    <main className="shell flex flex-1 flex-col gap-10 py-10 lg:py-14">
+      <header className="flex flex-col gap-2">
+        <p className="caps">Lobby</p>
+        <h1 className="font-serif text-4xl leading-tight sm:text-5xl">Play</h1>
+      </header>
       <Lobby />
     </main>
   );

@@ -1,8 +1,6 @@
-import Image from "next/image";
-import { cardImagePath } from "@/lib/card-art";
-import { asset, rarity } from "@/lib/rules";
+import { CardImage } from "./card-image";
 
-/** A card's artwork with an accessible name; `serial` is shown when known. */
+/** A card's artwork with its serial underneath when known. */
 export function CardTile({
   assetIndex,
   rarityIndex,
@@ -14,23 +12,18 @@ export function CardTile({
   serial?: bigint | number;
   size?: "sm" | "md" | "lg";
 }) {
-  const a = asset(assetIndex);
-  const r = rarity(rarityIndex);
-  const width = size === "sm" ? 84 : size === "lg" ? 200 : 132;
+  const width = size === "sm" ? 108 : size === "lg" ? 220 : 160;
   return (
-    <figure className="flex flex-col items-center gap-1">
-      <Image
-        src={cardImagePath(assetIndex, rarityIndex)}
-        alt={`${a.symbol} ${r.name} card, ${r.leverage}x leverage`}
+    <figure className="flex flex-col gap-2">
+      <CardImage
+        assetIndex={assetIndex}
+        rarityIndex={rarityIndex}
         width={width}
-        height={Math.round(width * 1.4)}
-        unoptimized
-        className="h-auto select-none"
-        draggable={false}
+        className="w-full rounded-card shadow-card"
       />
       {serial !== undefined && (
-        <figcaption className="font-mono text-xs text-foreground/50">
-          #{serial.toString()}
+        <figcaption className="figure text-xs text-ink-3">
+          No. {serial.toString().padStart(4, "0")}
         </figcaption>
       )}
     </figure>

@@ -3,6 +3,11 @@
 const LAMPORTS_PER_SOL = 1_000_000_000;
 
 /** A stake for display: "Free" for zero, otherwise SOL with up to three decimals. */
+/** A base58 key as its first and last four characters, e.g. "F5v1…7fNU". */
+export function shortKey(key: string): string {
+  return `${key.slice(0, 4)}…${key.slice(-4)}`;
+}
+
 export function formatSol(lamports: bigint): string {
   if (lamports === 0n) return "Free";
   const sol = Number(lamports) / LAMPORTS_PER_SOL;

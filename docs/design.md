@@ -82,6 +82,10 @@ Three voices, all system fonts so builds stay offline (ADR 0002):
 | `Sparkline`     | `src/components/ui/sparkline.tsx`         | Real price data only; no axes; flat series sit mid-height     |
 | `CardImage`     | `src/components/cards/card-image.tsx`     | The printed card for a template, alt names grade and leverage |
 | `WalletButton`  | `src/components/wallet/wallet-button.tsx` | Picker dialog and account menu                                |
+| `Segmented`     | `src/components/ui/segmented.tsx`         | A few options, all visible: a radio group of joined segments  |
+| `Notice`        | `src/components/ui/notice.tsx`            | A state to act on, on a coloured left rule; errors are alerts |
+| `Panel`         | `src/components/lobby/panel.tsx`          | A named section: serif heading on a hairline, never a box     |
+| `CardPicker`    | `src/components/cards/card-picker.tsx`    | Checkboxes drawn as cards; picks lift, ring and number        |
 
 ## Layout and shell
 
@@ -115,6 +119,26 @@ puts its heading and claim in a narrow left column and the evidence on the right
    stopped out. Only money is coloured; a price row stays neutral.
 5. **The cards.** One asset in all four grades with leverage, stop-loss and reward odds.
 6. **The proof.** What the program decides, and live counters from its config account.
+
+## Lobby
+
+The lobby is a desk, not a dashboard: no boxes, only named sections on hairlines.
+
+- **First visit.** Two numbered steps (connect, then claim), each with its reason, beside
+  the three Common cards the player is about to own. The guest wallet comes first because
+  it needs no install.
+- **Record.** Rating, record, total PnL, cards and balance as a strip of figures between
+  two rules. Only PnL is coloured.
+- **New match** reads top to bottom as the decisions it asks for: loadout, opponent,
+  terms. It ends in one sentence that restates the match ("Best of 3 against anyone,
+  20 s price windows, free. Runs on the Asia rollup, 103 ms from you"), then the paper
+  button and the signing note.
+- **Open seats** are ledger rows: stake, window, creator and their loadout in one line.
+  Joining shows the opponent's three cards first, since their loadout is public once
+  locked.
+- **Your matches** say how each ended from the player's seat (`matchSummary`): Won and
+  Lost in gain and loss with the total, and gold "To settle" for a finished match nobody
+  has settled yet.
 
 ## Cards
 

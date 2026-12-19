@@ -12,12 +12,13 @@ import {
   useProgram,
   useSigner,
 } from "@/components/hooks/use-chain";
+import { CardImage } from "@/components/cards/card-image";
 import { Button } from "@/components/ui/button";
+import { Notice } from "@/components/ui/notice";
 import { SigningNote } from "@/components/ui/signing-note";
 import { shortKey } from "@/components/wallet/wallet-button";
-import { cardImagePath } from "@/lib/card-art";
 import { asset, rarity } from "@/lib/rules";
-import { ErrorText, Panel } from "./panel";
+import { ErrorText } from "./panel";
 
 export function FaucetHint({ onFunded }: { onFunded: () => Promise<void> }) {
   const { publicKey } = useWallet();
@@ -37,26 +38,36 @@ export function FaucetHint({ onFunded }: { onFunded: () => Promise<void> }) {
     }
   };
   return (
-    <div className="flex flex-col gap-2 rounded-xl border border-amber-300/30 bg-amber-300/10 px-4 py-3 text-sm text-amber-100 sm:flex-row sm:items-center sm:justify-between">
+    <Notice
+      tone="attention"
+      title="Your devnet balance is low"
+      actions={
+        <>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => void fund()}
+            disabled={busy}
+          >
+            {busy ? "Requesting…" : "Get 1 devnet SOL"}
+          </Button>
+          <a
+            className="text-sm text-ink-2 underline hover:text-ink"
+            href="https://faucet.solana.com"
+            target="_blank"
+            rel="noreferrer"
+          >
+            Other faucet ↗
+          </a>
+        </>
+      }
+    >
       <p>
-        Your devnet balance is low. Devnet SOL is free test money with no real
-        value.
+        Devnet SOL is free test money with no value. Matches need a little for
+        fees and rent.
       </p>
-      <div className="flex items-center gap-3">
-        <Button variant="secondary" onClick={() => void fund()} disabled={busy}>
-          {busy ? "Requesting…" : "Get 1 devnet SOL"}
-        </Button>
-        <a
-          className="underline"
-          href="https://faucet.solana.com"
-          target="_blank"
-          rel="noreferrer"
-        >
-          Other faucet
-        </a>
-      </div>
       <ErrorText error={error} />
-    </div>
+    </Notice>
   );
 }
 
@@ -99,52 +110,74 @@ export function Onboarding({
     }
   };
 
+  const short = balance !== undefined && balance < ONBOARDING_MIN_LAMPORTS;
   return (
-    <Panel title="Claim your starter deck">
-      <div className="flex flex-col gap-5 md:flex-row md:items-center">
-        <div className="flex gap-2">
-          {[0, 1, 2].map((a) => (
-            <div key={a} className="w-20">
-              {/* eslint-disable-next-line @next/next/no-img-element -- static SVG card art */}
-              <img
-                src={cardImagePath(a, 0)}
-                alt={`${asset(a).symbol} Common card`}
-              />
-            </div>
-          ))}
-        </div>
-        <div className="flex flex-1 flex-col gap-3">
-          <p className="text-foreground/75">
-            {hasProfile
-              ? "Finish claiming"
-              : "Create your player profile and claim"}{" "}
-            three Common cards (SOL, BTC and ETH at {rarity(0).leverage}x
-            leverage). They are Token-2022 NFTs in your wallet; win matches to
-            earn rarer ones.
+    <section
+      aria-labelledby="claim-title"
+      className="grid items-center gap-12 lg:grid-cols-2"
+    >
+      <div className="flex flex-col items-start gap-6">
+        <p className="caps">Step 2 of 2</p>
+        <h2
+          id="claim-title"
+          className="font-serif text-3xl leading-tight sm:text-4xl"
+        >
+          Claim your starter deck
+        </h2>
+        <p className="max-w-lg leading-relaxed text-ink-2">
+          {hasProfile
+            ? "Finish claiming three Common cards"
+            : "One transaction creates your player profile and mints three Common cards"}
+          : SOL, BTC and ETH at {rarity(0).leverage}× leverage. They are
+          Token-2022 NFTs in your wallet. Win matches to mint rarer ones.
+        </p>
+        {short && (
+          <p className="text-sm text-ink-3">
+            Your wallet is nearly empty, so the button first asks the faucet for
+            free devnet SOL.
           </p>
-          {balance !== undefined && balance < ONBOARDING_MIN_LAMPORTS && (
-            <p className="text-sm text-amber-100/80">
-              New here? The button first requests free devnet SOL from the
-              faucet.
-            </p>
-          )}
-          <div>
-            <Button onClick={() => void run()} disabled={busy !== null}>
-              {busy ??
-                (hasProfile
-                  ? "Claim starter cards"
-                  : "Create profile & claim cards")}
-            </Button>
-          </div>
-          {signer && (
-            <SigningNote
-              payer={shortKey(signer.publicKey.toBase58())}
-              effect="One transaction creates your profile and mints three cards. You pay their account rent in devnet SOL."
-            />
-          )}
-          <ErrorText error={error} />
-        </div>
+        )}
+        <Button size="lg" onClick={() => void run()} disabled={busy !== null}>
+          {busy ??
+            (hasProfile
+              ? "Claim starter cards"
+              : "Create profile & claim cards")}
+        </Button>
+        {signer && (
+          <SigningNote
+            payer={shortKey(signer.publicKey.toBase58())}
+            effect="Creates your profile and mints three cards in one transaction. You pay their account rent in devnet SOL."
+          />
+        )}
+        <ErrorText error={error} />
       </div>
-    </Panel>
+      <StarterDeck />
+    </section>
+  );
+}
+
+/** The three Common cards every new player claims, laid out like a dealt hand. */
+export function StarterDeck() {
+  return (
+    <ul
+      aria-label="Starter deck"
+      className="mx-auto grid w-full max-w-md grid-cols-3 gap-4"
+    >
+      {[0, 1, 2].map((a, i) => (
+        <li
+          key={a}
+          className={`motion-safe:animate-deal ${i === 1 ? "-translate-y-4" : ""}`}
+          style={{ animationDelay: `${80 + i * 100}ms` }}
+        >
+          <CardImage
+            assetIndex={a}
+            rarityIndex={0}
+            width={140}
+            className="w-full rounded-card shadow-card"
+          />
+          <p className="mt-3 text-center text-xs text-ink-3">{asset(a).name}</p>
+        </li>
+      ))}
+    </ul>
   );
 }

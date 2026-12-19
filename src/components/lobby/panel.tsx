@@ -1,8 +1,9 @@
 "use client";
 
+import { useId } from "react";
 import { userMessage } from "@/components/hooks/use-chain";
 
-/** A titled lobby section. */
+/** A titled lobby section: a serif heading on a hairline, no box around it. */
 export function Panel({
   title,
   children,
@@ -12,15 +13,15 @@ export function Panel({
   children: React.ReactNode;
   actions?: React.ReactNode;
 }) {
+  const id = useId();
   return (
-    <section
-      className="rounded-2xl border border-white/10 bg-[#11151d] p-5"
-      aria-label={title}
-    >
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold">{title}</h2>
+    <section aria-labelledby={id} className="flex flex-col gap-5">
+      <header className="flex items-baseline justify-between gap-3 border-b border-line pb-3">
+        <h2 id={id} className="font-serif text-2xl leading-tight text-ink">
+          {title}
+        </h2>
         {actions}
-      </div>
+      </header>
       {children}
     </section>
   );
@@ -29,7 +30,7 @@ export function Panel({
 export function ErrorText({ error }: { error: unknown }) {
   if (!error) return null;
   return (
-    <p role="alert" className="text-sm text-red-300">
+    <p role="alert" className="text-sm leading-relaxed text-loss">
       {userMessage(error)}
     </p>
   );
