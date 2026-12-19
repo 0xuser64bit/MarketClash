@@ -7,18 +7,18 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: { default: "Market Clash", template: "%s · Market Clash" },
   description:
-    "1v1 trading card battles on live crypto prices. Pick a card, go long or short, and settle on Solana: real-time on MagicBlock Ephemeral Rollups.",
+    "A 1v1 card duel on live crypto prices. Every card is a leveraged position: call it long or short, out-earn the other side, and settle on Solana. Real time on MagicBlock Ephemeral Rollups.",
   applicationName: "Market Clash",
   openGraph: {
     title: "Market Clash",
     description:
-      "1v1 trading card battles on live crypto prices, real-time on MagicBlock Ephemeral Rollups.",
+      "A 1v1 card duel on live crypto prices, real time on MagicBlock Ephemeral Rollups.",
     type: "website",
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0b0d12",
+  themeColor: "#11100e",
   colorScheme: "dark",
 };
 
@@ -28,7 +28,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col font-sans">
         <a
           href="#main"
-          className="sr-only rounded-md bg-violet-500 px-3 py-2 text-white focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50"
+          className="sr-only rounded-sm bg-paper px-3 py-2 text-sm font-medium text-paper-ink focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50"
         >
           Skip to content
         </a>

@@ -2,8 +2,9 @@
 
 import { WalletReadyState } from "@solana/wallet-adapter-base";
 import { useWallet } from "@solana/wallet-adapter-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { addressUrl } from "@/chain/explorer";
+import { type ButtonVariant, buttonClass } from "@/components/ui/button";
 import { GUEST_WALLET_NAME } from "./guest-wallet";
 
 const INSTALL_LINKS = [
@@ -16,19 +17,105 @@ export function shortKey(key: string): string {
   return `${key.slice(0, 4)}…${key.slice(-4)}`;
 }
 
-/** Connect / account button with a Wallet Standard picker. Wallets switch to devnet. */
-export function WalletButton() {
-  const {
-    wallets,
-    wallet,
-    publicKey,
-    connecting,
-    select,
-    connect,
-    disconnect,
-  } = useWallet();
+/** The connected account: its key, copy, explorer and disconnect. */
+function AccountMenu({ address, icon }: { address: string; icon?: string }) {
+  const { disconnect } = useWallet();
+  const [open, setOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointer = (event: PointerEvent) => {
+      if (!root.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  const item =
+    "flex h-9 w-full items-center rounded-xs px-3 text-left text-sm text-ink-2 hover:bg-line/60 hover:text-ink";
+  return (
+    <div ref={root} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((value) => !value)}
+        aria-expanded={open}
+        aria-haspopup="true"
+        aria-label={`Wallet ${shortKey(address)}`}
+        className="flex h-9 items-center gap-2 rounded-sm border border-line-strong px-3 text-sm text-ink transition-colors hover:border-ink-3"
+      >
+        {icon && (
+          // eslint-disable-next-line @next/next/no-img-element -- data URI from the wallet
+          <img src={icon} alt="" width={14} height={14} />
+        )}
+        <span className="figure">{shortKey(address)}</span>
+      </button>
+      {open && (
+        <div className="absolute right-0 z-30 mt-2 w-56 rounded-sm border border-line-strong bg-raised p-1 shadow-lift">
+          <p className="caps px-3 pt-2 pb-1">Connected on devnet</p>
+          <p className="figure truncate px-3 pb-2 text-xs text-ink-3">
+            {address}
+          </p>
+          <div className="my-1 h-px bg-line" />
+          <button
+            type="button"
+            className={item}
+            onClick={() => {
+              void navigator.clipboard.writeText(address).then(() => {
+                setCopied(true);
+                setTimeout(() => setCopied(false), 1500);
+              });
+            }}
+          >
+            <span aria-live="polite">{copied ? "Copied" : "Copy address"}</span>
+          </button>
+          <a
+            className={item}
+            href={addressUrl(address)}
+            target="_blank"
+            rel="noreferrer"
+          >
+            View on explorer ↗
+          </a>
+          <button
+            type="button"
+            className={`${item} text-loss hover:text-loss`}
+            onClick={() => {
+              setOpen(false);
+              void disconnect();
+            }}
+          >
+            Disconnect
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Connect / account control with a Wallet Standard picker. The guest wallet leads the
+ * list when nothing is installed; wallets are asked to switch to devnet.
+ */
+export function WalletButton({
+  variant = "primary",
+}: {
+  /** The header uses `secondary`, so a page keeps its one paper button. */
+  variant?: ButtonVariant;
+}) {
+  const { wallets, wallet, publicKey, connecting, select, connect } =
+    useWallet();
   const dialog = useRef<HTMLDialogElement>(null);
-  const [menuOpen, setMenuOpen] = useState(false);
+  // The header and a page can both show this button, so the title id must be unique.
+  const titleId = useId();
   // Wallet detection only happens in the browser; the list renders once the picker opens
   // so server and client HTML match.
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -50,54 +137,8 @@ export function WalletButton() {
   }, [publicKey]);
 
   if (publicKey) {
-    const address = publicKey.toBase58();
     return (
-      <div className="relative">
-        <button
-          type="button"
-          onClick={() => setMenuOpen((open) => !open)}
-          aria-expanded={menuOpen}
-          className="flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm font-medium hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-violet-400"
-        >
-          {wallet?.adapter.icon && (
-            // eslint-disable-next-line @next/next/no-img-element -- data URI from the wallet
-            <img src={wallet.adapter.icon} alt="" width={16} height={16} />
-          )}
-          <span className="font-mono">{shortKey(address)}</span>
-        </button>
-        {menuOpen && (
-          <div className="absolute right-0 z-20 mt-2 w-48 rounded-lg border border-white/10 bg-[#141821] p-1 shadow-xl">
-            <button
-              type="button"
-              className="w-full rounded-md px-3 py-2 text-left text-sm hover:bg-white/5"
-              onClick={() => {
-                void navigator.clipboard.writeText(address);
-                setMenuOpen(false);
-              }}
-            >
-              Copy address
-            </button>
-            <a
-              className="block rounded-md px-3 py-2 text-sm hover:bg-white/5"
-              href={addressUrl(address)}
-              target="_blank"
-              rel="noreferrer"
-            >
-              View on explorer
-            </a>
-            <button
-              type="button"
-              className="w-full rounded-md px-3 py-2 text-left text-sm text-red-300 hover:bg-white/5"
-              onClick={() => {
-                setMenuOpen(false);
-                void disconnect();
-              }}
-            >
-              Disconnect
-            </button>
-          </div>
-        )}
-      </div>
+      <AccountMenu address={publicKey.toBase58()} icon={wallet?.adapter.icon} />
     );
   }
 
@@ -110,27 +151,32 @@ export function WalletButton() {
           dialog.current?.showModal();
         }}
         disabled={connecting}
-        className="rounded-lg bg-violet-500 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-300 disabled:opacity-60"
+        className={buttonClass(
+          variant,
+          "",
+          variant === "primary" ? "md" : "sm",
+        )}
       >
         {connecting ? "Connecting…" : "Connect wallet"}
       </button>
       <dialog
         ref={dialog}
         onClose={() => setPickerOpen(false)}
-        aria-labelledby="wallet-dialog-title"
-        className="m-auto w-full max-w-sm rounded-2xl border border-white/10 bg-[#11151d] p-6 text-foreground backdrop:bg-black/70"
+        aria-labelledby={titleId}
+        className="m-auto w-[calc(100%-2rem)] max-w-md rounded-sm border border-line-strong bg-raised p-6 text-ink shadow-lift sm:p-8"
       >
-        <h2 id="wallet-dialog-title" className="text-lg font-semibold">
+        <h2 id={titleId} className="font-serif text-2xl">
           Connect a wallet
         </h2>
-        <p className="mt-1 text-sm text-foreground/60">
-          Market Clash runs on Solana devnet. Switch your wallet to devnet; test
-          SOL is free at faucet.solana.com.
+        <p className="mt-2 text-sm leading-relaxed text-ink-2">
+          Market Clash runs on Solana devnet, where SOL is free test money. Use
+          the guest wallet to start in one click, or switch your own wallet to
+          devnet.
         </p>
-        {pickerOpen && (
-          <ul className="mt-4 flex flex-col gap-2">
+        {pickerOpen && available.length > 0 && (
+          <ul className="mt-6 flex flex-col border-t border-line">
             {available.map((w) => (
-              <li key={w.adapter.name}>
+              <li key={w.adapter.name} className="border-b border-line">
                 <button
                   type="button"
                   onClick={() => {
@@ -139,18 +185,22 @@ export function WalletButton() {
                       void connect().catch(() => {});
                     else select(w.adapter.name);
                   }}
-                  className="flex w-full items-center gap-3 rounded-lg border border-white/10 px-3 py-2.5 text-left hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-violet-400"
+                  className="group flex w-full items-center gap-4 px-1 py-4 text-left"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element -- data URI from the wallet */}
-                  <img src={w.adapter.icon} alt="" width={24} height={24} />
-                  <span className="flex flex-col">
-                    <span className="font-medium">{w.adapter.name}</span>
-                    {w.adapter.name === GUEST_WALLET_NAME && (
-                      <span className="text-xs text-foreground/55">
-                        No install: a devnet-only key kept in this browser,
-                        funded by the faucet.
-                      </span>
-                    )}
+                  <img src={w.adapter.icon} alt="" width={28} height={28} />
+                  <span className="flex flex-1 flex-col gap-0.5">
+                    <span className="font-medium text-ink group-hover:underline">
+                      {w.adapter.name}
+                    </span>
+                    <span className="text-xs leading-relaxed text-ink-3">
+                      {w.adapter.name === GUEST_WALLET_NAME
+                        ? "No install. A devnet-only key kept in this browser, funded by the faucet."
+                        : "Installed in this browser. Switch it to devnet first."}
+                    </span>
+                  </span>
+                  <span aria-hidden className="text-ink-3 group-hover:text-ink">
+                    →
                   </span>
                 </button>
               </li>
@@ -158,13 +208,13 @@ export function WalletButton() {
           </ul>
         )}
         {pickerOpen && available.length === 0 && (
-          <div className="mt-4 text-sm text-foreground/70">
+          <div className="mt-6 border-t border-line pt-4 text-sm text-ink-2">
             <p>No Solana wallet found in this browser. Install one:</p>
-            <ul className="mt-2 flex gap-3">
+            <ul className="mt-2 flex gap-4">
               {INSTALL_LINKS.map((link) => (
                 <li key={link.name}>
                   <a
-                    className="text-violet-300 underline"
+                    className="text-ink underline"
                     href={link.href}
                     target="_blank"
                     rel="noreferrer"
@@ -176,11 +226,8 @@ export function WalletButton() {
             </ul>
           </div>
         )}
-        <form method="dialog" className="mt-5 text-right">
-          <button
-            type="submit"
-            className="rounded-lg px-3 py-2 text-sm text-foreground/70 hover:bg-white/5"
-          >
+        <form method="dialog" className="mt-6 flex justify-end">
+          <button type="submit" className={buttonClass("quiet", "", "sm")}>
             Cancel
           </button>
         </form>

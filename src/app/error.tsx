@@ -10,7 +10,7 @@ export default function SegmentError({
   retry: () => void;
 }) {
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-6 py-24">
+    <main className="shell flex flex-1 flex-col justify-center py-24">
       <ErrorFallback error={error} retry={retry} boundary="segment" />
     </main>
   );

@@ -18,7 +18,8 @@ export const GUEST_STORAGE_KEY = "market-clash:guest-wallet";
 const ICON =
   "data:image/svg+xml," +
   encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#8b5cf6"/><text x="16" y="21" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="700" fill="#fff">MC</text></svg>',
+    // The site's mark (an M drawn as a price line) in ink on card paper.
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#efe8da"/><path d="M8 23 11.5 10l4.5 9.5 4-6.5 4.5 10" fill="none" stroke="#1b1915" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   );
 
 interface Store {

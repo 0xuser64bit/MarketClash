@@ -1,59 +1,39 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { WalletButton } from "@/components/wallet/wallet-button";
-
-const NAV = [
-  { href: "/play", label: "Play" },
-  { href: "/collection", label: "Collection" },
-  { href: "/leaderboard", label: "Leaderboard" },
-];
+import { NavLinks, NavList } from "./nav-links";
+import { Wordmark } from "./wordmark";
 
 export function SiteHeader() {
   return (
-    <header className="border-b border-white/10 bg-background/80 backdrop-blur">
-      <div className="mx-auto flex w-full max-w-7xl items-center gap-6 px-4 py-3 sm:px-6">
-        <Link
-          href="/"
-          className="flex items-center gap-2 text-lg font-bold tracking-tight"
-        >
-          <span
-            aria-hidden
-            className="grid size-7 place-items-center rounded-md bg-violet-500 text-sm"
-          >
-            MC
-          </span>
-          Market Clash
+    <header className="border-b border-line">
+      <div className="shell flex h-16 items-center gap-6">
+        <Link href="/" aria-label="Market Clash home" className="-ml-1 p-1">
+          <Wordmark />
         </Link>
-        <nav aria-label="Main" className="hidden gap-1 sm:flex">
-          {NAV.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className="rounded-md px-3 py-2 text-sm text-foreground/75 hover:bg-white/5 hover:text-foreground focus-visible:outline-2 focus-visible:outline-violet-400"
-            >
-              {item.label}
-            </Link>
-          ))}
+        <nav aria-label="Main" className="hidden sm:flex">
+          <Suspense fallback={<NavList pathname={null} layout="bar" />}>
+            <NavLinks layout="bar" />
+          </Suspense>
         </nav>
-        <div className="ml-auto flex items-center gap-3">
-          <span className="hidden rounded-full border border-amber-300/30 bg-amber-300/10 px-2.5 py-1 text-xs font-medium text-amber-200 md:inline">
-            Solana devnet
-          </span>
-          <WalletButton />
+        <div className="ml-auto flex items-center gap-5">
+          <p
+            className="caps hidden items-center gap-2 md:flex"
+            title="Solana devnet: test SOL and demo cards with no monetary value"
+          >
+            <span aria-hidden className="size-1.5 rounded-full bg-gold" />
+            Devnet
+          </p>
+          <WalletButton variant="secondary" />
         </div>
       </div>
       <nav
         aria-label="Main (mobile)"
-        className="flex gap-1 px-4 pb-2 sm:hidden"
+        className="flex border-t border-line sm:hidden"
       >
-        {NAV.map((item) => (
-          <Link
-            key={item.href}
-            href={item.href}
-            className="rounded-md px-3 py-1.5 text-sm text-foreground/75 hover:bg-white/5"
-          >
-            {item.label}
-          </Link>
-        ))}
+        <Suspense fallback={<NavList pathname={null} layout="tabs" />}>
+          <NavLinks layout="tabs" />
+        </Suspense>
       </nav>
     </header>
   );

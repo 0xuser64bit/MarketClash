@@ -70,12 +70,30 @@ Three voices, all system fonts so builds stay offline (ADR 0002):
 
 ## Components
 
-| Component       | File                                 | Notes                                                |
-| --------------- | ------------------------------------ | ---------------------------------------------------- |
-| `Button`        | `src/components/ui/button.tsx`       | `primary` (paper), `secondary`, `quiet`, `danger`    |
-| `Modal`         | `src/components/ui/modal.tsx`        | Native `<dialog>`, hairline border, `shadow-lift`    |
-| `SigningNote`   | `src/components/ui/signing-note.tsx` | Cluster, fee payer and effect before every signature |
-| `ErrorFallback` | `src/components/error-fallback.tsx`  | Digest only; reassures that onchain state is intact  |
+| Component       | File                                      | Notes                                                   |
+| --------------- | ----------------------------------------- | ------------------------------------------------------- |
+| `Button`        | `src/components/ui/button.tsx`            | `primary` (paper), `secondary`, `quiet`, `danger`       |
+| `Modal`         | `src/components/ui/modal.tsx`             | Native `<dialog>`, hairline border, `shadow-lift`       |
+| `SigningNote`   | `src/components/ui/signing-note.tsx`      | Cluster, fee payer and effect before every signature    |
+| `ErrorFallback` | `src/components/error-fallback.tsx`       | Digest only; reassures that onchain state is intact     |
+| `Wordmark`      | `src/components/site/wordmark.tsx`        | The mark and the serif name; the mark is `currentColor` |
+| `NavLinks`      | `src/components/site/nav-links.tsx`       | `aria-current` on the section; wrap in `Suspense`       |
+| `WalletButton`  | `src/components/wallet/wallet-button.tsx` | Picker dialog and account menu                          |
+
+## Layout and shell
+
+- **One column.** Every page sits in `shell`: at most 78 rem wide, with a 1.25 rem gutter
+  (2 rem from 40 rem up). Pages lay out their own grids inside it.
+- **Header.** The mark (an M drawn as a price line) and the serif wordmark, the three
+  sections with the current one underlined at the header's rule, a gold `Devnet` label and
+  the wallet. On small screens the sections become a tab row under the header.
+- **Wallet.** Disconnected, it is a `secondary` button in the header so the page keeps its
+  one paper button; the picker leads with the guest wallet's one-line explanation.
+  Connected, it is the key in monospace with a menu (copy, explorer, disconnect) that
+  closes on Escape or a click outside.
+- **Footer.** What this is and where it runs: the program address, the MagicBlock pieces
+  and the source.
+- **Not found.** A real 404 that points back to the lobby.
 
 ## Cards
 
