@@ -55,13 +55,14 @@ To play locally against your own bot, see [development](docs/development.md#play
 
 ## Documentation
 
-| Document                                       | Read it when                                  |
-| ---------------------------------------------- | --------------------------------------------- |
-| [Product](docs/product.md)                     | You want to know how the game plays           |
-| [Architecture](docs/architecture.md)           | Changing anything that crosses a directory    |
-| [Onchain program](docs/onchain.md)             | Working in `anchor/`                          |
-| [Integration boundaries](docs/integrations.md) | Touching Solana, MagicBlock, wallets or keys  |
-| [Operations](docs/operations.md)               | Deploying the web app or the house bot        |
-| [Development](docs/development.md)             | Setting up, running commands, troubleshooting |
-| [AI environment](docs/ai-environment.md)       | Working with Claude Code, skills, hooks       |
-| [Decisions (ADRs)](docs/adr/README.md)         | Wondering why something is the way it is      |
+| Document                                       | Read it when                                   |
+| ---------------------------------------------- | ---------------------------------------------- |
+| [Product](docs/product.md)                     | You want to know how the game plays            |
+| [Submission](docs/submission.md)               | You are judging or demoing the hackathon entry |
+| [Architecture](docs/architecture.md)           | Changing anything that crosses a directory     |
+| [Onchain program](docs/onchain.md)             | Working in `anchor/`                           |
+| [Integration boundaries](docs/integrations.md) | Touching Solana, MagicBlock, wallets or keys   |
+| [Operations](docs/operations.md)               | Deploying the web app or the house bot         |
+| [Development](docs/development.md)             | Setting up, running commands, troubleshooting  |
+| [AI environment](docs/ai-environment.md)       | Working with Claude Code, skills, hooks        |
+| [Decisions (ADRs)](docs/adr/README.md)         | Wondering why something is the way it is       |
