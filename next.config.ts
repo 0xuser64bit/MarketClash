@@ -8,6 +8,11 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
+    // @anchor-lang/core's browser build still requires `fs` inside NodeWallet, which the
+    // app never uses (wallets sign through the adapter). Give the browser an empty module.
+    resolveAlias: {
+      fs: { browser: "./src/lib/shims/empty.ts" },
+    },
     rules: {
       "*.css": {
         loaders: ["@tailwindcss/turbopack"],

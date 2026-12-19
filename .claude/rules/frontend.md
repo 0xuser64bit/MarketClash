@@ -17,8 +17,9 @@ paths:
   put secrets in client-reachable code.
 - Do not import `phaser` here. Mount the game through `GameHost`; import from `@/game/*`
   only with `import type` (lint-enforced).
-- Wallet UX (when it exists): show cluster, fee payer and effect before asking for a
-  signature; never trust a result the client computed.
+- Wallet UX: show cluster, fee payer and effect before asking for a signature
+  (`SigningNote`); never trust a result the client computed. Base-layer transactions are
+  simulated before the wallet is asked (`sendInstructions`).
 - Accessibility: semantic elements, labels, visible focus, `prefers-reduced-motion`.
   Review UI with the `web-design-guidelines` skill and performance-sensitive React with
   `vercel-react-best-practices`.

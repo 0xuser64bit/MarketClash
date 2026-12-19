@@ -22,14 +22,22 @@ and the game works without it. Adding any other service requires an ADR.
 
 ```
 src/
-  app/           Next.js routes, layouts, error boundaries (UI shell)
-  components/    React components; game/game-host.tsx mounts the Phaser runtime
+  app/           Next.js routes: / (landing), /play, /match/[address], /collection, /leaderboard
+  components/    React components
+    game/          game-host.tsx mounts the Phaser runtime
+    match/         the match room and arena-model.ts (MatchView -> ArenaState, pure)
+    lobby/         onboarding, create, join and match lists
+    hooks/         polling, live match feed (ER websocket), chain clock, autopilot
+    wallet/        wallet button and the devnet guest wallet (ADR 0013)
   game/          Phaser runtime: no React, no Next.js, no chain SDKs
-  chain/         Solana / MagicBlock client: program IDL, instructions, accounts, sending
+  chain/         Solana / MagicBlock client: IDL, instructions, accounts, lobby, autopilot,
+                 sessions, sending, faucet, explorer links
   bot/           House bot service (Node only, ADR 0012)
-  lib/           Framework-free shared utilities: logger, errors, mirrored game rules
+  lib/           Framework-free shared utilities: logger, errors, game rules, card art
   env.ts         The only reader of process.env (validated, ADR 0003)
   instrumentation.ts  Server error logging hook
+scripts/         Node entry points: house bot, card art generator, devnet e2e, IDL sync
+public/cards/    Generated card art and metadata (pnpm cards:generate; ADR 0008)
 ```
 
 ## Dependency rules
@@ -59,6 +67,15 @@ rule blocks a change, revisit the design or write an ADR; do not disable the rul
 - **Phaser** is created by `GameHost` after mount and destroyed on unmount; see
   [ADR 0004](adr/0004-game-runtime-boundary.md). The match room pushes an `ArenaState`
   through `GameHandle.setState`, and the scene sends back a `select-card` intent.
+- **A live match** is read from Solana until it is delegated, then from its ER over a
+  websocket, with a 2 s polling fallback (`useMatch`). The Solana copy of a delegated
+  match is the state at delegation time, so the UI never acts on it (`live: false`).
+- **Automatic actions** (reveal at the window close, deadline cranks, return to Solana)
+  come from one pure function, `nextAutoAction`. The browser runs it through
+  `useAutopilot` and the house bot through its own loop.
+- **Session keys and move salts** live in `localStorage`, or in a file for the bot
+  (`src/chain/session.ts`). React reads them with `useSyncExternalStore` and a `null`
+  server snapshot, so prerendering never touches storage.
 
 ## Cross-cutting concerns
 

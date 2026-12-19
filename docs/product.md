@@ -1,47 +1,78 @@
-# Product context
+# Product
 
-Market Clash is a competitive, multiplayer collectible card game on Solana. Players bring
-cards they own into short matches, use tactical abilities, and compete for onchain
-collectible rewards.
+Market Clash is a competitive 1v1 card game where every card is a leveraged position on
+a real asset. Two players bring three cards each, call long or short on live prices
+round by round, and the higher PnL wins. It runs on Solana devnet with MagicBlock
+Ephemeral Rollups. It is built for the MagicBlock Solana Blitz hackathon, whose theme is
+"Play the Market: Entertainment Finance".
 
-> These are **product boundaries**, not implemented features. Nothing below exists in code
-> yet; each item is built as its own feature, on top of the foundation.
+**Live:** [market-clash-game.vercel.app](https://market-clash-game.vercel.app) ·
+**Program:** `9XvWmQJ3LhWn9N2BPJPSh2XrjPeVRpGSqMBJqzkwQuY4` (devnet)
 
-## Initial direction
+## How a match plays
 
-| Area       | Direction                                          | Technical anchor                                                                               |
-| ---------- | -------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Format     | 1v1 matches, short sessions                        | Match state per pair of players                                                                |
-| Loadouts   | Three cards per player per match                   | Ownership checked when a loadout is locked                                                     |
-| Collection | A small set of demo collectible cards              | Asset standard is open ([ADR 0008](adr/0008-collectible-card-assets-and-rewards.md))           |
-| Real time  | Turn actions confirm in tens of milliseconds       | MagicBlock Ephemeral Rollups ([ADR 0006](adr/0006-match-authority-and-real-time-execution.md)) |
-| Randomness | Verifiable randomness for chance-based game events | MagicBlock VRF, consumed via authenticated callback                                            |
-| UX         | No wallet popup per in-match action                | Session keys scoped to match instructions only                                                 |
-| Settlement | Ownership and rewards are final on Solana          | Commit/undelegate to base layer; rewards on base layer                                         |
+1. **Get cards.**
+   - Connect any wallet, or use the built-in devnet guest wallet.
+   - One click requests devnet SOL, creates a profile and mints three Common cards:
+     SOL, BTC and ETH at 20x. One transaction, one signature.
+2. **Create or join.**
+   - Pick a three-card loadout, a price window of 10 to 60 s, and an optional SOL stake.
+   - Choose an opponent: the house bot, anyone, or one invited wallet.
+   - Joining also delegates the match to the creator's chosen Ephemeral Rollup, in the
+     same transaction.
+3. **Three rounds on the ER.** Each round:
+   - **Commit** (30 s): pick an unplayed card and a side. Only a hash goes onchain, so
+     nobody can copy you.
+   - **Price window**: the program snapshots MagicBlock's real-time oracle prices (Pyth
+     Lazer), and both players watch the live chart.
+   - **Reveal**: moves open automatically at the window close, and the program scores
+     them: price change × leverage, adjusted by that round's VRF market event, capped by
+     the card's stop-loss and take-profit.
+   - Moves are signed by a per-match session key, so there are no wallet pop-ups and no
+     fees mid-match.
+4. **Settle on Solana.**
+   - The match commits back to Solana.
+   - Anyone can settle it: the pot goes to the winner, a draw or void refunds both,
+     ratings update.
+   - The winner mints a reward card whose asset and rarity are rolled from the match's
+     VRF seed (Common 50%, Rare 30%, Epic 15%, Legendary 5%).
+
+The higher total PnL after three rounds wins, and round wins break a tie. A seat that
+misses a commit or reveal forfeits that round, so a player who walks away cannot stall
+the other.
+
+## What is in the product
+
+| Area        | What exists                                                                                                    |
+| ----------- | -------------------------------------------------------------------------------------------------------------- |
+| Cards       | 6 assets (SOL, BTC, ETH, BONK, WIF, JUP) × 4 rarities, Token-2022 NFTs with onchain metadata and art           |
+| Lobby       | Onboarding, nearest-ER selection by measured latency, open, invite and house-bot matches, stakes, your matches |
+| Match       | Phaser arena (cards, live chart, timer, events, results), move controls, automatic reveal, onchain proof panel |
+| Proof       | Explorer links for every transaction, on Solana and on the ER, with measured latency per transaction           |
+| Collection  | Every card you own, with art, leverage, serial and origin (starter or reward), counted by rarity               |
+| Leaderboard | All profiles by rating, from the program's accounts                                                            |
+| House bot   | Always-on opponent on the team's VM ([ADR 0012](adr/0012-house-bot-opponent-service.md))                       |
 
 ## Principles
 
-- **Ownership is real.** A player can only use cards their wallet owns at loadout time.
-- **Outcomes are authoritative onchain.** The client renders and proposes moves; the program
-  decides what happened. The game must remain fair against a modified client.
-- **Randomness is verifiable.** No `Math.random()` for anything that affects an outcome.
-- **Rewards settle on Solana.** Nothing of value exists only in an ER or in a browser.
-- **No unnecessary infrastructure.** No backend, database or paid service until a feature
-  proves it needs one, and then with an ADR.
-
-## Not decided yet
-
-Matchmaking and lobbies, hidden information (whether hands or loadouts are secret before
-reveal), turn timers and forfeits, reward economics, and the card asset standard. Each is
-recorded as an open question in the ADRs linked above.
+- **Outcomes are decided onchain.** The client renders and proposes. The program checks
+  ownership, deadlines, commitments, prices and scores, and stays fair against a
+  modified client.
+- **Randomness is verifiable.** Market events and reward rolls come only from MagicBlock
+  VRF, through an authenticated callback.
+- **Value settles on Solana.** Stakes sit in a program vault on Solana, cards are
+  Solana NFTs, and the ER holds only the live match.
+- **No unnecessary infrastructure.** There is no backend the game depends on and no
+  database. The house bot is an ordinary player.
 
 ## Glossary
 
 | Term                  | Meaning                                                                        |
 | --------------------- | ------------------------------------------------------------------------------ |
-| Base layer            | Solana devnet/mainnet: ownership, settlement, recovery                         |
-| ER (Ephemeral Rollup) | MagicBlock execution venue for delegated accounts; low-latency writes          |
-| Delegation            | Temporarily handing an account to the ER; commit/undelegate returns it to base |
-| VRF                   | Verifiable random function; result arrives in a callback transaction           |
-| Session key           | Short-lived signer authorized by the wallet for a scoped set of instructions   |
+| Base layer            | Solana devnet: ownership, stakes, settlement, rewards                          |
+| ER (Ephemeral Rollup) | MagicBlock execution venue for a delegated match; gasless, sub-second writes   |
+| Delegation            | Handing the match account to an ER; `finish_match` commits it back             |
+| VRF                   | Verifiable random function; its result arrives in a callback transaction       |
+| Session key           | Per-match key in the browser that can only commit, reveal and request the seed |
 | Loadout               | The three owned cards a player locks in for one match                          |
+| Price window          | The seconds between the price snapshot and the reveal                          |

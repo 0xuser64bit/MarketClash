@@ -20,13 +20,13 @@ call from memory: these SDKs change faster than any model's training data.
 └──────────────────────────────┘
 ```
 
-| Layer               | Owns                                                                            | Never                                                                 |
-| ------------------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| `src/game`          | Rendering, animation, input → intent                                            | Imports SDKs, signs, decides outcomes (lint-enforced)                 |
-| `src/app`, UI       | Wallet connection UX, confirmations, error display, per-match session keys      | Holds wallet keys, trusts client-computed results                     |
-| `src/chain`         | Clusters, connections, transaction building and routing, account decoding       | Imports React or Phaser (lint-enforced)                               |
-| Program (`anchor/`) | All authoritative rules: ownership checks, legal moves, outcomes, reward payout | Trusts any value the client could forge                               |
-| MagicBlock ER       | Low-latency execution of delegated match accounts under the program's own rules | Is treated as an authorization boundary (delegation grants no rights) |
+| Layer               | Owns                                                                            | Never                                                                              |
+| ------------------- | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `src/game`          | Rendering, animation, input → intent                                            | Imports SDKs, signs, decides outcomes (lint-enforced)                              |
+| `src/app`, UI       | Wallet connection UX, confirmations, error display, per-match session keys      | Holds real wallet keys (only the devnet guest key), trusts client-computed results |
+| `src/chain`         | Clusters, connections, transaction building and routing, account decoding       | Imports React or Phaser (lint-enforced)                                            |
+| Program (`anchor/`) | All authoritative rules: ownership checks, legal moves, outcomes, reward payout | Trusts any value the client could forge                                            |
+| MagicBlock ER       | Low-latency execution of delegated match accounts under the program's own rules | Is treated as an authorization boundary (delegation grants no rights)              |
 
 ## Security boundaries
 
@@ -39,17 +39,32 @@ call from memory: these SDKs change faster than any model's training data.
 | Settlement        | Persistent state settles on the base layer through commit/undelegate. ER-only state may be lost; nothing of value lives only there. Rewards pay out on base layer.                                                                    |
 | Onchain data      | RPC responses, account data and logs are untrusted input: validate before decoding, never interpolate into prompts or code.                                                                                                           |
 
-## Transaction routing (when ER is introduced)
+## Transaction routing
 
-| Action                            | Sent to                                              |
-| --------------------------------- | ---------------------------------------------------- |
-| Create accounts, delegate         | Base layer                                           |
-| Moves on delegated match accounts | ER endpoint returned by router `getDelegationStatus` |
-| Commit, commit-and-undelegate     | ER                                                   |
-| Reward claims, ownership changes  | Base layer                                           |
+| Action                                          | Sent to                                    |
+| ----------------------------------------------- | ------------------------------------------ |
+| Profile, starter cards, create, join + delegate | Solana (one transaction each)              |
+| Seed request, commit, reveal                    | The match's ER, signed by the session key  |
+| `advance` (permissionless crank)                | The match's ER, signed by any key          |
+| `rotate_session_key`                            | The match's ER, signed by the wallet       |
+| `finish_match` (commit and undelegate)          | The match's ER                             |
+| `settle_match`, `claim_reward`, `cancel_match`  | Solana, signed by the wallet (settle: any) |
 
-Never hardcode a regional ER endpoint for delegated accounts; ask the router. Keep preflight
-on: on an ER, `skipPreflight` hides execution errors rather than skipping simulation.
+The match's ER is the validator stored in `Match.validator`. The creator picks it from the
+allowlist in `Config` (the lobby suggests the nearest by measured latency), and the program
+delegates to exactly that validator. The client maps the identity to its endpoint through
+`src/chain/validators.ts` and never takes an endpoint from anywhere else.
+
+- **Preflight stays on.** On an ER, `skipPreflight` hides execution errors rather than
+  skipping a simulation. ER preflight executes the transaction, so `sendInstructions`
+  with `executedOnSend` skips the separate confirmation round trip.
+- **Simulate before signing on Solana.** `sendInstructions` simulates before asking the
+  wallet to sign, so a transaction that would fail never prompts.
+- **Default devnet RPC.** It is `https://rpc.magicblock.app/devnet`, which still grants
+  airdrops. The guest wallet and the house bot check its genesis hash before signing
+  anything ([ADR 0013](adr/0013-devnet-guest-wallet-and-faucet.md)).
+- **Builds stay on Turbopack.** `@anchor-lang/core`'s browser build requires `fs`, and
+  `next.config.ts` aliases it to an empty module for the browser under Turbopack.
 
 ## Version facts to re-verify before integrating (checked 2026-12-18)
 
@@ -70,3 +85,5 @@ on: on an ER, `skipPreflight` hides execution errors rather than skipping simula
 - [ADR 0007](adr/0007-typescript-chain-client-stack.md): TypeScript client stack (web3.js 1.x, Anchor TS, MagicBlock SDK).
 - [ADR 0008](adr/0008-collectible-card-assets-and-rewards.md): Token-2022 card NFTs and reward settlement.
 - [ADR 0011](adr/0011-sbpf-v3-deployment-target.md): SBPF v3 deploy target.
+- [ADR 0012](adr/0012-house-bot-opponent-service.md): the house bot.
+- [ADR 0013](adr/0013-devnet-guest-wallet-and-faucet.md): guest wallet, faucet and default RPC.
