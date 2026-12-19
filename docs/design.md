@@ -162,6 +162,24 @@ the proof.
 - **Dead ends** (a bad address, a cancelled match) say what happened and offer one way
   back.
 
+## Arena
+
+The Phaser arena (`src/game/scenes/arena-scene.ts`) is a sunken well on the desk. A canvas
+cannot read CSS, so `DESK` in the scene repeats the tokens; keep the two in step.
+
+- **Type.** The same three voices as the page: serif for the round and the result, sans
+  for instructions, mono for names, money and seconds. Nothing is set below 12 canvas
+  pixels, and the running totals and the seconds left are set at 36 or more.
+- **Cards** are the printed cards in small: paper, the asset's ink in the cartouche, and
+  the frame by printing grade (a second rule from Rare, heavier at Epic, foil at
+  Legendary). A face-down card shows a foil lattice and nothing to read. Played cards
+  fade; the picked card lifts, with an ink ring around it.
+- **Time** is a rule under the header that shortens as the phase runs out, turning loss
+  red in its last quarter, with the seconds in mono.
+- **Chart.** Hairlines, a dashed zero line like a ledger's, each asset in its colour and
+  the picked one heavier, with a mono legend.
+- **Result.** A band across the chart, so both final hands stay in view around it.
+
 ## Cards
 
 Cards are the collectible and the hero of every screen, so they are the one place the

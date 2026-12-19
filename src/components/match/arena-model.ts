@@ -100,6 +100,8 @@ function seatCards(match: MatchView, seat: 0 | 1): ArenaCard[] {
       return {
         symbol: a.symbol,
         color: hex(a.color),
+        ink: hex(a.ink),
+        grade: card.rarity,
         rarity: r.name,
         rarityColor: hex(r.color),
         leverage: r.leverage,

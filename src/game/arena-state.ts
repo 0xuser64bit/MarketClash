@@ -5,8 +5,12 @@
 
 export interface ArenaCard {
   readonly symbol: string;
-  /** Asset accent colour, `0xRRGGBB`. */
+  /** Asset accent colour, `0xRRGGBB`: the chart line and legend. */
   readonly color: number;
+  /** The asset's printing ink, `0xRRGGBB`: the card's cartouche and rules. */
+  readonly ink: number;
+  /** Printing grade, 0 (Common) to 3 (Legendary): the card's frame. */
+  readonly grade: number;
   readonly rarity: string;
   readonly rarityColor: number;
   readonly leverage: number;

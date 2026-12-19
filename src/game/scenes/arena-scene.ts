@@ -11,20 +11,60 @@ import {
 export const ARENA_SCENE_KEY = "Arena";
 
 const W = 1024;
-const COLORS = {
-  panel: 0x141821,
-  edge: 0x262d3b,
-  grid: 0x1c2230,
-  zero: 0x3a4357,
-  green: 0x22c55e,
-  red: 0xef4444,
-  accent: 0x8b5cf6,
-  text: "#e8eaf0",
-  muted: "#8a93a6",
-};
-const FONT =
-  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
-const CHART = { x: 32, y: 262, w: 960, h: 300 };
+const MARGIN = 32;
+
+/**
+ * The site's design tokens (src/app/globals.css), for a canvas that cannot read CSS. The
+ * arena is a sunken well on the desk: hairlines, ink in three strengths, and colour only
+ * for money, asset inks and the Legendary grade.
+ */
+export const DESK = {
+  sunken: 0x0c0b0a,
+  raised: 0x191815,
+  line: 0x2c2a26,
+  lineStrong: 0x423f38,
+  ink: 0xece5d8,
+  ink2: 0xb3ac9e,
+  gain: 0x4cc38a,
+  loss: 0xf0604f,
+  gold: 0xd4af5a,
+  /** Card paper, as printed by src/lib/card-art.ts. */
+  paper: 0xf1eadb,
+  paperEdge: 0xd6cbb3,
+  paperInk: 0x1b1915,
+  foil: 0xa9802a,
+} as const;
+
+const TEXT = {
+  ink: "#ece5d8",
+  ink2: "#b3ac9e",
+  ink3: "#8a8478",
+  gain: "#4cc38a",
+  loss: "#f0604f",
+  gold: "#d4af5a",
+  paper: "#f1eadb",
+  paperInk: "#1b1915",
+  paperMuted: "#6d665a",
+} as const;
+
+const SERIF =
+  '"Iowan Old Style", "Palatino Linotype", Palatino, "URW Palladio L", P052, "Book Antiqua", Georgia, serif';
+const SANS =
+  'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif';
+const MONO =
+  'ui-monospace, "SF Mono", SFMono-Regular, "Cascadia Mono", Menlo, Consolas, monospace';
+
+type Voice = "serif" | "sans" | "mono";
+const FAMILY: Record<Voice, string> = { serif: SERIF, sans: SANS, mono: MONO };
+
+/** Header, seats and chart, top to bottom. */
+const HEADER_RULE = 104;
+const TOP_SEAT = 124;
+const CHART = { x: MARGIN, y: 276, w: W - MARGIN * 2, h: 252 };
+const BOTTOM_SEAT = 552;
+/** Card rows are centred in the space right of the seat column. */
+const ROW_CENTER = 656;
+
 const RESOLUTION =
   typeof window === "undefined" ? 1 : Math.min(2, window.devicePixelRatio || 1);
 
@@ -33,15 +73,16 @@ function text(
   x: number,
   y: number,
   size: number,
-  color = COLORS.text,
-  bold = false,
+  voice: Voice = "sans",
+  color: string = TEXT.ink,
+  style = "normal",
 ): Phaser.GameObjects.Text {
   return scene.add
     .text(x, y, "", {
-      fontFamily: FONT,
+      fontFamily: FAMILY[voice],
       fontSize: `${size}px`,
       color,
-      fontStyle: bold ? "bold" : "normal",
+      fontStyle: style,
     })
     .setResolution(RESOLUTION);
 }
@@ -50,16 +91,29 @@ function setText(target: Phaser.GameObjects.Text, value: string): void {
   if (target.text !== value) target.setText(value);
 }
 
-const pnlColor = (cents: number) =>
-  cents > 0 ? "#4ade80" : cents < 0 ? "#f87171" : COLORS.muted;
+export const pnlColor = (cents: number) =>
+  cents > 0 ? TEXT.gain : cents < 0 ? TEXT.loss : TEXT.ink2;
 
-/** One card slot: frame, symbol, leverage and rarity, optionally clickable. */
+/** Fraction of the phase left, 0 to 1, for the countdown rule. */
+export function countdownFraction(
+  deadlineMs: number,
+  phaseSecs: number,
+  now: number,
+): number {
+  if (phaseSecs <= 0) return 0;
+  return Math.min(1, Math.max(0, deadlineMs - now) / (phaseSecs * 1000));
+}
+
+/**
+ * One card slot: the card printed small, as a certificate on paper (the same layout as
+ * the full card art), or its back when face-down. Optionally clickable.
+ */
 class CardSlot {
   readonly container: Phaser.GameObjects.Container;
   private readonly frame: Phaser.GameObjects.Graphics;
   private readonly symbol: Phaser.GameObjects.Text;
   private readonly leverage: Phaser.GameObjects.Text;
-  private readonly rarity: Phaser.GameObjects.Text;
+  private readonly grade: Phaser.GameObjects.Text;
   private readonly baseY: number;
   private lifted = false;
   private readonly hit: Phaser.GameObjects.Rectangle | null = null;
@@ -79,31 +133,33 @@ class CardSlot {
     this.symbol = text(
       scene,
       w / 2,
-      h * 0.38,
-      Math.round(h * 0.22),
-      COLORS.text,
-      true,
+      h * 0.4,
+      Math.round(h * 0.15),
+      "serif",
+      TEXT.paper,
+      "bold",
     ).setOrigin(0.5);
     this.leverage = text(
       scene,
       w / 2,
-      h * 0.62,
-      Math.round(h * 0.11),
-      COLORS.text,
-      true,
+      h * 0.7,
+      Math.round(h * 0.12),
+      "mono",
+      TEXT.paperInk,
     ).setOrigin(0.5);
-    this.rarity = text(
+    this.grade = text(
       scene,
       w / 2,
-      h * 0.82,
-      Math.round(h * 0.09),
-      COLORS.muted,
+      h * 0.86,
+      Math.max(12, Math.round(h * 0.075)),
+      "sans",
+      TEXT.paperMuted,
     ).setOrigin(0.5);
     const children: Phaser.GameObjects.GameObject[] = [
       this.frame,
       this.symbol,
       this.leverage,
-      this.rarity,
+      this.grade,
     ];
     if (onSelect) {
       const hit = scene.add.rectangle(w / 2, h / 2, w, h, 0xffffff, 0.001);
@@ -124,51 +180,76 @@ class CardSlot {
   ): void {
     const g = this.frame;
     const { w, h } = this;
+    const r = Math.round(w * 0.08);
     this.pickable = Boolean(card && selectable && !card.used && !card.hidden);
     if (this.hit?.input)
       this.hit.input.cursor = this.pickable ? "pointer" : false;
     g.clear();
+    this.container.setAlpha(card?.used && !selected ? 0.45 : 1);
     if (!card) {
-      g.lineStyle(2, COLORS.edge, 1);
-      g.strokeRoundedRect(0, 0, w, h, 14);
-      setText(this.symbol, "");
-      setText(this.leverage, "");
-      setText(this.rarity, "");
+      g.lineStyle(1, DESK.line, 1);
+      g.strokeRoundedRect(0, 0, w, h, r);
+      this.write("", "", "");
       return;
     }
-    const dim = card.used && !selected;
-    this.container.setAlpha(dim ? 0.35 : 1);
     if (card.hidden) {
-      g.fillStyle(0x1a1f2b, 1);
-      g.fillRoundedRect(0, 0, w, h, 14);
-      g.lineStyle(2, COLORS.accent, 0.6);
-      g.strokeRoundedRect(0, 0, w, h, 14);
-      g.lineStyle(1, COLORS.accent, 0.25);
-      for (let row = 14; row < h - 8; row += 14)
-        g.lineBetween(10, row, w - 10, row);
-      setText(this.symbol, "?");
-      setText(this.leverage, `${card.leverage}x`);
-      setText(this.rarity, card.rarity);
+      this.drawBack(r);
+      this.write("", "", "");
       return;
     }
-    g.fillStyle(0x161b26, 1);
-    g.fillRoundedRect(0, 0, w, h, 14);
-    g.fillStyle(card.color, 0.22);
-    g.fillRoundedRect(0, 0, w, h * 0.55, { tl: 14, tr: 14, bl: 0, br: 0 });
-    g.fillStyle(card.color, 1);
-    g.fillRect(0, h * 0.55 - 3, w, 3);
-    g.lineStyle(selected ? 4 : 2, selected ? 0xffffff : card.rarityColor, 1);
-    g.strokeRoundedRect(0, 0, w, h, 14);
-    if (selectable && !card.used && !selected) {
-      g.lineStyle(1, 0xffffff, 0.25);
-      g.strokeRoundedRect(4, 4, w - 8, h - 8, 11);
+
+    // Paper, its edge, and the printed frame: one rule for Common, a second for Rare, a
+    // heavier frame for Epic and foil for Legendary, as on the full card.
+    g.fillStyle(DESK.paper, 1);
+    g.fillRoundedRect(0, 0, w, h, r);
+    g.lineStyle(1, DESK.paperEdge, 1);
+    g.strokeRoundedRect(0, 0, w, h, r);
+    const inset = Math.max(4, Math.round(w * 0.06));
+    const frame =
+      card.grade >= 3
+        ? { width: 2, color: DESK.foil }
+        : { width: card.grade === 2 ? 2 : 1, color: card.ink };
+    g.lineStyle(frame.width, frame.color, card.grade >= 3 ? 1 : 0.7);
+    g.strokeRoundedRect(inset, inset, w - inset * 2, h - inset * 2, r / 2);
+    if (card.grade >= 1) {
+      g.lineStyle(1, frame.color, 0.45);
+      g.strokeRoundedRect(
+        inset + 3,
+        inset + 3,
+        w - (inset + 3) * 2,
+        h - (inset + 3) * 2,
+        r / 3,
+      );
     }
-    setText(this.symbol, card.symbol);
-    setText(this.leverage, `${card.leverage}x`);
-    setText(this.rarity, card.used ? `${card.rarity} · played` : card.rarity);
-    this.rarity.setColor(
-      Phaser.Display.Color.IntegerToColor(card.rarityColor).rgba,
+
+    // The engraved rosette behind the cartouche, then the cartouche in the asset's ink.
+    const cx = w / 2;
+    const cy = h * 0.4;
+    g.lineStyle(1, card.ink, 0.28);
+    for (let i = 0; i < 3; i += 1)
+      g.strokeEllipse(cx, cy, w * (0.62 + i * 0.1), h * (0.34 + i * 0.05));
+    g.fillStyle(card.ink, 1);
+    g.fillEllipse(cx, cy, w * 0.68, h * 0.26);
+    g.lineStyle(1, DESK.paper, 0.6);
+    g.strokeEllipse(cx, cy, w * 0.6, h * 0.21);
+
+    // A rule above the ledger line, as on the full card.
+    g.lineStyle(1, DESK.paperInk, 0.25);
+    g.lineBetween(inset + 6, h * 0.6, w - inset - 6, h * 0.6);
+
+    this.write(
+      card.symbol,
+      `${card.leverage}×`,
+      (card.used ? "Played" : card.rarity).toUpperCase(),
     );
+
+    if (selected) {
+      g.lineStyle(3, DESK.ink, 1);
+      g.strokeRoundedRect(-7, -7, w + 14, h + 14, r + 5);
+    } else if (selectable && !card.used) {
+      g.lineStyle(1, DESK.lineStrong, 1);
+      g.strokeRoundedRect(-6, -6, w + 12, h + 12, r + 4);
+    }
 
     if (selected !== this.lifted) {
       this.lifted = selected;
@@ -179,6 +260,34 @@ class CardSlot {
         ease: "Sine.easeOut",
       });
     }
+  }
+
+  /** The card's back: dark stock with a foil frame and a lattice, nothing to read. */
+  private drawBack(r: number): void {
+    const g = this.frame;
+    const { w, h } = this;
+    g.fillStyle(DESK.paperInk, 1);
+    g.fillRoundedRect(0, 0, w, h, r);
+    g.lineStyle(1, DESK.foil, 0.8);
+    g.strokeRoundedRect(5, 5, w - 10, h - 10, r / 2);
+    g.lineStyle(1, DESK.foil, 0.18);
+    const step = Math.max(8, Math.round(w / 9));
+    for (let yy = 9 + step; yy < h - 9; yy += step)
+      g.lineBetween(9, yy, w - 9, yy);
+    for (let xx = 9 + step; xx < w - 9; xx += step)
+      g.lineBetween(xx, 9, xx, h - 9);
+    g.lineStyle(1, DESK.foil, 0.6);
+    g.strokeEllipse(w / 2, h / 2, w * 0.42, h * 0.2);
+  }
+
+  private write(symbol: string, leverage: string, grade: string): void {
+    // Four-letter symbols (BONK) set smaller to stay inside the cartouche, as on the card.
+    const size = Math.round(this.h * (symbol.length >= 4 ? 0.115 : 0.15));
+    if (this.symbol.style.fontSize !== `${size}px`)
+      this.symbol.setFontSize(size);
+    setText(this.symbol, symbol);
+    setText(this.leverage, leverage);
+    setText(this.grade, grade);
   }
 }
 
@@ -193,24 +302,25 @@ interface SeatView {
 }
 
 /**
- * The match arena: both seats, their cards, the live price chart, the phase timer and
- * the market event. Everything is drawn from the `ArenaState` in the game registry.
+ * The match arena: both seats, their cards, the live price chart, the phase countdown
+ * and the market event. Everything is drawn from the `ArenaState` in the game registry.
  */
 export class ArenaScene extends Phaser.Scene {
   private state: ArenaState | undefined;
   private seats: SeatView[] = [];
   private title!: Phaser.GameObjects.Text;
   private phase!: Phaser.GameObjects.Text;
-  private pips!: Phaser.GameObjects.Graphics;
-  private eventChip!: Phaser.GameObjects.Graphics;
+  private rounds!: Phaser.GameObjects.Graphics;
+  private eventLabel!: Phaser.GameObjects.Text;
   private eventName!: Phaser.GameObjects.Text;
   private eventEffect!: Phaser.GameObjects.Text;
-  private ring!: Phaser.GameObjects.Graphics;
-  private ringText!: Phaser.GameObjects.Text;
+  private countdown!: Phaser.GameObjects.Graphics;
+  private countdownText!: Phaser.GameObjects.Text;
   private chart!: Phaser.GameObjects.Graphics;
   private chartLabel!: Phaser.GameObjects.Text;
   private legend: Phaser.GameObjects.Text[] = [];
   private banner!: Phaser.GameObjects.Container;
+  private bannerRule!: Phaser.GameObjects.Graphics;
   private bannerTitle!: Phaser.GameObjects.Text;
   private bannerSubtitle!: Phaser.GameObjects.Text;
   private shownResults = 0;
@@ -223,53 +333,88 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   create(): void {
-    const panels = this.add.graphics();
-    panels.fillStyle(COLORS.panel, 1);
-    panels.fillRoundedRect(CHART.x, CHART.y - 10, CHART.w, CHART.h + 20, 16);
-    panels.lineStyle(1, COLORS.edge, 1);
-    panels.strokeRoundedRect(CHART.x, CHART.y - 10, CHART.w, CHART.h + 20, 16);
+    const rules = this.add.graphics();
+    rules.lineStyle(1, DESK.line, 1);
+    rules.lineBetween(MARGIN, HEADER_RULE, W - MARGIN, HEADER_RULE);
+    rules.lineBetween(CHART.x, CHART.y, CHART.x + CHART.w, CHART.y);
+    rules.lineBetween(
+      CHART.x,
+      CHART.y + CHART.h,
+      CHART.x + CHART.w,
+      CHART.y + CHART.h,
+    );
 
-    this.title = text(this, 32, 20, 22, COLORS.text, true);
-    this.phase = text(this, 32, 50, 15, COLORS.muted);
-    this.pips = this.add.graphics();
-    this.eventChip = this.add.graphics();
-    this.eventName = text(this, W / 2, 26, 17, COLORS.text, true).setOrigin(
+    this.title = text(this, MARGIN, 24, 32, "serif");
+    this.phase = text(this, MARGIN, 66, 18, "sans", TEXT.ink2);
+    this.rounds = this.add.graphics();
+
+    this.eventLabel = text(this, W / 2, 22, 13, "sans", TEXT.gold).setOrigin(
       0.5,
       0,
     );
-    this.eventEffect = text(this, W / 2, 50, 13, COLORS.muted).setOrigin(
+    this.eventName = text(this, W / 2, 40, 24, "serif").setOrigin(0.5, 0);
+    this.eventEffect = text(this, W / 2, 72, 16, "sans", TEXT.ink2).setOrigin(
       0.5,
       0,
     );
-    this.ring = this.add.graphics();
-    this.ringText = text(this, 950, 44, 18, COLORS.text, true).setOrigin(0.5);
+
+    this.countdown = this.add.graphics();
+    this.countdownText = text(
+      this,
+      W - MARGIN,
+      28,
+      36,
+      "mono",
+      TEXT.ink,
+    ).setOrigin(1, 0);
 
     this.chart = this.add.graphics();
-    this.chartLabel = text(this, CHART.x + 18, CHART.y + 2, 13, COLORS.muted);
+    this.chartLabel = text(this, CHART.x, CHART.y + 12, 14, "sans", TEXT.ink3);
     for (let i = 0; i < 6; i += 1) {
       this.legend.push(
-        text(this, CHART.x + CHART.w - 18, CHART.y + 4 + i * 20, 13).setOrigin(
-          1,
-          0,
-        ),
+        text(
+          this,
+          CHART.x + CHART.w,
+          CHART.y + 12 + i * 22,
+          16,
+          "mono",
+        ).setOrigin(1, 0),
       );
     }
 
     this.seats = [
-      this.buildSeat(96, 130, false),
-      this.buildSeat(588, 160, true),
+      this.buildSeat(TOP_SEAT, 128, false),
+      this.buildSeat(BOTTOM_SEAT, 176, true),
     ];
 
-    const scrim = this.add.rectangle(W / 2, 384, W, 768, 0x05070b, 0.72);
-    this.bannerTitle = text(this, W / 2, 350, 44, COLORS.text, true).setOrigin(
+    // The banner is a band across the chart, so both hands stay in view around it.
+    const bandY = CHART.y + CHART.h / 2;
+    const scrim = this.add.rectangle(
+      W / 2,
+      bandY,
+      W,
+      CHART.h - 2,
+      DESK.sunken,
+      1,
+    );
+    this.bannerTitle = text(this, W / 2, bandY - 38, 64, "serif").setOrigin(
       0.5,
     );
-    this.bannerSubtitle = text(this, W / 2, 410, 18, COLORS.muted).setOrigin(
-      0.5,
-    );
+    this.bannerRule = this.add.graphics();
+    this.bannerRule.lineStyle(1, DESK.lineStrong, 1);
+    this.bannerRule.lineBetween(W / 2 - 60, bandY + 18, W / 2 + 60, bandY + 18);
+    this.bannerSubtitle = text(
+      this,
+      W / 2,
+      bandY + 50,
+      20,
+      "sans",
+      TEXT.ink2,
+    ).setOrigin(0.5);
     this.banner = this.add.container(0, 0, [
       scrim,
       this.bannerTitle,
+      this.bannerRule,
       this.bannerSubtitle,
     ]);
     this.banner.setVisible(false).setDepth(10);
@@ -292,7 +437,7 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   override update(): void {
-    this.drawRing();
+    this.drawCountdown();
   }
 
   private onSetData(_parent: unknown, key: string, value: unknown): void {
@@ -304,12 +449,16 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   private buildSeat(y: number, cardH: number, interactive: boolean): SeatView {
-    const cardW = Math.round(cardH * 1.18);
+    // Portrait, in the proportions of the printed card.
+    const cardW = Math.round(cardH * 0.71);
+    const gap = Math.round(cardW * 0.2);
+    const rowW = cardW * 3 + gap * 2;
+    const left = ROW_CENTER - rowW / 2;
     const cards = [0, 1, 2].map(
       (i) =>
         new CardSlot(
           this,
-          330 + i * (cardW + 22),
+          left + i * (cardW + gap),
           y + (interactive ? 8 : 0),
           cardW,
           cardH,
@@ -318,15 +467,14 @@ export class ArenaScene extends Phaser.Scene {
             : undefined,
         ),
     );
-    const total = text(this, 32, y + 50, 30, COLORS.text, true);
     return {
-      label: text(this, 32, y + 2, 17, COLORS.text, true),
-      detail: text(this, 32, y + 26, 13, COLORS.muted),
-      total,
-      status: text(this, 32, y + 92, 14, COLORS.muted),
+      label: text(this, MARGIN, y, 19, "mono"),
+      detail: text(this, MARGIN, y + 28, 15, "sans", TEXT.ink3),
+      total: text(this, MARGIN, y + 52, 38, "mono"),
+      status: text(this, MARGIN, y + 102, 17, "sans", TEXT.ink2),
       wins: this.add.graphics(),
       cards,
-      totalAnchor: { x: 32, y: y + 50 },
+      totalAnchor: { x: MARGIN, y: y + 52 },
     };
   }
 
@@ -335,28 +483,26 @@ export class ArenaScene extends Phaser.Scene {
     setText(this.title, state.title);
     setText(this.phase, state.phase);
 
-    this.pips.clear();
+    // Rounds as squares after the title: filled when played, outlined when current.
+    this.rounds.clear();
+    const x0 = this.title.x + this.title.width + 20;
     for (let i = 0; i < state.rounds; i += 1) {
-      const done = i < state.round;
-      this.pips.fillStyle(done ? COLORS.accent : COLORS.edge, 1);
-      this.pips.fillCircle(32 + 7 + i * 20, 82, 6);
-      if (i === state.round) {
-        this.pips.lineStyle(2, COLORS.accent, 1);
-        this.pips.strokeCircle(32 + 7 + i * 20, 82, 6);
+      const x = x0 + i * 20;
+      if (i < state.round) {
+        this.rounds.fillStyle(DESK.ink2, 1);
+        this.rounds.fillRect(x, 38, 12, 12);
+      } else {
+        this.rounds.lineStyle(
+          1.5,
+          i === state.round ? DESK.ink : DESK.lineStrong,
+          1,
+        );
+        this.rounds.strokeRect(x + 0.75, 38.75, 10.5, 10.5);
       }
     }
 
-    this.eventChip.clear();
-    if (state.event) {
-      this.eventChip.fillStyle(COLORS.accent, 0.18);
-      this.eventChip.fillRoundedRect(W / 2 - 170, 16, 340, 58, 14);
-      this.eventChip.lineStyle(1, COLORS.accent, 0.8);
-      this.eventChip.strokeRoundedRect(W / 2 - 170, 16, 340, 58, 14);
-    }
-    setText(
-      this.eventName,
-      state.event ? `Market event: ${state.event.name}` : "",
-    );
+    setText(this.eventLabel, state.event ? "MARKET EVENT" : "");
+    setText(this.eventName, state.event?.name ?? "");
     setText(this.eventEffect, state.event?.effect ?? "");
 
     state.seats.forEach((seat, i) =>
@@ -384,21 +530,23 @@ export class ArenaScene extends Phaser.Scene {
     state: ArenaState,
   ): void {
     if (!view) return;
-    setText(view.label, seat.isYou ? `${seat.label} (you)` : seat.label);
+    setText(view.label, seat.isYou ? `${seat.label} · you` : seat.label);
     setText(view.detail, seat.detail);
     setText(view.total, formatPnl(seat.totalCents));
     view.total.setColor(pnlColor(seat.totalCents));
     setText(view.status, seat.status);
     view.wins.clear();
+    // Rounds won as filled squares in the gain colour.
     for (let i = 0; i < state.rounds; i += 1) {
-      view.wins.fillStyle(i < seat.roundWins ? COLORS.green : COLORS.edge, 1);
-      view.wins.fillRoundedRect(
-        view.totalAnchor.x + i * 22,
-        view.totalAnchor.y + 66,
-        16,
-        6,
-        3,
-      );
+      const x = view.totalAnchor.x + i * 18;
+      const y = view.totalAnchor.y + 80;
+      if (i < seat.roundWins) {
+        view.wins.fillStyle(DESK.gain, 1);
+        view.wins.fillRect(x, y, 10, 10);
+      } else {
+        view.wins.lineStyle(1, DESK.lineStrong, 1);
+        view.wins.strokeRect(x + 0.5, y + 0.5, 9, 9);
+      }
     }
     view.cards.forEach((slot, i) => {
       const selected = seat.isYou && state.selectedCard === i;
@@ -410,26 +558,34 @@ export class ArenaScene extends Phaser.Scene {
     const g = this.chart;
     g.clear();
     const { x, y, w, h } = CHART;
-    const top = y + 30;
-    const height = h - 40;
+    const top = y + 44;
+    const height = h - 60;
     const mid = top + height / 2;
-    g.lineStyle(1, COLORS.grid, 1);
-    for (let i = 0; i <= 4; i += 1)
+    const plotLeft = x;
+    const plotWidth = w - 170;
+
+    // Faint quarter rules and a firmer zero line, dashed like a ledger's.
+    g.lineStyle(1, DESK.line, 0.7);
+    for (const i of [0, 1, 3, 4])
       g.lineBetween(
-        x + 16,
+        plotLeft,
         top + (height * i) / 4,
-        x + w - 16,
+        plotLeft + plotWidth,
         top + (height * i) / 4,
       );
-    g.lineStyle(1, COLORS.zero, 1);
-    g.lineBetween(x + 16, mid, x + w - 16, mid);
-    setText(this.chartLabel, state.chartLabel);
+    g.lineStyle(1, DESK.lineStrong, 1);
+    for (let dx = 0; dx < plotWidth; dx += 10)
+      g.lineBetween(
+        plotLeft + dx,
+        mid,
+        plotLeft + Math.min(plotWidth, dx + 5),
+        mid,
+      );
+    setText(this.chartLabel, state.chartLabel.toUpperCase());
 
     const all = state.series.flatMap((s) => s.points);
     const span = Math.max(5, ...all.map((p) => Math.abs(p))) * 1.15;
     const capacity = Math.max(30, ...state.series.map((s) => s.points.length));
-    const plotLeft = x + 16;
-    const plotWidth = w - 150;
     const ordered = [...state.series].sort(
       (a, b) => Number(a.highlight) - Number(b.highlight),
     );
@@ -438,7 +594,7 @@ export class ArenaScene extends Phaser.Scene {
       g.lineStyle(
         series.highlight ? 3 : 1.5,
         series.color,
-        series.highlight ? 1 : 0.45,
+        series.highlight ? 1 : 0.4,
       );
       g.beginPath();
       series.points.forEach((p, i) => {
@@ -469,38 +625,30 @@ export class ArenaScene extends Phaser.Scene {
       const last = series.points[series.points.length - 1] ?? 0;
       setText(
         label,
-        `${series.highlight ? "▶ " : ""}${series.symbol} ${last >= 0 ? "+" : ""}${last.toFixed(1)} bp`,
+        `${series.highlight ? "▶ " : ""}${series.symbol} ${last >= 0 ? "+" : "−"}${Math.abs(last).toFixed(1)} bp`,
       );
       label.setColor(Phaser.Display.Color.IntegerToColor(series.color).rgba);
-      label.setAlpha(series.highlight ? 1 : 0.7);
+      label.setAlpha(series.highlight ? 1 : 0.75);
     });
   }
 
-  private drawRing(): void {
-    const g = this.ring;
+  /** A rule under the header that shortens as the phase runs out, and the seconds. */
+  private drawCountdown(): void {
+    const g = this.countdown;
     g.clear();
     const state = this.state;
     if (!state?.deadlineMs) {
-      setText(this.ringText, "");
+      setText(this.countdownText, "");
       return;
     }
-    const left = Math.max(0, state.deadlineMs - Date.now());
-    const fraction =
-      state.phaseSecs > 0 ? Math.min(1, left / (state.phaseSecs * 1000)) : 0;
-    g.lineStyle(5, COLORS.edge, 1);
-    g.strokeCircle(950, 44, 26);
-    g.lineStyle(5, fraction < 0.25 ? COLORS.red : COLORS.accent, 1);
-    g.beginPath();
-    g.arc(
-      950,
-      44,
-      26,
-      -Math.PI / 2,
-      -Math.PI / 2 + Phaser.Math.TAU * fraction,
-      false,
-    );
-    g.strokePath();
-    setText(this.ringText, String(Math.ceil(left / 1000)));
+    const now = Date.now();
+    const fraction = countdownFraction(state.deadlineMs, state.phaseSecs, now);
+    const late = fraction < 0.25;
+    g.fillStyle(late ? DESK.loss : DESK.ink2, 1);
+    g.fillRect(MARGIN, HEADER_RULE - 1, (W - MARGIN * 2) * fraction, 3);
+    const secs = Math.ceil(Math.max(0, state.deadlineMs - now) / 1000);
+    setText(this.countdownText, `${secs} s`);
+    this.countdownText.setColor(late ? TEXT.loss : TEXT.ink);
   }
 
   private floatResult(pnl: readonly [number, number]): void {
@@ -508,11 +656,11 @@ export class ArenaScene extends Phaser.Scene {
       const cents = pnl[i] ?? 0;
       const label = text(
         this,
-        view.totalAnchor.x + 200,
-        view.totalAnchor.y + 4,
-        26,
+        view.totalAnchor.x + 210,
+        view.totalAnchor.y + 8,
+        28,
+        "mono",
         pnlColor(cents),
-        true,
       );
       label.setText(formatPnl(cents)).setDepth(5);
       this.tweens.add({

@@ -31,7 +31,7 @@ describe("GameHost", () => {
         parent: screen.getByTestId("game-canvas-parent"),
       }),
     );
-    expect(screen.queryByText("Loading game…")).not.toBeInTheDocument();
+    expect(screen.queryByText("Setting up the arena…")).not.toBeInTheDocument();
 
     unmount();
     expect(destroy).toHaveBeenCalledTimes(1);

@@ -103,9 +103,11 @@ function waitForFrame() {
 function arenaState(overrides: Partial<ArenaState>): ArenaState {
   const card = {
     symbol: "SOL",
-    color: 0x14f195,
+    color: 0xa48bea,
+    ink: 0x56399a,
+    grade: 0,
     rarity: "Common",
-    rarityColor: 0x9aa4b2,
+    rarityColor: 0x8a8478,
     leverage: 20,
     used: false,
   };
@@ -129,7 +131,7 @@ function arenaState(overrides: Partial<ArenaState>): ArenaState {
     seats: [seat(false), seat(true)],
     chartLabel: "Change since window open",
     series: [
-      { symbol: "SOL", color: 0x14f195, points: [0, 1, 2], highlight: true },
+      { symbol: "SOL", color: 0xa48bea, points: [0, 1, 2], highlight: true },
     ],
     results: [],
     selectedCard: null,

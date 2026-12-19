@@ -4,7 +4,7 @@ import Phaser from "phaser";
 import { afterEach, describe, expect, it } from "vitest";
 import type { ArenaIntent, ArenaState } from "@/game/arena-state";
 import { createGame, type GameHandle } from "@/game/create-game";
-import { ARENA_SCENE_KEY } from "./arena-scene";
+import { ARENA_SCENE_KEY, countdownFraction } from "./arena-scene";
 
 let handles: GameHandle[] = [];
 
@@ -91,6 +91,65 @@ describe("ArenaScene", () => {
     );
     expect(texts(scene)).toEqual(expect.arrayContaining(["+$25.00", "−$7.00"]));
   });
+
+  it("prints each card's leverage and grade, and nothing on a face-down card", async () => {
+    const base = arenaState({});
+    const [rival, you] = base.seats;
+    const { scene } = await mount({
+      ...base,
+      seats: [
+        {
+          ...rival,
+          cards: rival.cards.map((c, i) =>
+            i === 0 ? { ...c, hidden: true } : c,
+          ),
+        },
+        {
+          ...you,
+          cards: you.cards.map((c, i) =>
+            i === 2
+              ? {
+                  ...c,
+                  symbol: "BONK",
+                  leverage: 50,
+                  grade: 3,
+                  rarity: "Legendary",
+                }
+              : c,
+          ),
+        },
+      ],
+    });
+    const all = texts(scene);
+    // Five face-up cards: the face-down one prints no symbol.
+    expect(all.filter((t) => t === "SOL")).toHaveLength(4);
+    expect(all).toEqual(expect.arrayContaining(["BONK", "50×", "LEGENDARY"]));
+    const sizes = (label: string) =>
+      objects(scene).flatMap((o) =>
+        o instanceof Phaser.GameObjects.Text && o.text === label
+          ? [Number.parseFloat(String(o.style.fontSize))]
+          : [],
+      );
+    // A four-letter symbol sets smaller than a three-letter one on the same row: the
+    // largest SOL is on your (larger) cards, where BONK sits too.
+    const yourSol = Math.max(...sizes("SOL"));
+    expect(sizes("BONK")[0]).toBeLessThan(yourSol);
+  });
+
+  it("marks the played card in its grade line", async () => {
+    const { scene } = await mount(arenaState({ usedCard: 0 }));
+    expect(texts(scene)).toContain("PLAYED");
+  });
+});
+
+describe("countdownFraction", () => {
+  it("runs from 1 to 0 over the phase and never leaves that range", () => {
+    expect(countdownFraction(20_000, 20, 0)).toBe(1);
+    expect(countdownFraction(20_000, 20, 15_000)).toBe(0.25);
+    expect(countdownFraction(20_000, 20, 25_000)).toBe(0);
+    expect(countdownFraction(60_000, 20, 0)).toBe(1);
+    expect(countdownFraction(20_000, 0, 0)).toBe(0);
+  });
 });
 
 function arenaState(
@@ -99,9 +158,11 @@ function arenaState(
   const { usedCard, ...rest } = overrides;
   const card = (used: boolean) => ({
     symbol: "SOL",
-    color: 0x14f195,
+    color: 0xa48bea,
+    ink: 0x56399a,
+    grade: 0,
     rarity: "Common",
-    rarityColor: 0x9aa4b2,
+    rarityColor: 0x8a8478,
     leverage: 20,
     used,
   });

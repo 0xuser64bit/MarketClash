@@ -57,7 +57,7 @@ export function createGame({
     parent,
     width: GAME_WIDTH,
     height: GAME_HEIGHT,
-    backgroundColor: "#0b0d12",
+    backgroundColor: "#0c0b0a",
     banner: false,
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
     scene: [new ArenaScene(onIntent)],

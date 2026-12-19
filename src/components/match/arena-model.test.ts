@@ -96,6 +96,13 @@ describe("toArenaState", () => {
     expect(state.event?.name).toBe("Bull Run");
     expect(state.deadlineMs).toBe(2_030_000);
     expect(state.phaseSecs).toBe(30);
+    // Cards carry the asset's printing ink and their grade for the card face.
+    expect(state.seats[1].cards[1]).toMatchObject({
+      symbol: "BONK",
+      ink: 0x7d6210,
+      grade: 2,
+      rarity: "Epic",
+    });
   });
 
   it("converts chain deadlines to local time with the clock offset", () => {

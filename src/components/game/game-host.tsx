@@ -86,7 +86,7 @@ export function GameHost({
     <div
       role="region"
       aria-label={label}
-      className="relative aspect-[4/3] w-full overflow-hidden rounded-lg bg-background"
+      className="relative aspect-[4/3] w-full overflow-hidden rounded-sm border border-line bg-sunken"
     >
       <div
         ref={containerRef}
@@ -95,16 +95,16 @@ export function GameHost({
       />
       {status === "loading" && (
         <p
-          className="absolute inset-0 grid place-items-center text-foreground/60"
+          className="absolute inset-0 grid place-items-center text-sm text-ink-3"
           aria-live="polite"
         >
-          Loading game…
+          Setting up the arena…
         </p>
       )}
       {status === "failed" && (
         <p
           role="alert"
-          className="absolute inset-0 grid place-items-center text-foreground/80"
+          className="absolute inset-0 grid place-items-center px-6 text-center text-sm text-ink-2"
         >
           The game failed to load. Reload the page to try again.
         </p>
