@@ -9,5 +9,9 @@ export const NAV = [
 export function activeHref(pathname: string | null): string | null {
   if (!pathname) return null;
   if (pathname.startsWith("/match/")) return "/play";
-  return NAV.find((item) => pathname.startsWith(item.href))?.href ?? null;
+  return (
+    NAV.find(
+      (item) => pathname === item.href || pathname.startsWith(`${item.href}/`),
+    )?.href ?? null
+  );
 }

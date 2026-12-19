@@ -1,5 +1,5 @@
 import { Keypair, type PublicKey } from "@solana/web3.js";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { WalletButton, shortKey } from "./wallet-button";
 
@@ -67,5 +67,21 @@ describe("WalletButton", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Wallet / }));
     fireEvent.click(screen.getByRole("button", { name: "Disconnect" }));
     expect(wallet.disconnect).toHaveBeenCalledOnce();
+  });
+
+  it("says so when the browser blocks the clipboard", async () => {
+    wallet.publicKey = Keypair.generate().publicKey;
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText: () => Promise.reject(new Error("denied")) },
+    });
+    render(<WalletButton />);
+    fireEvent.click(screen.getByRole("button", { name: /^Wallet / }));
+    fireEvent.click(screen.getByRole("button", { name: "Copy address" }));
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Copy blocked by the browser" }),
+      ).toBeInTheDocument(),
+    );
   });
 });

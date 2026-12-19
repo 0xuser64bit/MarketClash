@@ -9,6 +9,8 @@ describe("activeHref", () => {
     ["/collection", "/collection"],
     ["/leaderboard", "/leaderboard"],
     ["/match/4nNJFrkYV8o1G5kxsFwd6kyqJoVi4Aex878jHGCMq92w", "/play"],
+    ["/collection/", "/collection"],
+    ["/playground", null],
     ["/", null],
     [null, null],
   ])("marks %s as %s", (pathname, expected) => {

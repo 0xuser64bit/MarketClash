@@ -21,7 +21,7 @@ export function shortKey(key: string): string {
 function AccountMenu({ address, icon }: { address: string; icon?: string }) {
   const { disconnect } = useWallet();
   const [open, setOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [copy, setCopy] = useState<"idle" | "copied" | "failed">("idle");
   const root = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -69,13 +69,23 @@ function AccountMenu({ address, icon }: { address: string; icon?: string }) {
             type="button"
             className={item}
             onClick={() => {
-              void navigator.clipboard.writeText(address).then(() => {
-                setCopied(true);
-                setTimeout(() => setCopied(false), 1500);
-              });
+              void navigator.clipboard
+                .writeText(address)
+                .then(
+                  () => setCopy("copied"),
+                  // Clipboard access can be denied; say so instead of failing silently.
+                  () => setCopy("failed"),
+                )
+                .finally(() => setTimeout(() => setCopy("idle"), 1500));
             }}
           >
-            <span aria-live="polite">{copied ? "Copied" : "Copy address"}</span>
+            <span aria-live="polite">
+              {copy === "copied"
+                ? "Copied"
+                : copy === "failed"
+                  ? "Copy blocked by the browser"
+                  : "Copy address"}
+            </span>
           </button>
           <a
             className={item}
