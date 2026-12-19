@@ -6,7 +6,17 @@ import { addressUrl } from "@/chain/explorer";
 import { CardTile } from "@/components/cards/card-tile";
 import { useOwnedCards } from "@/components/hooks/use-chain";
 import { WalletButton } from "@/components/wallet/wallet-button";
+import type { OwnedCard } from "@/chain/client";
 import { RARITIES, asset, rarity } from "@/lib/rules";
+
+/** Rarest first, then newest first (so a fresh reward card leads its rarity). */
+export function sortCards(cards: readonly OwnedCard[]): OwnedCard[] {
+  return [...cards].sort(
+    (a, b) =>
+      b.rarity - a.rarity ||
+      (b.serial > a.serial ? 1 : b.serial < a.serial ? -1 : 0),
+  );
+}
 
 export function Collection() {
   const { publicKey } = useWallet();
@@ -24,7 +34,7 @@ export function Collection() {
   }
   if (cards.loading)
     return <p className="text-foreground/60">Loading cards…</p>;
-  const owned = cards.data ?? [];
+  const owned = sortCards(cards.data ?? []);
   if (owned.length === 0) {
     return (
       <p className="text-foreground/70">
