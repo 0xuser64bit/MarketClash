@@ -135,3 +135,25 @@ describe("formatting", () => {
     expect(formatPrice(0)).toBe("—");
   });
 });
+
+describe("asset colours", () => {
+  const luminance = (hex: string) => {
+    const [r, g, b] = (hex.slice(1).match(/../g) ?? []).map(
+      (c) => Number.parseInt(c, 16) / 255,
+    ) as [number, number, number];
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+
+  it("pairs a light desk colour with a darker printing ink of each asset", () => {
+    for (const a of ASSETS) {
+      expect(a.ink).toMatch(/^#[0-9a-f]{6}$/);
+      expect(luminance(a.ink)).toBeLessThan(luminance(a.color) - 0.2);
+    }
+    expect(new Set(ASSETS.map((a) => a.color)).size).toBe(ASSETS.length);
+  });
+
+  it("ranks rarities by ink brightness", () => {
+    const steps = RARITIES.slice(0, 3).map((r) => luminance(r.color));
+    expect(steps).toEqual([...steps].sort((x, y) => x - y));
+  });
+});

@@ -27,7 +27,7 @@ describe("card art", () => {
   it("shows the rarity's stats on the card and in the metadata", () => {
     const svg = cardSvg(2, 1);
     expect(svg).toContain(">ETH<");
-    expect(svg).toContain(">30x<");
+    expect(svg).toContain(">30×<");
     expect(svg).toContain(">$350<");
     const meta = cardMetadata(2, 1, "https://example.com/cards/");
     expect(meta.image).toBe("https://example.com/cards/eth-rare.svg");
@@ -36,6 +36,46 @@ describe("card art", () => {
       value: 30,
     });
     expect(meta.symbol).toBe("MCLASH");
+  });
+
+  it("prints rarity as a grade: more rules and rosette layers, gold foil for Legendary", () => {
+    // Rosette layers are the closed paths ("…Z"); the pips close with a lowercase "z".
+    const layers = (svg: string) =>
+      svg.match(/<path d="M[^"]*Z"/g)?.length ?? 0;
+    const reeded = (svg: string) => svg.includes('stroke-dasharray="0.7 1.6"');
+    const [common, rare, epic, legendary] = [0, 1, 2, 3].map((r) =>
+      cardSvg(0, r),
+    ) as [string, string, string, string];
+    expect([common, rare, epic, legendary].map(layers)).toEqual([1, 2, 3, 4]);
+    expect([common, rare, epic, legendary].map(reeded)).toEqual([
+      false,
+      false,
+      true,
+      true,
+    ]);
+    expect(common).not.toContain("url(#foil)");
+    expect(epic).not.toContain("url(#foil)");
+    expect(legendary.match(/url\(#foil\)/g)?.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it("fills one diamond per rarity step", () => {
+    for (const r of RARITIES) {
+      const svg = cardSvg(1, r.index);
+      const diamonds =
+        svg.match(/<path d="M[\d.]+ [\d.]+l3\.5[^"]*" fill="([^"]+)"/g) ?? [];
+      expect(diamonds).toHaveLength(4);
+      expect(diamonds.filter((d) => !d.includes('fill="none"'))).toHaveLength(
+        r.index + 1,
+      );
+    }
+  });
+
+  it("prints each asset in its own ink", () => {
+    for (const a of ASSETS) {
+      const svg = cardSvg(a.index, 0);
+      expect(svg).toContain(`fill="${a.ink}"`);
+      expect(svg).toContain(`>${a.symbol}<`);
+    }
   });
 
   it("matches the committed files in public/cards (run pnpm cards:generate)", () => {

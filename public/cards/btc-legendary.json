@@ -1,7 +1,7 @@
 {
   "name": "BTC Legendary",
   "symbol": "MCLASH",
-  "description": "A Market Clash card: trade Bitcoin (BTC) at 50x leverage with a $250 stop-loss in 1v1 price battles on Solana.",
+  "description": "A Market Clash card: trade Bitcoin (BTC) at 50× leverage with a $250 stop-loss in 1v1 price battles on Solana.",
   "image": "https://market-clash-game.vercel.app/cards/btc-legendary.svg",
   "external_url": "https://market-clash-game.vercel.app",
   "attributes": [

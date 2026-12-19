@@ -76,3 +76,24 @@ Three voices, all system fonts so builds stay offline (ADR 0002):
 | `Modal`         | `src/components/ui/modal.tsx`        | Native `<dialog>`, hairline border, `shadow-lift`    |
 | `SigningNote`   | `src/components/ui/signing-note.tsx` | Cluster, fee payer and effect before every signature |
 | `ErrorFallback` | `src/components/error-fallback.tsx`  | Digest only; reassures that onchain state is intact  |
+
+## Cards
+
+Cards are the collectible and the hero of every screen, so they are the one place the
+design is ornate, and every ornament means something. `cardSvg` in `src/lib/card-art.ts`
+draws each template as an engraved certificate; `pnpm cards:generate` writes them to
+`public/cards/`, where the onchain metadata points (ADR 0008).
+
+| Element        | Meaning                                                                      |
+| -------------- | ---------------------------------------------------------------------------- |
+| Paper and ink  | Each asset prints in its own ink (`AssetInfo.ink`), like banknote colours    |
+| Rosette        | A guilloché curve with per-asset parameters: the asset's fingerprint         |
+| Cartouche      | The asset symbol, reverse-printed in its ink, readable at thumbnail size     |
+| Corner index   | Leverage over symbol, top left and rotated bottom right, as on playing cards |
+| Ledger rows    | Leverage and stop-loss, the stats the program enforces                       |
+| Pips and grade | Rarity as a printing grade: four diamonds, filled to the rarity              |
+
+Rarity adds engraving, never a new hue: Common is one rule and one rosette layer; Rare
+adds an inner rule and a second layer; Epic adds a reeded band and a third; Legendary
+prints its frame and a fourth layer in gold foil. On the desk, each asset uses its lighter
+`AssetInfo.color` (chart lines, tickers), and rarity labels run from `ink-3` to `gold`.
