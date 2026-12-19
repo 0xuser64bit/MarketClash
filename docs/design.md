@@ -64,21 +64,24 @@ Three voices, all system fonts so builds stay offline (ADR 0002):
   `rounded-card` (10 px) only for cards.
 - Shadow: `shadow-card` under cards, which sit on the desk; `shadow-lift` under dialogs
   and menus. Nothing else casts a shadow.
+- `animate-deal`: a card dealt onto the desk (560 ms, once). The only entrance animation.
 - Easing: `ease-out`, redefined as `cubic-bezier(0.2, 0.7, 0.2, 1)` (Tailwind's default is
   flatter), 150 ms for state changes.
 - Focus: a 2 px paper outline, offset 2 px, on every focusable element.
 
 ## Components
 
-| Component       | File                                      | Notes                                                   |
-| --------------- | ----------------------------------------- | ------------------------------------------------------- |
-| `Button`        | `src/components/ui/button.tsx`            | `primary` (paper), `secondary`, `quiet`, `danger`       |
-| `Modal`         | `src/components/ui/modal.tsx`             | Native `<dialog>`, hairline border, `shadow-lift`       |
-| `SigningNote`   | `src/components/ui/signing-note.tsx`      | Cluster, fee payer and effect before every signature    |
-| `ErrorFallback` | `src/components/error-fallback.tsx`       | Digest only; reassures that onchain state is intact     |
-| `Wordmark`      | `src/components/site/wordmark.tsx`        | The mark and the serif name; the mark is `currentColor` |
-| `NavLinks`      | `src/components/site/nav-links.tsx`       | `aria-current` on the section; wrap in `Suspense`       |
-| `WalletButton`  | `src/components/wallet/wallet-button.tsx` | Picker dialog and account menu                          |
+| Component       | File                                      | Notes                                                         |
+| --------------- | ----------------------------------------- | ------------------------------------------------------------- |
+| `Button`        | `src/components/ui/button.tsx`            | `primary` (paper), `secondary`, `quiet`, `danger`             |
+| `Modal`         | `src/components/ui/modal.tsx`             | Native `<dialog>`, hairline border, `shadow-lift`             |
+| `SigningNote`   | `src/components/ui/signing-note.tsx`      | Cluster, fee payer and effect before every signature          |
+| `ErrorFallback` | `src/components/error-fallback.tsx`       | Digest only; reassures that onchain state is intact           |
+| `Wordmark`      | `src/components/site/wordmark.tsx`        | The mark and the serif name; the mark is `currentColor`       |
+| `NavLinks`      | `src/components/site/nav-links.tsx`       | `aria-current` on the section; wrap in `Suspense`             |
+| `Sparkline`     | `src/components/ui/sparkline.tsx`         | Real price data only; no axes; flat series sit mid-height     |
+| `CardImage`     | `src/components/cards/card-image.tsx`     | The printed card for a template, alt names grade and leverage |
+| `WalletButton`  | `src/components/wallet/wallet-button.tsx` | Picker dialog and account menu                                |
 
 ## Layout and shell
 
@@ -94,6 +97,24 @@ Three voices, all system fonts so builds stay offline (ADR 0002):
 - **Footer.** What this is and where it runs: the program address, the MagicBlock pieces
   and the source.
 - **Not found.** A real 404 that points back to the lobby.
+
+## Landing
+
+The landing page argues with evidence, in the order a new player needs it. Each section
+puts its heading and claim in a narrow left column and the evidence on the right
+(`Section`).
+
+1. **Hero.** One sentence of structure ("Two players. Three calls. One live market."),
+   what a card is, one paper button, and a hand of three real cards, because a player
+   brings exactly three.
+2. **Tape.** Live oracle prices with the last 30 seconds as a sparkline, read from the
+   rollup every second. Cells are separated by hairlines, not boxed.
+3. **The round.** A timing diagram of commit, price window and reveal.
+4. **The score.** Two worked positions on the same move, computed by `positionPnlCents`,
+   so the page cannot disagree with the program: a long doubled by Bull Run and a short
+   stopped out. Only money is coloured; a price row stays neutral.
+5. **The cards.** One asset in all four grades with leverage, stop-loss and reward odds.
+6. **The proof.** What the program decides, and live counters from its config account.
 
 ## Cards
 

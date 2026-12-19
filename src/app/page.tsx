@@ -1,151 +1,150 @@
 import Link from "next/link";
+import { Fairness } from "@/components/landing/fairness";
+import { Hand } from "@/components/landing/hand";
 import { LiveTicker } from "@/components/landing/live-ticker";
-import { NetworkStats } from "@/components/landing/network-stats";
+import { RoundTimeline } from "@/components/landing/round-timeline";
+import { Scoring } from "@/components/landing/scoring";
+import { Section } from "@/components/landing/section";
+import { Specimens } from "@/components/landing/specimens";
 import { buttonClass } from "@/components/ui/button";
-import { cardImagePath } from "@/lib/card-art";
-import { RULES } from "@/lib/rules";
+import { env } from "@/env";
+import { RULES, rarity } from "@/lib/rules";
 
-const STEPS = [
-  {
-    title: "Pick a card and a side",
-    body: "Each round, both players secretly choose one of their three cards (an asset and its leverage) and go long or short. Moves are hash commitments, so nobody can copy you.",
-  },
-  {
-    title: "Ride the live price",
-    body: `Once both moves are locked, the program snapshots MagicBlock oracle prices and opens a ${RULES.minWindowSecs} to ${RULES.maxWindowSecs} second price window. Watch your asset tick in real time.`,
-  },
-  {
-    title: "Reveal and score",
-    body: `When the window closes, moves reveal and PnL is computed onchain: price move × leverage, a random market event, stop-loss and take-profit. After ${RULES.rounds} rounds the higher total PnL wins; round wins break a tie.`,
-  },
-  {
-    title: "Settle on Solana",
-    body: "The final state returns to Solana, the escrow pays the winner, ratings update, and the winner mints a new card with VRF-rolled rarity.",
-  },
-];
-
-const TECH = [
-  [
-    "Ephemeral Rollups",
-    "Every move runs on a MagicBlock ER: gasless, a few hundred milliseconds from click to confirmed, and no wallet pop-ups mid-match.",
-  ],
-  [
-    "Verifiable randomness",
-    "Market events and reward rarity come from MagicBlock VRF, delivered by an authenticated callback.",
-  ],
-  [
-    "Onchain price oracle",
-    "Pyth Lazer prices via MagicBlock's oracle accounts, read directly by the program when it scores.",
-  ],
-  [
-    "Real assets",
-    "Cards are Token-2022 NFTs with onchain metadata. Stakes are escrowed in a program vault.",
-  ],
-];
-
-/** [asset, rarity] pairs for the hero: SOL Legendary, BTC Epic, ETH Rare, BONK, WIF, JUP. */
-const HERO_CARDS = [
-  [0, 3],
-  [1, 2],
-  [2, 1],
-  [3, 0],
-  [4, 2],
-  [5, 3],
-] as const;
+const houseBot = Boolean(env.NEXT_PUBLIC_HOUSE_BOT);
 
 export default function HomePage() {
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-16 px-4 py-12 sm:px-6">
-      <section className="grid items-center gap-10 lg:grid-cols-[1.1fr_1fr]">
-        <div className="flex flex-col gap-6">
-          <p className="w-fit rounded-full border border-violet-400/30 bg-violet-500/10 px-3 py-1 text-xs font-medium text-violet-200">
-            Play the market · MagicBlock Solana Blitz
-          </p>
-          <h1 className="text-5xl font-extrabold tracking-tight sm:text-6xl">
-            Market Clash
-          </h1>
-          <p className="max-w-xl text-lg text-foreground/70">
-            A 1v1 trading card game on live crypto prices. Build a deck of
-            leveraged asset cards, call the next move, and beat your
-            opponent&apos;s PnL in fast three-round battles, fully onchain.
-          </p>
-          <div className="flex flex-wrap gap-3">
-            <Link
-              href="/play"
-              className={buttonClass("primary", "px-6 py-3 text-base")}
+    <main className="flex flex-1 flex-col">
+      <section aria-labelledby="hero-title" className="shell">
+        <div className="grid items-center gap-12 py-14 lg:grid-cols-[1.15fr_1fr] lg:py-24">
+          <div className="flex flex-col items-start gap-7">
+            <p className="caps">Market Clash · a card duel on Solana</p>
+            <h1
+              id="hero-title"
+              className="font-serif text-[2.75rem] leading-[1.02] tracking-[-0.02em] sm:text-6xl lg:text-[4.25rem]"
             >
-              Play free on devnet
-            </Link>
-            <Link
-              href="#how"
-              className={buttonClass("secondary", "px-6 py-3 text-base")}
-            >
-              How it works
-            </Link>
+              <span className="block">Two players.</span>{" "}
+              <span className="block">Three calls.</span>{" "}
+              <span className="block text-ink-2">One live market.</span>
+            </h1>
+            <p className="max-w-xl text-lg leading-relaxed text-ink-2">
+              Every card is a leveraged position on a real asset. Each round you
+              play one, call it long or short against live oracle prices, and
+              after {RULES.rounds} rounds the higher PnL takes the match.
+            </p>
+            <div className="flex flex-wrap items-center gap-x-7 gap-y-2">
+              <Link href="/play" className={buttonClass("primary", "", "lg")}>
+                Play on devnet
+              </Link>
+              <Link
+                href="#round"
+                className="inline-flex h-12 items-center text-[0.9375rem] text-ink-2 transition-colors hover:text-ink"
+              >
+                How a round works ↓
+              </Link>
+            </div>
+            <p className="max-w-md text-sm leading-relaxed text-ink-3">
+              Free to play. The guest wallet and test SOL take one click, your
+              first three cards (SOL, BTC and ETH at {rarity(0).leverage}×) take
+              one signature
+              {houseBot ? ", and the house bot is always seated." : "."}
+            </p>
           </div>
-          <NetworkStats />
-        </div>
-        <div className="grid grid-cols-3 gap-3" aria-hidden>
-          {HERO_CARDS.map(([assetIndex, rarityIndex], i) => (
-            // eslint-disable-next-line @next/next/no-img-element -- static decorative card art
-            <img
-              key={`${assetIndex}-${rarityIndex}`}
-              src={cardImagePath(assetIndex, rarityIndex)}
-              alt=""
-              className={`w-full drop-shadow-2xl ${i % 2 === 1 ? "translate-y-6" : ""}`}
-            />
-          ))}
+          <Hand />
         </div>
       </section>
 
-      <section aria-labelledby="ticker-title" className="flex flex-col gap-4">
-        <h2 id="ticker-title" className="text-xl font-semibold">
-          Live from the oracle
-        </h2>
-        <LiveTicker />
+      <section aria-labelledby="tape-title" className="border-t border-line">
+        <div className="shell flex items-baseline justify-between gap-4 py-3">
+          <h2 id="tape-title" className="caps">
+            Live from the oracle
+          </h2>
+          <p className="caps hidden sm:block">
+            Pyth Lazer via MagicBlock · every second · last 30 s
+          </p>
+        </div>
+        <div className="border-t border-line">
+          <div className="shell">
+            <LiveTicker />
+          </div>
+        </div>
       </section>
 
-      <section
-        id="how"
-        aria-labelledby="how-title"
-        className="flex flex-col gap-6"
+      <Section
+        id="round"
+        eyebrow="The round"
+        title="Call it, watch it, see it scored."
+        lede={
+          <p>
+            A match is three of these. The only decision is yours, and it is
+            made before the price moves.
+          </p>
+        }
       >
-        <h2 id="how-title" className="text-3xl font-bold tracking-tight">
-          How a match works
-        </h2>
-        <ol className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          {STEPS.map((step, i) => (
-            <li
-              key={step.title}
-              className="rounded-2xl border border-white/10 bg-[#11151d] p-5"
-            >
-              <p className="text-sm font-semibold text-violet-300">
-                Step {i + 1}
-              </p>
-              <h3 className="mt-1 text-lg font-semibold">{step.title}</h3>
-              <p className="mt-2 text-sm text-foreground/65">{step.body}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
+        <RoundTimeline />
+      </Section>
 
-      <section aria-labelledby="tech-title" className="flex flex-col gap-6">
-        <h2 id="tech-title" className="text-3xl font-bold tracking-tight">
-          Why it runs onchain
-        </h2>
-        <ul className="grid gap-4 md:grid-cols-2">
-          {TECH.map(([title, body]) => (
-            <li key={title} className="rounded-2xl border border-white/10 p-5">
-              <h3 className="font-semibold">{title}</h3>
-              <p className="mt-2 text-sm text-foreground/65">{body}</p>
-            </li>
-          ))}
-        </ul>
-        <div>
-          <Link
-            href="/play"
-            className={buttonClass("primary", "px-6 py-3 text-base")}
-          >
+      <Section
+        id="scoring"
+        eyebrow="The score"
+        title="PnL is price move times leverage."
+        lede={
+          <p>
+            Each position is worth the price change times the card&apos;s
+            leverage, then the round&apos;s market event, then the card&apos;s
+            stop-loss and a take-profit cap. Below, two positions on the same
+            0.42% rise.
+          </p>
+        }
+      >
+        <Scoring />
+      </Section>
+
+      <Section
+        id="cards"
+        eyebrow="The cards"
+        title="Rarer cards hit harder and stop out sooner."
+        lede={
+          <p>
+            Cards are Token-2022 NFTs in your wallet; the program enforces their
+            stats. Starter decks are three Commons. The winner of a fully played
+            match mints a new card, its asset and grade rolled by VRF.
+          </p>
+        }
+      >
+        <Specimens />
+      </Section>
+
+      <Section
+        id="onchain"
+        eyebrow="The proof"
+        title="Decided onchain, not by this page."
+        lede={
+          <p>
+            The client draws the match and proposes moves. The program checks
+            ownership, deadlines, commitments and prices, and keeps the score,
+            so a modified client cannot win anything it did not earn.
+          </p>
+        }
+      >
+        <Fairness />
+      </Section>
+
+      <section aria-labelledby="start-title" className="border-t border-line">
+        <div className="shell flex flex-col items-start gap-6 py-16 sm:flex-row sm:items-end sm:justify-between lg:py-20">
+          <div className="flex flex-col gap-3">
+            <h2
+              id="start-title"
+              className="font-serif text-3xl leading-tight sm:text-4xl"
+            >
+              Three free cards are waiting.
+            </h2>
+            <p className="max-w-lg text-ink-2">
+              Connect any wallet or use the guest wallet. One transaction
+              creates your profile and mints your starter deck.
+            </p>
+          </div>
+          <Link href="/play" className={buttonClass("primary", "", "lg")}>
             Claim your starter deck
           </Link>
         </div>

@@ -51,6 +51,15 @@
   --shadow-card: 0 1px 1px rgb(0 0 0 / 0.4), 0 10px 24px -10px rgb(0 0 0 / 0.8);
 
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  /* A card being dealt onto the desk; composes with rotate and translate. */
+  --animate-deal: deal 560ms var(--ease-out) both;
+  @keyframes deal {
+    from {
+      opacity: 0;
+      transform: translateY(28px);
+    }
+  }
 }
 
 /* The page column: one width and one gutter for every screen. */

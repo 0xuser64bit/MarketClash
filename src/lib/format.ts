@@ -8,3 +8,11 @@ export function formatSol(lamports: bigint): string {
   const sol = Number(lamports) / LAMPORTS_PER_SOL;
   return `${sol.toLocaleString("en-US", { maximumFractionDigits: 3 })} SOL`;
 }
+
+/** Change over the series in basis points, or null until there are two points. */
+export function seriesChangeBp(series: readonly bigint[]): number | null {
+  const first = series[0];
+  const last = series[series.length - 1];
+  if (series.length < 2 || !first || !last || first <= 0n) return null;
+  return Number(((last - first) * 1_000_000n) / first) / 100;
+}

@@ -9,7 +9,7 @@ const PROGRAM = PROGRAM_ID.toBase58();
 
 export function SiteFooter() {
   return (
-    <footer className="mt-24 border-t border-line">
+    <footer className="mt-20 border-t border-line">
       <div className="shell grid gap-10 py-10 text-sm sm:grid-cols-[1.4fr_1fr_1.4fr]">
         <div className="flex flex-col gap-3">
           <p className="flex items-center gap-2 text-ink">
