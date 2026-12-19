@@ -4,8 +4,19 @@
  * in the program, which stays authoritative: a premature action simply fails).
  */
 
+import type { PublicKey, TransactionInstruction } from "@solana/web3.js";
 import { RULES } from "@/lib/rules";
-import { MOVE_PENDING, type MatchView } from "./client";
+import {
+  MOVE_PENDING,
+  type MatchView,
+  advanceIx,
+  finishMatchIx,
+  requestSeedIx,
+  revealMoveIx,
+} from "./client";
+import { commitmentHash } from "./commitment";
+import type { MarketClashProgram } from "./program";
+import type { StoredMove } from "./session";
 
 export type AutoAction =
   | { readonly kind: "requestSeed" }
@@ -85,4 +96,88 @@ export function secondsLeft(match: MatchView, now: number): number {
       ? match.windowEnd
       : match.phaseDeadline;
   return Math.max(0, target - now);
+}
+
+/** Minimum gap between attempts of the same automatic action, in milliseconds. */
+export const AUTO_RETRY_MS: Readonly<Record<AutoAction["kind"], number>> = {
+  requestSeed: 3_000,
+  reveal: 1_200,
+  advance: 2_000,
+  finish: 4_000,
+};
+
+/**
+ * The instruction for an automatic action, signed by `actor` (a session key, or any
+ * keypair for the permissionless cranks). Null when a reveal has no stored move.
+ */
+export function autoActionIx(
+  program: MarketClashProgram,
+  actor: PublicKey,
+  match: PublicKey,
+  action: AutoAction,
+  move: StoredMove | null,
+): Promise<TransactionInstruction> | null {
+  switch (action.kind) {
+    case "requestSeed":
+      return requestSeedIx(program, actor, match);
+    case "reveal":
+      return move
+        ? revealMoveIx(program, actor, match, { round: action.round, ...move })
+        : null;
+    case "advance":
+      return advanceIx(program, actor, match);
+    case "finish":
+      return finishMatchIx(program, actor, match);
+  }
+}
+
+/**
+ * Remembers when each keyed attempt was last made, so clients that race to crank the
+ * same match retry at a bounded rate instead of on every tick.
+ */
+export class AttemptGate {
+  private readonly last = new Map<string, number>();
+
+  /** True (and records the attempt) when `key` was not tried in the last `gapMs`. */
+  tryNow(key: string, gapMs: number, now = Date.now()): boolean {
+    const previous = this.last.get(key);
+    if (previous !== undefined && now - previous < gapMs) return false;
+    this.last.set(key, now);
+    if (this.last.size > 512) this.prune(now);
+    return true;
+  }
+
+  private prune(now: number): void {
+    for (const [key, at] of this.last) {
+      if (now - at > 60_000) this.last.delete(key);
+    }
+  }
+}
+
+const sameBytes = (a: Uint8Array, b: Uint8Array) =>
+  a.length === b.length && a.every((byte, i) => byte === b[i]);
+
+/**
+ * The stored move whose hash is the seat's commitment onchain for the current round,
+ * or null. A client may hold several candidates (a retried commit), and only the one
+ * that landed can be revealed.
+ */
+export async function revealableMove(
+  match: MatchView,
+  seat: 0 | 1,
+  candidates: readonly StoredMove[],
+): Promise<StoredMove | null> {
+  const onchain = match.commitments[seat];
+  for (const move of [...candidates].reverse()) {
+    const hash = await commitmentHash(
+      match.address,
+      match.round,
+      seat,
+      move.card,
+      move.direction,
+      move.salt,
+    );
+    if (sameBytes(hash, onchain)) return move;
+  }
+  return null;
 }

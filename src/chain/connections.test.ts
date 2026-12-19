@@ -3,7 +3,9 @@ import { Connection, SYSVAR_CLOCK_PUBKEY } from "@solana/web3.js";
 import { describe, expect, it, vi } from "vitest";
 import {
   BlockhashCache,
+  assertTestCluster,
   chainTime,
+  clockOffset,
   erConnection,
   nearestValidator,
 } from "./connections";
@@ -48,6 +50,25 @@ describe("chainTime", () => {
   });
 });
 
+describe("clockOffset", () => {
+  it("compares chain time with the midpoint of the round trip", async () => {
+    const connection = new Connection("http://127.0.0.1:1");
+    const data = Buffer.alloc(40);
+    data.writeBigInt64LE(1_000n, 32);
+    vi.spyOn(connection, "getAccountInfo").mockResolvedValue({
+      data,
+      owner: SYSVAR_CLOCK_PUBKEY,
+      executable: false,
+      lamports: 1,
+    });
+    const times = [990_000, 992_000];
+    // Local midpoint is 991 s, chain says 1000 s: the chain runs 9 s ahead.
+    await expect(
+      clockOffset(connection, () => times.shift() ?? 0),
+    ).resolves.toBe(9);
+  });
+});
+
 describe("nearestValidator", () => {
   it("picks the fastest reachable validator and reports latencies", async () => {
     const delays: Record<string, number> = { us: 30, eu: 5, asia: 15 };
@@ -68,5 +89,31 @@ describe("nearestValidator", () => {
       vi.spyOn(erConnection(v), "getSlot").mockRejectedValue(new Error("down"));
     }
     expect((await nearestValidator()).validator.id).toBe("us");
+  });
+});
+
+describe("assertTestCluster", () => {
+  const serving = (genesis: string) =>
+    ({
+      getGenesisHash: () => Promise.resolve(genesis),
+    }) as unknown as Connection;
+  const devnet = "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG";
+
+  it("accepts devnet by genesis hash", async () => {
+    await expect(
+      assertTestCluster(serving(devnet), "devnet"),
+    ).resolves.toBeUndefined();
+  });
+
+  it("rejects an endpoint that serves another cluster, whatever the label", async () => {
+    await expect(
+      assertTestCluster(
+        serving("5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d"),
+        "devnet",
+      ),
+    ).rejects.toMatchObject({ code: "INVALID_CONFIGURATION" });
+    await expect(
+      assertTestCluster(serving(devnet), "mainnet-beta"),
+    ).rejects.toMatchObject({ code: "INVALID_CONFIGURATION" });
   });
 });

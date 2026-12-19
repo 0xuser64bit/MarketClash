@@ -11,8 +11,10 @@ import {
   type PublicKey,
   Transaction,
   type TransactionInstruction,
+  VersionedTransaction,
 } from "@solana/web3.js";
-import { AppError } from "@/lib/errors";
+import { AppError, serializeError } from "@/lib/errors";
+import { logger } from "@/lib/logger";
 import idlJson from "./idl/market_clash.json";
 
 /** Anything that can sign a legacy transaction: a wallet adapter or a keypair wrapper. */
@@ -30,6 +32,8 @@ export function keypairSigner(keypair: Keypair): TransactionSigner {
     },
   };
 }
+
+const log = logger.child({ scope: "tx" });
 
 const PROGRAM_ERRORS = new Map(
   (idlJson.errors as { code: number; name: string; msg: string }[]).map((e) => [
@@ -74,6 +78,39 @@ export interface SendOptions {
   readonly executedOnSend?: boolean;
   /** Source of a recent blockhash (e.g. a `BlockhashCache`); defaults to fetching one. */
   readonly getBlockhash?: () => Promise<BlockhashWithExpiryBlockHeight>;
+  /**
+   * Simulate before asking for a signature, so a transaction that would fail never
+   * reaches the wallet. Defaults to on, except with `executedOnSend` (ER moves are
+   * executed by their preflight already and must stay fast).
+   */
+  readonly simulate?: boolean;
+}
+
+/**
+ * Runs `tx` through `simulateTransaction` without signatures. Throws the program's
+ * reason when it would fail; an unreachable simulation is logged and ignored, since
+ * the send's own preflight checks the transaction again.
+ */
+async function simulateFirst(
+  connection: Connection,
+  tx: Transaction,
+): Promise<void> {
+  let result;
+  try {
+    result = await connection.simulateTransaction(
+      new VersionedTransaction(tx.compileMessage()),
+      { sigVerify: false, commitment: "confirmed" },
+    );
+  } catch (err) {
+    log.debug("Simulation unavailable", { err: serializeError(err) });
+    return;
+  }
+  if (result.value.err) {
+    throw new AppError(
+      "TRANSACTION_FAILED",
+      describeFailure(result.value.err, result.value.logs ?? []),
+    );
+  }
 }
 
 /**
@@ -94,6 +131,9 @@ export async function sendInstructions(
     blockhash,
     lastValidBlockHeight,
   }).add(...instructions);
+  if (options.simulate ?? !options.executedOnSend) {
+    await simulateFirst(connection, tx);
+  }
   if (options.signers?.length) tx.partialSign(...options.signers);
 
   let signed: Transaction;

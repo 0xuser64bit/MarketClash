@@ -4,7 +4,7 @@
  * local storage. The salt must survive a reload until its reveal, or the round forfeits.
  */
 
-import { Keypair, type PublicKey } from "@solana/web3.js";
+import { Keypair, PublicKey } from "@solana/web3.js";
 
 /** The subset of `Storage` used here, so tests and Node can supply their own. */
 export interface KeyValueStore {
@@ -19,13 +19,20 @@ export interface StoredMove {
   readonly salt: Uint8Array;
 }
 
+interface StoredMoveJson {
+  readonly card: number;
+  readonly direction: number;
+  readonly salt: string;
+}
+
 interface StoredMatch {
   readonly session: string;
-  readonly moves: Record<
-    string,
-    { card: number; direction: number; salt: string }
-  >;
+  /** Per round, every move this client tried to commit (one older format: a single move). */
+  readonly moves: Record<string, StoredMoveJson | StoredMoveJson[]>;
 }
+
+/** Enough to survive repeated retries of one round's commit. */
+const MAX_CANDIDATES = 8;
 
 const PREFIX = "market-clash:match:";
 const key = (match: PublicKey) => `${PREFIX}${match.toBase58()}`;
@@ -59,6 +66,14 @@ export function createSession(store: KeyValueStore, match: PublicKey): Keypair {
   return keypair;
 }
 
+/** The raw stored record for `match` (a stable snapshot for change detection), or null. */
+export function sessionRecord(
+  store: KeyValueStore,
+  match: PublicKey,
+): string | null {
+  return store.getItem(key(match));
+}
+
 export function loadSession(
   store: KeyValueStore,
   match: PublicKey,
@@ -72,7 +87,39 @@ export function loadSession(
   }
 }
 
-/** Saves a committed move; call before sending the commit so a reload can still reveal. */
+/**
+ * Replaces the session key after a successful `rotate_session_key`, keeping every
+ * stored move: a salt committed under the old key can still be revealed with the new one.
+ */
+export function setSessionKey(
+  store: KeyValueStore,
+  match: PublicKey,
+  keypair: Keypair,
+): void {
+  const record = read(store, match);
+  store.setItem(
+    key(match),
+    JSON.stringify({
+      session: toBase64(keypair.secretKey),
+      moves: record?.moves ?? {},
+    }),
+  );
+}
+
+const candidatesOf = (
+  record: StoredMatch | null,
+  round: number,
+): StoredMoveJson[] => {
+  const entry = record?.moves[round];
+  if (!entry) return [];
+  return Array.isArray(entry) ? entry : [entry];
+};
+
+/**
+ * Saves a move before its commit is sent, so a reload can still reveal it. Earlier
+ * moves for the round are kept: a commit whose response was lost may still have landed,
+ * and the reveal must use whichever move matches the commitment onchain.
+ */
 export function saveMove(
   store: KeyValueStore,
   match: PublicKey,
@@ -81,30 +128,42 @@ export function saveMove(
 ): void {
   const record = read(store, match);
   if (!record) throw new Error("No session for this match");
-  const moves = {
-    ...record.moves,
-    [round]: {
-      card: move.card,
-      direction: move.direction,
-      salt: toBase64(move.salt),
-    },
+  const entry: StoredMoveJson = {
+    card: move.card,
+    direction: move.direction,
+    salt: toBase64(move.salt),
   };
+  const candidates = [
+    ...candidatesOf(record, round).filter((m) => m.salt !== entry.salt),
+    entry,
+  ].slice(-MAX_CANDIDATES);
+  const moves = { ...record.moves, [round]: candidates };
   store.setItem(key(match), JSON.stringify({ ...record, moves }));
 }
 
+const toMove = (m: StoredMoveJson): StoredMove => ({
+  card: m.card,
+  direction: m.direction,
+  salt: fromBase64(m.salt),
+});
+
+/** Every move saved for `round`, oldest first. */
+export function loadMoves(
+  store: KeyValueStore,
+  match: PublicKey,
+  round: number,
+): StoredMove[] {
+  return candidatesOf(read(store, match), round).map(toMove);
+}
+
+/** The latest move saved for `round`, or null. */
 export function loadMove(
   store: KeyValueStore,
   match: PublicKey,
   round: number,
 ): StoredMove | null {
-  const move = read(store, match)?.moves[round];
-  return move
-    ? {
-        card: move.card,
-        direction: move.direction,
-        salt: fromBase64(move.salt),
-      }
-    : null;
+  const all = loadMoves(store, match, round);
+  return all[all.length - 1] ?? null;
 }
 
 /** Matches this browser holds a session for, newest first by insertion. */
@@ -117,6 +176,19 @@ export function sessionMatches(
     if (k?.startsWith(PREFIX)) found.push(k.slice(PREFIX.length));
   }
   return found;
+}
+
+/** `sessionMatches` as public keys, skipping any malformed entry. */
+export function sessionMatchKeys(
+  store: KeyValueStore & { length: number; key(i: number): string | null },
+): PublicKey[] {
+  return sessionMatches(store).flatMap((address) => {
+    try {
+      return [new PublicKey(address)];
+    } catch {
+      return [];
+    }
+  });
 }
 
 export function forgetMatch(store: KeyValueStore, match: PublicKey): void {

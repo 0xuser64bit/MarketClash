@@ -13,6 +13,7 @@ import {
   createMatchIx,
   decodeMatch,
   delegateMatchIx,
+  fetchMatchesByAddress,
   joinMatchIx,
   requestSeedIx,
   settleMatchIx,
@@ -172,12 +173,100 @@ describe("match decoding", () => {
       data.subarray(MATCH_OFFSETS.playerTwo, MATCH_OFFSETS.playerTwo + 32),
     ).toEqual(players[1]?.toBuffer());
 
-    const view = decodeMatch(program, key(), data);
+    const view = decodeMatch(program, matchPda(creator, 5n), data);
     expect(view.status).toBe("active");
     expect(view.phase).toBe("window");
     expect(view.matchId).toBe(77n);
     expect(view.totals).toEqual([-500, 500]);
     expect(view.loadouts[1]?.[2]?.rarity).toBe(2);
     expect(view.creator.equals(creator)).toBe(true);
+    expect(view.commitments[0]).toEqual(new Uint8Array(32));
+  });
+
+  it("refuses match data that does not sit at its own PDA", async () => {
+    const creator = key();
+    const data = await encodeMatch(creator, 5n);
+    expect(() => decodeMatch(program, key(), data)).toThrow(
+      "Not a market_clash match account",
+    );
+  });
+});
+
+function encodeMatch(creator: PublicKey, nonce: bigint): Promise<Buffer> {
+  const zeroPrices = () => Array.from({ length: 6 }, () => new BN(0));
+  const snapshot = { mint: key(), asset: 0, rarity: 0 };
+  return program.coder.accounts.encode("match", {
+    creator,
+    nonce: new BN(nonce.toString()),
+    matchId: new BN(1),
+    bump: 255,
+    vaultBump: 255,
+    status: { ready: {} },
+    validator: key(),
+    invited: PublicKey.default,
+    stakeLamports: new BN(0),
+    windowSecs: 10,
+    createdAt: new BN(1),
+    players: [key(), key()],
+    sessionKeys: [key(), key()],
+    loadouts: [Array(3).fill(snapshot), Array(3).fill(snapshot)],
+    seed: Array(32).fill(0),
+    vrfNonce: new BN(0),
+    vrfRequestedAt: new BN(0),
+    delegatedAt: new BN(0),
+    events: [0, 0, 0],
+    round: 0,
+    phase: { commit: {} },
+    phaseDeadline: new BN(0),
+    windowEnd: new BN(0),
+    commitments: [Array(32).fill(0), Array(32).fill(0)],
+    committed: [false, false],
+    moves: [
+      Array(3).fill({ card: 0, direction: 0, state: 0 }),
+      Array(3).fill({ card: 0, direction: 0, state: 0 }),
+    ],
+    startPrices: [zeroPrices(), zeroPrices(), zeroPrices()],
+    endPrices: [zeroPrices(), zeroPrices(), zeroPrices()],
+    roundPnl: [
+      [new BN(0), new BN(0), new BN(0)],
+      [new BN(0), new BN(0), new BN(0)],
+    ],
+    totals: [new BN(0), new BN(0)],
+    roundWins: [0, 0],
+    cardsUsed: [0, 0],
+    winner: 255,
+    finishedAt: new BN(0),
+    settled: false,
+    rewardClaimed: false,
+  });
+}
+
+describe("fetchMatchesByAddress", () => {
+  it("decodes base and delegated copies and skips other accounts", async () => {
+    const creator = key();
+    const real = matchPda(creator, 1n);
+    const data = await encodeMatch(creator, 1n);
+    // Base copy, delegated copy, foreign owner, missing, and a delegated account
+    // carrying the same data at an address that is not the match PDA.
+    const addresses = [real, real, key(), key(), key()];
+    const owners = [
+      PROGRAM_ID,
+      DELEGATION_PROGRAM_ID,
+      key(),
+      undefined,
+      DELEGATION_PROGRAM_ID,
+    ];
+    const connection = {
+      getMultipleAccountsInfo: (keys: PublicKey[]) =>
+        Promise.resolve(
+          keys.map((_, i) => (owners[i] ? { owner: owners[i], data } : null)),
+        ),
+    } as unknown as Connection;
+
+    const found = await fetchMatchesByAddress(program, connection, addresses);
+
+    expect(found.map((f) => f.location)).toEqual(["base", "delegated"]);
+    expect(found[1]?.view.address.equals(real)).toBe(true);
+    expect(found[0]?.view.status).toBe("ready");
   });
 });

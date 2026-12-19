@@ -10,7 +10,12 @@ import {
   SYSVAR_CLOCK_PUBKEY,
 } from "@solana/web3.js";
 import { env } from "@/env";
-import { resolveClusterConfig } from "./cluster";
+import { AppError } from "@/lib/errors";
+import {
+  DEVNET_GENESIS_HASH,
+  type SolanaCluster,
+  resolveClusterConfig,
+} from "./cluster";
 import {
   DEFAULT_VALIDATOR,
   ER_VALIDATORS,
@@ -123,4 +128,35 @@ export async function chainTime(connection: Connection): Promise<number> {
   return Number(
     new DataView(info.data.buffer, info.data.byteOffset).getBigInt64(32, true),
   );
+}
+
+/**
+ * Chain time minus local time, in seconds, from one Clock sysvar read. The read is
+ * assumed to land halfway through the round trip.
+ */
+export async function clockOffset(
+  connection: Connection,
+  now: () => number = () => Date.now(),
+): Promise<number> {
+  const started = now();
+  const chain = await chainTime(connection);
+  return chain - (started + now()) / 2 / 1000;
+}
+
+/**
+ * Resolves when `connection` serves devnet (or the configured cluster is localnet) and
+ * rejects otherwise. A cluster label can be wrong; the genesis hash cannot.
+ */
+export async function assertTestCluster(
+  connection: Connection,
+  cluster: SolanaCluster = env.NEXT_PUBLIC_SOLANA_CLUSTER,
+): Promise<void> {
+  if (cluster === "localnet") return;
+  const genesis = await connection.getGenesisHash();
+  if (cluster !== "devnet" || genesis !== DEVNET_GENESIS_HASH) {
+    throw new AppError(
+      "INVALID_CONFIGURATION",
+      "This only works on Solana devnet.",
+    );
+  }
 }

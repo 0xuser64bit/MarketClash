@@ -22,6 +22,8 @@ import {
   SystemProgram,
   type TransactionInstruction,
 } from "@solana/web3.js";
+import { serializeError } from "@/lib/errors";
+import { logger } from "@/lib/logger";
 import { FEED_KEYS } from "./oracle";
 import {
   ASSOCIATED_TOKEN_PROGRAM_ID,
@@ -38,6 +40,8 @@ import {
   profilePda,
   vaultPda,
 } from "./program";
+
+const log = logger.child({ scope: "chain" });
 
 export const SEATS = 2;
 export const NO_WINNER = 255;
@@ -476,6 +480,8 @@ export interface MatchView {
   readonly phase: Phase;
   readonly phaseDeadline: number;
   readonly windowEnd: number;
+  /** Each seat's commitment hash for the current round (zeros until committed). */
+  readonly commitments: [Uint8Array, Uint8Array];
   readonly committed: [boolean, boolean];
   readonly moves: MoveView[][];
   readonly startPrices: bigint[][];
@@ -498,6 +504,7 @@ function pair<T>(values: T[]): [T, T] {
   return [a, b];
 }
 
+/** Decodes a match and checks that it sits at its own PDA (throws otherwise). */
 export function decodeMatch(
   program: MarketClashProgram,
   address: PublicKey,
@@ -505,7 +512,7 @@ export function decodeMatch(
 ): MatchView {
   const m = program.coder.accounts.decode<Decoded>("match", data);
   const players = m.players as PublicKey[];
-  return {
+  const view: MatchView = {
     address,
     creator: m.creator as PublicKey,
     nonce: big(m.nonce as BN),
@@ -531,6 +538,9 @@ export function decodeMatch(
     phase: enumName(m.phase, PHASES),
     phaseDeadline: num(m.phaseDeadline as BN),
     windowEnd: num(m.windowEnd as BN),
+    commitments: pair(
+      (m.commitments as number[][]).map((c) => Uint8Array.from(c)),
+    ),
     committed: pair(m.committed as boolean[]),
     moves: (m.moves as MoveView[][]).map((seat) =>
       seat.map((mv) => ({
@@ -550,6 +560,12 @@ export function decodeMatch(
     settled: m.settled as boolean,
     rewardClaimed: m.rewardClaimed as boolean,
   };
+  // The data alone proves nothing: a delegated account's Solana copy is owned by the
+  // delegation program whoever wrote it. Only a market_clash match sits at its PDA.
+  if (!matchPda(view.creator, view.nonce).equals(address)) {
+    throw new Error("Not a market_clash match account");
+  }
+  return view;
 }
 
 export function decodeProfile(
@@ -632,12 +648,15 @@ export async function fetchProfile(
     : null;
 }
 
+/** A card the wallet holds, with the token account holding it. */
+export type OwnedCard = CardView & { readonly tokenAccount: PublicKey };
+
 /** Cards a wallet holds: Token-2022 balances of 1 whose mint has a market_clash Card PDA. */
 export async function fetchOwnedCards(
   program: MarketClashProgram,
   connection: Connection,
   owner: PublicKey,
-): Promise<(CardView & { tokenAccount: PublicKey })[]> {
+): Promise<OwnedCard[]> {
   const tokens = await connection.getParsedTokenAccountsByOwner(owner, {
     programId: TOKEN_2022_PROGRAM_ID,
   });
@@ -751,4 +770,43 @@ export async function locateMatch(
   if (info.owner.equals(PROGRAM_ID))
     return { location: "base", data: info.data };
   return { location: "missing", data: null };
+}
+
+/**
+ * Several matches by address (e.g. the ones this browser holds session keys for), with
+ * where each lives. A delegated match's Solana copy is its state at delegation time.
+ */
+export async function fetchMatchesByAddress(
+  program: MarketClashProgram,
+  connection: Connection,
+  addresses: readonly PublicKey[],
+): Promise<{ view: MatchView; location: "base" | "delegated" }[]> {
+  const found: { view: MatchView; location: "base" | "delegated" }[] = [];
+  for (let i = 0; i < addresses.length; i += 100) {
+    const chunk = addresses.slice(i, i + 100);
+    const infos = await connection.getMultipleAccountsInfo([...chunk]);
+    infos.forEach((info, j) => {
+      const address = chunk[j];
+      if (!info || !address) return;
+      const location = info.owner.equals(DELEGATION_PROGRAM_ID)
+        ? "delegated"
+        : info.owner.equals(PROGRAM_ID)
+          ? "base"
+          : null;
+      if (!location) return;
+      try {
+        found.push({
+          view: decodeMatch(program, address, info.data),
+          location,
+        });
+      } catch (err) {
+        // Not a match account (closed and reused, or another account type).
+        log.debug("Skipped an undecodable match account", {
+          address: address.toBase58(),
+          err: serializeError(err),
+        });
+      }
+    });
+  }
+  return found;
 }

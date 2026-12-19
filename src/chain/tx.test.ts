@@ -43,6 +43,10 @@ describe("sendInstructions", () => {
       blockhash: "11111111111111111111111111111111",
       lastValidBlockHeight: 10,
     });
+    vi.spyOn(connection, "simulateTransaction").mockResolvedValue({
+      context: { slot: 1 },
+      value: { err: null, logs: [], accounts: null, unitsConsumed: 1 },
+    });
     return connection;
   }
 
@@ -88,6 +92,36 @@ describe("sendInstructions", () => {
     ).catch((e: unknown) => e);
     expect(isAppError(error) && error.code).toBe("TRANSACTION_FAILED");
     expect((error as Error).message).toContain("NotAdmin");
+  });
+
+  it("simulates first and never asks the wallet to sign a failing transaction", async () => {
+    const connection = fakeConnection();
+    vi.spyOn(connection, "simulateTransaction").mockResolvedValue({
+      context: { slot: 1 },
+      value: {
+        err: { InstructionError: [0, { Custom: 6000 }] },
+        logs: [],
+        accounts: null,
+        unitsConsumed: 1,
+      },
+    });
+    const sign = vi.fn();
+    const error: unknown = await sendInstructions(
+      connection,
+      { publicKey: payer.publicKey, signTransaction: sign },
+      [ix],
+    ).catch((e: unknown) => e);
+    expect((error as Error).message).toContain("NotAdmin");
+    expect(sign).not.toHaveBeenCalled();
+  });
+
+  it("does not simulate separately on an Ephemeral Rollup", async () => {
+    const connection = fakeConnection();
+    vi.spyOn(connection, "sendRawTransaction").mockResolvedValue("er-sig");
+    await sendInstructions(connection, keypairSigner(payer), [ix], {
+      executedOnSend: true,
+    });
+    expect(connection.simulateTransaction).not.toHaveBeenCalled();
   });
 
   it("maps a refused signature to WALLET_UNAVAILABLE", async () => {

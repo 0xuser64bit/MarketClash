@@ -1,8 +1,16 @@
 // @vitest-environment node
 import { Keypair, PublicKey } from "@solana/web3.js";
 import { describe, expect, it } from "vitest";
-import { nextAutoAction, secondsLeft } from "./autopilot";
+import {
+  AttemptGate,
+  autoActionIx,
+  nextAutoAction,
+  revealableMove,
+  secondsLeft,
+} from "./autopilot";
+import { commitmentHash } from "./commitment";
 import { MOVE_PENDING, MOVE_REVEALED, type MatchView } from "./client";
+import { programFor } from "./program";
 
 const k = () => Keypair.generate().publicKey;
 const pending = () =>
@@ -31,6 +39,7 @@ function match(overrides: Partial<MatchView>): MatchView {
     phase: "commit",
     phaseDeadline: 1_000,
     windowEnd: 0,
+    commitments: [new Uint8Array(32), new Uint8Array(32)],
     committed: [false, false],
     moves: [pending(), pending()],
     startPrices: [],
@@ -169,5 +178,66 @@ describe("secondsLeft", () => {
     expect(
       secondsLeft(match({ phase: "commit", phaseDeadline: 90 }), 100),
     ).toBe(0);
+  });
+});
+
+describe("autoActionIx", () => {
+  const program = programFor({} as never);
+  const actor = k();
+  const address = k();
+
+  it("builds the instruction for each action, signed by the actor", async () => {
+    for (const action of [
+      { kind: "requestSeed" },
+      { kind: "advance", reason: "test" },
+      { kind: "finish" },
+    ] as const) {
+      const ix = await autoActionIx(program, actor, address, action, null);
+      expect(
+        ix?.keys.some((key) => key.pubkey.equals(actor) && key.isSigner),
+      ).toBe(true);
+    }
+  });
+
+  it("reveals only with a stored move", async () => {
+    const reveal = { kind: "reveal", round: 1 } as const;
+    expect(autoActionIx(program, actor, address, reveal, null)).toBeNull();
+    const ix = await autoActionIx(program, actor, address, reveal, {
+      card: 2,
+      direction: 1,
+      salt: new Uint8Array(32).fill(7),
+    });
+    expect(ix?.data.includes(Buffer.from(new Uint8Array(32).fill(7)))).toBe(
+      true,
+    );
+  });
+});
+
+describe("AttemptGate", () => {
+  it("lets a key through once per gap", () => {
+    const gate = new AttemptGate();
+    expect(gate.tryNow("a", 1_000, 0)).toBe(true);
+    expect(gate.tryNow("a", 1_000, 500)).toBe(false);
+    expect(gate.tryNow("b", 1_000, 500)).toBe(true);
+    expect(gate.tryNow("a", 1_000, 1_000)).toBe(true);
+  });
+});
+
+describe("revealableMove", () => {
+  it("picks the stored move that matches the commitment onchain", async () => {
+    const salt = (n: number) => new Uint8Array(32).fill(n);
+    const first = { card: 0, direction: 0, salt: salt(1) };
+    const retry = { card: 2, direction: 1, salt: salt(2) };
+    const m = match({ round: 1 });
+    // The first commit landed; its response was lost and the player retried.
+    const landed = await commitmentHash(m.address, 1, 0, 0, 0, salt(1));
+    const committed = {
+      ...m,
+      commitments: [landed, new Uint8Array(32)],
+    } as MatchView;
+    await expect(revealableMove(committed, 0, [first, retry])).resolves.toBe(
+      first,
+    );
+    await expect(revealableMove(committed, 0, [retry])).resolves.toBeNull();
   });
 });

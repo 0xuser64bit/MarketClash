@@ -4,7 +4,7 @@ import { resolveClusterConfig } from "./cluster";
 describe("resolveClusterConfig", () => {
   it("uses the public default endpoint for devnet and localnet", () => {
     expect(resolveClusterConfig({ cluster: "devnet" }).rpcUrl).toBe(
-      "https://api.devnet.solana.com",
+      "https://rpc.magicblock.app/devnet",
     );
     expect(resolveClusterConfig({ cluster: "localnet" }).rpcUrl).toBe(
       "http://127.0.0.1:8899",
