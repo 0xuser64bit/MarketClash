@@ -11,8 +11,6 @@ const VARIANTS = {
     "border border-line-strong text-ink hover:border-ink-3 hover:bg-raised",
   quiet: "text-ink-2 hover:bg-raised hover:text-ink",
   danger: "border border-loss/45 text-loss hover:bg-loss/10",
-  long: "bg-gain text-sunken hover:bg-gain/90",
-  short: "bg-loss text-sunken hover:bg-loss/90",
 } as const;
 
 const SIZES = {

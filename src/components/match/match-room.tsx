@@ -22,9 +22,7 @@ import {
   baseConnection,
   erConnection,
 } from "@/chain/connections";
-import { addressUrl, txUrl } from "@/chain/explorer";
 import { canJoin } from "@/chain/lobby";
-import { PROGRAM_ID } from "@/chain/program";
 import {
   loadMove,
   loadSession,
@@ -35,10 +33,7 @@ import {
 import { keypairSigner, sendInstructions } from "@/chain/tx";
 import { DEFAULT_VALIDATOR, validatorByIdentity } from "@/chain/validators";
 import { GameHost } from "@/components/game/game-host";
-import {
-  type ActivityEntry,
-  useActivity,
-} from "@/components/hooks/use-activity";
+import { useActivity } from "@/components/hooks/use-activity";
 import {
   requireSigner,
   useOwnedCards,
@@ -54,23 +49,19 @@ import {
 import { useAutopilot } from "@/components/hooks/use-autopilot";
 import { usePoll } from "@/components/hooks/use-poll";
 import { JoinDialog } from "@/components/lobby/match-lists";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClass } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
+import { Notice } from "@/components/ui/notice";
 import { SigningNote } from "@/components/ui/signing-note";
 import { shortKey, WalletButton } from "@/components/wallet/wallet-button";
 import { env } from "@/env";
 import type { ArenaIntent } from "@/game/arena-state";
 import { formatSol } from "@/lib/format";
-import {
-  DIRECTION_LONG,
-  DIRECTION_SHORT,
-  type Direction,
-  RULES,
-  asset,
-  formatPnl,
-  rarity,
-} from "@/lib/rules";
+import { type Direction, RULES } from "@/lib/rules";
 import { defaultLabels, playedMask, toArenaState } from "./arena-model";
+import { MoveTicket } from "./move-ticket";
+import { ProofPanel } from "./proof-panel";
+import { ResultSlip } from "./result-slip";
 
 function subscribeStorage(onChange: () => void): () => void {
   window.addEventListener("storage", onChange);
@@ -393,25 +384,26 @@ export function MatchRoom({ address }: { address: string }) {
   ]);
 
   if (!matchKey) {
-    return <p role="alert">That is not a valid match address.</p>;
+    return (
+      <Missing
+        title="That is not a match address."
+        body="Match links end in a Solana address. This one could not be read."
+      />
+    );
   }
   if (live.location === "loading") {
     return (
-      <p aria-live="polite" className="text-foreground/60">
+      <p aria-live="polite" className="text-ink-3">
         Finding the match on Solana…
       </p>
     );
   }
   if (!match) {
     return (
-      <div className="flex flex-col gap-3">
-        <p role="alert">
-          This match does not exist (it may have been cancelled).
-        </p>
-        <Link href="/play" className="text-violet-300 underline">
-          Back to the lobby
-        </Link>
-      </div>
+      <Missing
+        title="No such match."
+        body="Nothing lives at this address. The match may have been cancelled before anyone joined."
+      />
     );
   }
 
@@ -439,285 +431,257 @@ export function MatchRoom({ address }: { address: string }) {
     seat !== null &&
     publicKey !== null &&
     match.players[seat].equals(publicKey);
+  const names = defaultLabels(match, houseBot).names;
+  const invitedBot =
+    houseBot !== undefined && match.invited.toBase58() === houseBot;
 
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
-      {/* The arena is 4:3; cap its width so it fits the viewport height. */}
-      <div className="mx-auto w-full max-w-[calc((100vh-130px)*4/3)] lg:sticky lg:top-4">
-        <GameHost state={arena} onIntent={onIntent} label="Match arena" />
-      </div>
-      <div className="flex flex-col gap-4">
-        {seat !== null &&
-          actionable &&
-          !sessionValid &&
-          match.status !== "open" &&
-          !backOnSolana && (
-            <div className="rounded-xl border border-amber-300/30 bg-amber-300/10 p-4 text-sm">
-              <p className="text-amber-100">
-                This browser does not hold your session key for this match, so
-                it cannot sign moves.
-              </p>
-              {walletIsPlayer ? (
-                <div className="mt-3 flex flex-col gap-2">
-                  <Button
-                    onClick={() => void restoreControls()}
-                    disabled={busy === "restore"}
-                  >
-                    {busy === "restore"
-                      ? "Waiting for wallet…"
-                      : "Restore controls here"}
-                  </Button>
-                  <SigningNote
-                    payer={shortKey(publicKey.toBase58())}
-                    effect="Replaces this seat's session key on the Ephemeral Rollup (no fee there)."
-                  />
-                </div>
-              ) : (
-                <div className="mt-3">
-                  <WalletButton />
-                </div>
-              )}
-            </div>
-          )}
-
-        {canCommit && sessionValid && (
-          <section
-            aria-label="Your move"
-            className="rounded-2xl border border-white/10 bg-[#11151d] p-5"
+    <div className="flex flex-col gap-6">
+      <header className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 border-b border-line pb-4">
+        <div className="flex items-baseline gap-4">
+          <Link
+            href="/play"
+            className="text-sm text-ink-3 no-underline hover:text-ink"
           >
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="text-lg font-semibold">
-                Round {match.round + 1}: pick a card and a side
-              </h2>
-              <p className="text-sm text-foreground/60">
-                {timeLeft !== null && `${timeLeft}s left to commit`}
-              </p>
-            </div>
-            <fieldset className="mt-4">
-              <legend className="sr-only">Card</legend>
-              <div className="flex flex-wrap gap-2">
-                {match.loadouts[seat]?.map((card, i) => {
-                  const used = played.has(i);
-                  const a = asset(card.asset);
-                  const r = rarity(card.rarity);
-                  return (
-                    <label
-                      key={i}
-                      className={`cursor-pointer rounded-lg border px-3 py-2 text-sm has-[:checked]:border-violet-400 has-[:checked]:bg-violet-500/20 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-violet-400 ${used ? "cursor-not-allowed border-white/5 opacity-40" : "border-white/15"}`}
-                    >
-                      <input
-                        type="radio"
-                        name="card"
-                        className="sr-only"
-                        disabled={used}
-                        checked={selectedCard === i}
-                        onChange={() => setSelectedCard(i)}
-                      />
-                      <span
-                        className="font-semibold"
-                        style={{ color: a.color }}
-                      >
-                        {a.symbol}
-                      </span>{" "}
-                      {r.name} · {r.leverage}x{used && " · played"}
-                    </label>
-                  );
-                })}
-              </div>
-            </fieldset>
-            <div className="mt-4 flex flex-wrap gap-3">
-              <Button
-                variant="long"
-                aria-pressed={direction === DIRECTION_LONG}
-                className={
-                  direction === DIRECTION_LONG
-                    ? "ring-2 ring-white"
-                    : "opacity-80"
-                }
-                onClick={() => setDirection(DIRECTION_LONG)}
+            ← Lobby
+          </Link>
+          <p className="font-serif text-2xl leading-tight">
+            Match No. {match.matchId.toString()}
+          </p>
+        </div>
+        <p className="text-sm text-ink-3">
+          Best of {RULES.rounds} ·{" "}
+          <span className="figure text-ink-2">{match.windowSecs} s</span>{" "}
+          windows ·{" "}
+          <span className="text-ink-2">
+            {match.stakeLamports > 0n
+              ? `${formatSol(match.stakeLamports)} each`
+              : "free"}
+          </span>
+        </p>
+      </header>
+      <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        {/* The arena is 4:3; cap its width so it fits the viewport height. */}
+        <div className="mx-auto w-full max-w-[calc((100vh-190px)*4/3)] lg:sticky lg:top-6">
+          <GameHost state={arena} onIntent={onIntent} label="Match arena" />
+        </div>
+        <div className="flex flex-col gap-12">
+          {seat !== null &&
+            actionable &&
+            !sessionValid &&
+            match.status !== "open" &&
+            !backOnSolana && (
+              <Notice
+                tone="attention"
+                title="This browser cannot sign moves for you"
               >
-                ▲ Long
-              </Button>
-              <Button
-                variant="short"
-                aria-pressed={direction === DIRECTION_SHORT}
-                className={
-                  direction === DIRECTION_SHORT
-                    ? "ring-2 ring-white"
-                    : "opacity-80"
-                }
-                onClick={() => setDirection(DIRECTION_SHORT)}
-              >
-                ▼ Short
-              </Button>
-              <Button
-                onClick={() => void lockIn()}
-                disabled={
-                  selectedCard === null ||
-                  direction === null ||
-                  busy === "commit"
-                }
-              >
-                {busy === "commit" ? "Locking…" : "Lock in move"}
-              </Button>
-            </div>
-            <p className="mt-3 text-xs text-foreground/55">
-              Your move is hidden by a hash commitment until the price window
-              closes, then revealed automatically. Signed by this match&apos;s
-              session key on the Ephemeral Rollup: no wallet pop-up, no fee.
-            </p>
-          </section>
-        )}
-
-        {match.status === "open" && (
-          <section
-            aria-label="Waiting"
-            className="rounded-2xl border border-white/10 bg-[#11151d] p-5 text-sm"
-          >
-            <p>
-              Waiting for an opponent · {formatSol(match.stakeLamports)} ·{" "}
-              {match.windowSecs}s window
-              {!match.invited.equals(PublicKey.default) &&
-                ` · invite-only (${houseBot && match.invited.toBase58() === houseBot ? "house bot" : shortKey(match.invited.toBase58())})`}
-            </p>
-            {houseBot && match.invited.toBase58() === houseBot && (
-              <p className="mt-2 text-foreground/60">
-                The house bot usually joins within a few seconds.
-              </p>
-            )}
-            {canJoin(match, publicKey) && (
-              <div className="mt-3">
-                <Button onClick={() => setJoining(true)}>
-                  Join this match
-                </Button>
-              </div>
-            )}
-            {!publicKey && (
-              <div className="mt-3">
-                <WalletButton />
-              </div>
-            )}
-          </section>
-        )}
-
-        {backOnSolana &&
-          (match.status === "finished" || match.status === "voided") && (
-            <section
-              aria-label="Settlement"
-              className="rounded-2xl border border-white/10 bg-[#11151d] p-5"
-            >
-              <h2 className="text-lg font-semibold">
-                {match.status === "voided"
-                  ? "Match voided"
-                  : match.winner === 2
-                    ? "Draw"
-                    : seat === null
-                      ? `Seat ${match.winner + 1} won`
-                      : isWinner
-                        ? "You won"
-                        : "You lost"}
-                {match.status === "finished" && (
-                  <span className="ml-2 text-base font-normal text-foreground/60">
-                    {formatPnl(match.totals[0])} vs {formatPnl(match.totals[1])}
-                  </span>
-                )}
-              </h2>
-              {!match.settled ? (
+                <p>
+                  Moves are signed by a session key kept in the browser that
+                  created or joined the match, and this one does not hold it.
+                </p>
                 <div className="mt-3 flex flex-col gap-2">
-                  <p className="text-sm text-foreground/70">
-                    The final state is back on Solana. Settlement pays out the
-                    escrow and updates both ratings.
-                  </p>
                   {walletIsPlayer ? (
                     <>
                       <div>
                         <Button
-                          onClick={() => void settle()}
-                          disabled={busy === "settle"}
+                          variant="secondary"
+                          onClick={() => void restoreControls()}
+                          disabled={busy === "restore"}
                         >
-                          {busy === "settle"
+                          {busy === "restore"
                             ? "Waiting for wallet…"
-                            : "Settle match"}
+                            : "Restore controls here"}
                         </Button>
                       </div>
                       <SigningNote
                         payer={shortKey(publicKey.toBase58())}
-                        effect={
-                          match.stakeLamports > 0n
-                            ? `Pays the ${formatSol(match.stakeLamports * 2n)} pot from the vault and records ratings.`
-                            : "Records the result and both ratings."
-                        }
+                        effect="Replaces this seat's session key on the Ephemeral Rollup (no fee there)."
                       />
                     </>
                   ) : (
-                    <p className="text-sm text-foreground/60">
-                      Either player can settle.
-                    </p>
+                    <div>
+                      <WalletButton variant="secondary" />
+                    </div>
                   )}
                 </div>
-              ) : (
-                <div className="mt-3 flex flex-col gap-2 text-sm">
-                  <p className="text-foreground/70">Settled on Solana.</p>
-                  {isWinner &&
-                    walletIsPlayer &&
-                    !match.rewardClaimed &&
-                    match.status === "finished" && (
-                      <>
-                        <div>
-                          <Button
-                            onClick={() => void claim()}
-                            disabled={busy === "claim"}
-                          >
-                            {busy === "claim"
-                              ? "Waiting for wallet…"
-                              : "Claim reward card"}
-                          </Button>
-                        </div>
-                        <SigningNote
-                          payer={shortKey(publicKey.toBase58())}
-                          effect="Mints a new card. Its asset and rarity come from this match's VRF seed (50/30/15/5% Common to Legendary)."
-                        />
-                      </>
-                    )}
-                  {match.rewardClaimed && (
-                    <p className="text-emerald-300">
-                      {isWinner && walletIsPlayer
-                        ? "Reward card claimed. See it in your collection."
-                        : "The winner claimed their reward card."}
-                    </p>
-                  )}
-                  <div className="flex gap-3">
-                    <Link href="/play" className="text-violet-300 underline">
-                      Play again
-                    </Link>
-                    <Link
-                      href="/collection"
-                      className="text-violet-300 underline"
-                    >
-                      Collection
-                    </Link>
-                  </div>
+              </Notice>
+            )}
+
+          {canCommit && sessionValid && (
+            <MoveTicket
+              round={match.round}
+              rounds={RULES.rounds}
+              cards={match.loadouts[seat] ?? []}
+              played={played}
+              card={selectedCard}
+              onCard={setSelectedCard}
+              direction={direction}
+              onDirection={setDirection}
+              onLockIn={() => void lockIn()}
+              busy={busy === "commit"}
+              secondsLeft={timeLeft}
+            />
+          )}
+
+          {match.status === "open" && (
+            <section
+              aria-labelledby="waiting-title"
+              className="flex flex-col gap-4"
+            >
+              <h2
+                id="waiting-title"
+                className="border-b border-line pb-3 font-serif text-2xl leading-tight"
+              >
+                Waiting for an opponent
+              </h2>
+              <p className="text-sm leading-relaxed text-ink-2">
+                {match.invited.equals(PublicKey.default)
+                  ? "Listed in the lobby: anyone with three cards can take the seat."
+                  : invitedBot
+                    ? "Invited the house bot. It usually joins within a few seconds."
+                    : `Invite-only: reserved for ${shortKey(match.invited.toBase58())}.`}
+              </p>
+              {canJoin(match, publicKey) && (
+                <div>
+                  <Button size="lg" onClick={() => setJoining(true)}>
+                    Join this match
+                  </Button>
+                </div>
+              )}
+              {!publicKey && (
+                <div>
+                  <WalletButton />
                 </div>
               )}
             </section>
           )}
 
-        {Boolean(error) && (
-          <p role="alert" className="text-sm text-red-300">
-            {userMessage(error)}
-          </p>
-        )}
-        <ProofPanel
-          match={match}
-          onEr={onEr}
-          validatorLabel={validator.label}
-          validatorRpc={validator}
-          entries={entries}
-        />
+          {backOnSolana &&
+            (match.status === "finished" || match.status === "voided") && (
+              <ResultSlip match={match} seat={seat} names={names}>
+                {!match.settled ? (
+                  <div className="flex flex-col gap-3">
+                    <p className="text-sm leading-relaxed text-ink-2">
+                      The final state is back on Solana. Settling{" "}
+                      {match.stakeLamports > 0n
+                        ? "pays out the escrow and "
+                        : ""}
+                      records both ratings.
+                    </p>
+                    {walletIsPlayer ? (
+                      <>
+                        <div>
+                          <Button
+                            size="lg"
+                            onClick={() => void settle()}
+                            disabled={busy === "settle"}
+                          >
+                            {busy === "settle"
+                              ? "Waiting for wallet…"
+                              : "Settle match"}
+                          </Button>
+                        </div>
+                        <SigningNote
+                          payer={shortKey(publicKey.toBase58())}
+                          effect={
+                            match.stakeLamports > 0n
+                              ? `Pays the ${formatSol(match.stakeLamports * 2n)} pot from the vault and records ratings.`
+                              : "Records the result and both ratings."
+                          }
+                        />
+                      </>
+                    ) : (
+                      <p className="text-sm text-ink-3">
+                        Either player can settle.
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-4 text-sm">
+                    <p className="text-ink-3">Settled on Solana.</p>
+                    {isWinner &&
+                      walletIsPlayer &&
+                      !match.rewardClaimed &&
+                      match.status === "finished" && (
+                        <div className="flex flex-col gap-3">
+                          <div>
+                            <Button
+                              size="lg"
+                              onClick={() => void claim()}
+                              disabled={busy === "claim"}
+                            >
+                              {busy === "claim"
+                                ? "Waiting for wallet…"
+                                : "Claim reward card"}
+                            </Button>
+                          </div>
+                          <SigningNote
+                            payer={shortKey(publicKey.toBase58())}
+                            effect="Mints a new card. Its asset and rarity come from this match's VRF seed (50/30/15/5% Common to Legendary)."
+                          />
+                        </div>
+                      )}
+                    {match.rewardClaimed && (
+                      <p className="text-ink">
+                        {isWinner && walletIsPlayer
+                          ? "Reward card claimed. It is in your collection."
+                          : "The winner claimed their reward card."}
+                      </p>
+                    )}
+                    <div className="flex flex-wrap gap-3">
+                      <Link
+                        href="/play"
+                        className={buttonClass(
+                          isWinner && !match.rewardClaimed
+                            ? "secondary"
+                            : "primary",
+                          "no-underline",
+                        )}
+                      >
+                        Play again
+                      </Link>
+                      <Link
+                        href="/collection"
+                        className={buttonClass("quiet", "no-underline")}
+                      >
+                        Collection
+                      </Link>
+                    </div>
+                  </div>
+                )}
+              </ResultSlip>
+            )}
+
+          {Boolean(error) && (
+            <p role="alert" className="text-sm leading-relaxed text-loss">
+              {userMessage(error)}
+            </p>
+          )}
+          <ProofPanel
+            match={match}
+            onEr={onEr}
+            validatorLabel={validator.label}
+            validatorRpc={validator}
+            entries={entries}
+          />
+        </div>
       </div>
       {joining && (
         <JoinFromRoom match={match} onClose={() => setJoining(false)} />
       )}
+    </div>
+  );
+}
+
+/** A dead end with one way out. */
+function Missing({ title, body }: { title: string; body: string }) {
+  return (
+    <div role="alert" className="flex max-w-lg flex-col items-start gap-4 py-8">
+      <h2 className="font-serif text-3xl leading-tight">{title}</h2>
+      <p className="leading-relaxed text-ink-2">{body}</p>
+      <Link href="/play" className={buttonClass("secondary", "no-underline")}>
+        Back to the lobby
+      </Link>
     </div>
   );
 }
@@ -735,138 +699,28 @@ function JoinFromRoom({
   if (cards.data.length < RULES.loadoutSize) {
     return (
       <Modal label="Join" onClose={onClose} className="max-w-md">
-        <p>
-          You need three cards to join. Claim your free starter deck in the
-          lobby first.
-        </p>
-        <div className="mt-4 flex gap-3">
-          <Link href="/play" className="text-violet-300 underline">
-            Go to the lobby
-          </Link>
-          <Button variant="secondary" onClick={onClose}>
-            Close
-          </Button>
+        <div className="flex flex-col gap-4">
+          <h2 className="font-serif text-2xl leading-tight">
+            You need three cards to join
+          </h2>
+          <p className="text-sm leading-relaxed text-ink-2">
+            Claim your free starter deck in the lobby first: one signature mints
+            SOL, BTC and ETH Commons.
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <Link
+              href="/play"
+              className={buttonClass("primary", "no-underline")}
+            >
+              Go to the lobby
+            </Link>
+            <Button variant="quiet" onClick={onClose}>
+              Close
+            </Button>
+          </div>
         </div>
       </Modal>
     );
   }
   return <JoinDialog match={match} cards={cards.data} onClose={onClose} />;
-}
-
-function ProofPanel({
-  match,
-  onEr,
-  validatorLabel,
-  validatorRpc,
-  entries,
-}: {
-  match: MatchView;
-  onEr: boolean;
-  validatorLabel: string;
-  validatorRpc: Parameters<typeof addressUrl>[1];
-  entries: readonly ActivityEntry[];
-}) {
-  const erTimes = entries.filter((e) => e.ok && e.validator).map((e) => e.ms);
-  const median = erTimes.length
-    ? [...erTimes].sort((a, b) => a - b)[Math.floor(erTimes.length / 2)]
-    : null;
-  return (
-    <aside
-      aria-label="Onchain proof"
-      className="flex flex-col gap-4 rounded-2xl border border-white/10 bg-[#11151d] p-5 text-sm"
-    >
-      <div>
-        <h2 className="text-base font-semibold">Onchain proof</h2>
-        <p className="mt-1 text-foreground/60">
-          {onEr
-            ? `Live on the MagicBlock Ephemeral Rollup (${validatorLabel}).`
-            : match.status === "open"
-              ? "On Solana devnet, waiting for an opponent."
-              : "On Solana devnet."}
-        </p>
-      </div>
-      <ul className="flex flex-col gap-1.5">
-        <li>
-          <a
-            className="text-violet-300 underline"
-            href={addressUrl(match.address)}
-            target="_blank"
-            rel="noreferrer"
-          >
-            Match account on Solana
-          </a>
-        </li>
-        {(onEr || match.delegatedAt > 0) && (
-          <li>
-            <a
-              className="text-violet-300 underline"
-              href={addressUrl(match.address, validatorRpc)}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Live state on the Ephemeral Rollup
-            </a>
-          </li>
-        )}
-        <li>
-          <a
-            className="text-violet-300 underline"
-            href={addressUrl(PROGRAM_ID)}
-            target="_blank"
-            rel="noreferrer"
-          >
-            market_clash program
-          </a>
-        </li>
-      </ul>
-      <dl className="grid grid-cols-2 gap-2">
-        <div>
-          <dt className="text-xs text-foreground/50">Stake</dt>
-          <dd>{formatSol(match.stakeLamports)}</dd>
-        </div>
-        <div>
-          <dt className="text-xs text-foreground/50">Window</dt>
-          <dd>{match.windowSecs}s</dd>
-        </div>
-        <div>
-          <dt className="text-xs text-foreground/50">Match #</dt>
-          <dd>{match.matchId.toString()}</dd>
-        </div>
-        <div>
-          <dt className="text-xs text-foreground/50">ER tx (median)</dt>
-          <dd>{median === null ? "—" : `${median} ms`}</dd>
-        </div>
-      </dl>
-      <div>
-        <h3 className="text-xs font-semibold tracking-wide text-foreground/50 uppercase">
-          This session&apos;s transactions
-        </h3>
-        {entries.length === 0 && (
-          <p className="mt-1 text-foreground/50">None yet.</p>
-        )}
-        <ol className="mt-2 flex flex-col gap-1.5" aria-live="polite">
-          {entries.map((e) => (
-            <li key={e.id} className="flex items-center justify-between gap-2">
-              <span className={e.ok ? "" : "text-red-300"}>
-                {e.label}
-                <span className="ml-1 text-xs text-foreground/45">
-                  {e.validator ? "ER" : "Solana"} · {e.ms} ms
-                </span>
-              </span>
-              {e.signature && (
-                <a
-                  className="shrink-0 text-xs text-violet-300 underline"
-                  href={txUrl(e.signature, e.validator)}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  view
-                </a>
-              )}
-            </li>
-          ))}
-        </ol>
-      </div>
-    </aside>
-  );
 }

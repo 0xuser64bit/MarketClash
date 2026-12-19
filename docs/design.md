@@ -86,6 +86,9 @@ Three voices, all system fonts so builds stay offline (ADR 0002):
 | `Notice`        | `src/components/ui/notice.tsx`            | A state to act on, on a coloured left rule; errors are alerts |
 | `Panel`         | `src/components/lobby/panel.tsx`          | A named section: serif heading on a hairline, never a box     |
 | `CardPicker`    | `src/components/cards/card-picker.tsx`    | Checkboxes drawn as cards; picks lift, ring and number        |
+| `MoveTicket`    | `src/components/match/move-ticket.tsx`    | Card, side, and a button that restates the order              |
+| `ResultSlip`    | `src/components/match/result-slip.tsx`    | Serif result, each seat's total as a ledger line              |
+| `ProofPanel`    | `src/components/match/proof-panel.tsx`    | Where the match lives, and every transaction as a tape        |
 
 ## Layout and shell
 
@@ -139,6 +142,25 @@ The lobby is a desk, not a dashboard: no boxes, only named sections on hairlines
 - **Your matches** say how each ended from the player's seat (`matchSummary`): Won and
   Lost in gain and loss with the total, and gold "To settle" for a finished match nobody
   has settled yet.
+
+## Match room
+
+The arena takes the left; the right column holds only what the player can do now, then
+the proof.
+
+- **Header.** The match number in serif and its terms, with the way back to the lobby.
+- **Move ticket.** The round as an order ticket: three printed cards (played ones faded),
+  a side picker where Long takes the gain colour and Short the loss colour, and one
+  paper button that restates the order ("Lock in JUP short at 50×") so nothing is
+  locked in by surprise.
+- **Waiting.** Who the seat is for, in one sentence.
+- **Result slip.** "You won" in serif, each seat's total in the ledger with the viewer
+  first, then settle, claim or play again. Settling is the paper action until it is done.
+- **Proof.** A dot for where the match lives (gain when on the rollup), its figures, the
+  three explorer links with their keys, and every transaction this page sent with its
+  time and link. A failure stays in the tape in loss red.
+- **Dead ends** (a bad address, a cancelled match) say what happened and offer one way
+  back.
 
 ## Cards
 
