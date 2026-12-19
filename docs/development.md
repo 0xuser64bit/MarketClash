@@ -59,7 +59,7 @@ HOUSE_BOT_OPEN_AFTER=3 pnpm bot
 Then create an "Anyone" match: the bot takes it after 3 seconds. To offer "Play the house
 bot" in the lobby, set `NEXT_PUBLIC_HOUSE_BOT` to the bot's address (logged at start) in
 your local env file. Every variable is documented in `scripts/house-bot.ts` and validated
-by `src/bot/config.ts`.
+by `src/bot/config.ts`. The production bot is described in [operations](operations.md).
 
 ## Conventions
 
