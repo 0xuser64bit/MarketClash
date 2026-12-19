@@ -500,7 +500,20 @@ export class HouseBot {
       move,
     );
     if (!ix) return;
-    await this.sendEr(validator, session, ix);
+    try {
+      await this.sendEr(validator, session, ix);
+    } catch (err) {
+      // Both players crank the same deadlines, so losing that race is expected (for
+      // example, finish after the other side's finish). A failed reveal is the bot's own
+      // move: it stays a warning and is retried.
+      if (action.kind === "reveal") throw err;
+      this.log.debug("Crank not applied", {
+        match: key,
+        action: action.kind,
+        err: serializeError(err),
+      });
+      return;
+    }
     this.log.debug("Sent", {
       match: key,
       action: action.kind,
