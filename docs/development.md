@@ -38,9 +38,28 @@ pnpm dev                     # http://localhost:3000, /play mounts the game runt
 | `pnpm anchor:test`    | Test build (SBPF v0) + unit and LiteSVM tests                        |
 | `pnpm idl:sync`       | Copy the program IDL and types into `src/chain/idl/` after a build   |
 | `anchor run e2e`      | From `anchor/`, with `--provider.cluster devnet`: full devnet match  |
+| `pnpm bot`            | Run the house bot locally (see below)                                |
 | `pnpm cards:generate` | Regenerate the card art and metadata in `public/cards/`              |
 
 CI (`.github/workflows/ci.yml`) runs `pnpm check`, `pnpm build` and `make -C anchor check`.
+
+## Playing locally
+
+The default devnet RPC grants airdrops, so the **Guest wallet (devnet)** in the wallet menu
+is all a browser needs: the lobby funds it and claims the starter cards in one click.
+
+To have an opponent, run a house bot of your own. It needs a devnet key file outside the
+repository; it funds and onboards itself:
+
+```bash
+HOUSE_BOT_KEYPAIR=~/.config/market-clash/dev-bot.json HOUSE_BOT_CREATE=1 \
+HOUSE_BOT_OPEN_AFTER=3 pnpm bot
+```
+
+Then create an "Anyone" match: the bot takes it after 3 seconds. To offer "Play the house
+bot" in the lobby, set `NEXT_PUBLIC_HOUSE_BOT` to the bot's address (logged at start) in
+your local env file. Every variable is documented in `scripts/house-bot.ts` and validated
+by `src/bot/config.ts`.
 
 ## Conventions
 

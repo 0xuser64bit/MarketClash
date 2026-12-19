@@ -1,0 +1,31 @@
+# Runs the house bot with its state (keypair, session keys, move salts) on the host,
+# outside the source tree. HOUSE_BOT_STATE must point at that directory; the container
+# runs as BOT_UID:BOT_GID so the files stay owned by the host user (mode 600).
+services:
+  house-bot:
+    build:
+      context: ../..
+      dockerfile: deploy/house-bot/Dockerfile
+    image: market-clash-house-bot:latest
+    container_name: market-clash-house-bot
+    restart: unless-stopped
+    user: "${BOT_UID:?set BOT_UID}:${BOT_GID:?set BOT_GID}"
+    environment:
+      HOUSE_BOT_CREATE: "${HOUSE_BOT_CREATE:-0}"
+      HOUSE_BOT_OPEN_AFTER: "${HOUSE_BOT_OPEN_AFTER:-45}"
+      HOUSE_BOT_MIN_BALANCE: "${HOUSE_BOT_MIN_BALANCE:-0.5}"
+      NEXT_PUBLIC_LOG_LEVEL: "${BOT_LOG_LEVEL:-info}"
+    volumes:
+      - "${HOUSE_BOT_STATE:?set HOUSE_BOT_STATE}:/state"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

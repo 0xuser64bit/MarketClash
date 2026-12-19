@@ -9,6 +9,7 @@ import prettier from "eslint-config-prettier/flat";
 //   app, components -> lib, env, chain, game (types only; runtime via dynamic import)
 //   game            -> lib, phaser
 //   chain           -> lib, env
+//   bot             -> chain, lib, env (a Node service, ADR 0012)
 //   lib             -> env
 //
 // Cross-directory imports use the "@/" alias so these rules see them. The few modules
@@ -63,6 +64,20 @@ const LAYERS = [
       deny(
         ["@/app/*", "@/components/*"],
         "src/chain must not import from the UI layer.",
+      ),
+    ],
+  },
+  {
+    dir: "src/bot/",
+    files: ["src/bot/**/*.ts"],
+    patterns: [
+      deny(
+        [...REACT_AND_NEXT, "phaser", "@/game/*"],
+        "src/bot is a Node service: no UI frameworks or rendering (ADR 0012).",
+      ),
+      deny(
+        ["@/app/*", "@/components/*"],
+        "src/bot must not import from the UI layer; share code through src/chain or src/lib.",
       ),
     ],
   },

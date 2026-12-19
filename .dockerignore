@@ -1,0 +1,18 @@
+# Images copy only the package manifests, tsconfig, src/ and the bot entry. Keep
+# everything else, and anything secret, out of the build context.
+.git
+.next
+.vercel
+.claude
+node_modules
+coverage
+anchor
+public
+docs
+*.tsbuildinfo
+.env
+.env.*
+*.pem
+*keypair*.json
+id.json
+.house-bot

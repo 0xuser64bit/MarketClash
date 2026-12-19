@@ -5,6 +5,7 @@ const unset = {
   NEXT_PUBLIC_SOLANA_CLUSTER: undefined,
   NEXT_PUBLIC_SOLANA_RPC_URL: undefined,
   NEXT_PUBLIC_LOG_LEVEL: undefined,
+  NEXT_PUBLIC_HOUSE_BOT: undefined,
   NODE_ENV: undefined,
 };
 
@@ -26,6 +27,7 @@ describe("createAppEnv", () => {
   it.each([
     ["an unknown cluster", { NEXT_PUBLIC_SOLANA_CLUSTER: "testnet-x" }],
     ["a non-http RPC URL", { NEXT_PUBLIC_SOLANA_RPC_URL: "ftp://rpc.test" }],
+    ["a malformed house bot key", { NEXT_PUBLIC_HOUSE_BOT: "not-a-key!" }],
     [
       "mainnet without an RPC URL",
       { NEXT_PUBLIC_SOLANA_CLUSTER: "mainnet-beta" },

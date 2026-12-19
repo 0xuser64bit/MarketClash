@@ -38,4 +38,5 @@ Bug fixes, refactors inside one module and dependency patch bumps do not need on
 | [0009](0009-third-party-agent-skills.md)                | Third-party agent skills                      | Accepted                           |
 | [0010](0010-claude-code-permissions-and-hooks.md)       | Claude Code permissions and hooks             | Accepted                           |
 | [0011](0011-sbpf-v3-deployment-target.md)               | Deploy SBPF v3; test the same source as v0    | Accepted                           |
+| [0012](0012-house-bot-opponent-service.md)              | Run a house bot as an always-on opponent      | Accepted                           |
 | [0013](0013-devnet-guest-wallet-and-faucet.md)          | Devnet guest wallet and one-click faucet      | Accepted                           |

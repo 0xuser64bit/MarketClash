@@ -5,15 +5,18 @@ single repository. This document is the map; the _why_ lives in [ADRs](adr/READM
 
 ## System context
 
-| Part               | Location     | Role                                                                 |
-| ------------------ | ------------ | -------------------------------------------------------------------- |
-| Web app            | `src/`       | UI shell and wallet UX; hosts the game runtime                       |
-| Game runtime       | `src/game/`  | Phaser rendering and input; untrusted, never authoritative           |
-| Chain client       | `src/chain/` | Instruction builders, account views, ER routing, transaction sending |
-| Onchain program    | `anchor/`    | Authoritative rules and settlement ([onchain](onchain.md))           |
-| MagicBlock ER, VRF | external     | Real-time execution and randomness ([integrations](integrations.md)) |
+| Part               | Location     | Role                                                                                               |
+| ------------------ | ------------ | -------------------------------------------------------------------------------------------------- |
+| Web app            | `src/`       | UI shell and wallet UX; hosts the game runtime                                                     |
+| Game runtime       | `src/game/`  | Phaser rendering and input; untrusted, never authoritative                                         |
+| Chain client       | `src/chain/` | Instruction builders, account views, ER routing, transaction sending                               |
+| Onchain program    | `anchor/`    | Authoritative rules and settlement ([onchain](onchain.md))                                         |
+| House bot          | `src/bot/`   | Always-on devnet opponent; an ordinary player ([ADR 0012](adr/0012-house-bot-opponent-service.md)) |
+| MagicBlock ER, VRF | external     | Real-time execution and randomness ([integrations](integrations.md))                               |
 
-There is no backend service or database. Adding one requires an ADR.
+There is no database and no backend the game depends on. The one service, the house bot,
+plays through the same instructions and signatures as a browser. It holds no authority,
+and the game works without it. Adding any other service requires an ADR.
 
 ## Source layout
 
@@ -23,6 +26,7 @@ src/
   components/    React components; game/game-host.tsx mounts the Phaser runtime
   game/          Phaser runtime: no React, no Next.js, no chain SDKs
   chain/         Solana / MagicBlock client: program IDL, instructions, accounts, sending
+  bot/           House bot service (Node only, ADR 0012)
   lib/           Framework-free shared utilities: logger, errors, mirrored game rules
   env.ts         The only reader of process.env (validated, ADR 0003)
   instrumentation.ts  Server error logging hook
@@ -34,6 +38,7 @@ src/
 app, components ──► lib, env, chain, game (types only)
 game            ──► lib, phaser
 chain           ──► lib, env
+bot             ──► chain, lib, env
 lib             ──► env
 ```
 

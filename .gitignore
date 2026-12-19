@@ -29,6 +29,9 @@ test-ledger/
 *keypair*.json
 id.json
 
+# House bot state (session keys, move salts) if pointed at the repo by mistake.
+.house-bot/
+
 # Claude Code personal overrides
 .claude/settings.local.json
 CLAUDE.local.md
