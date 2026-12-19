@@ -23,7 +23,8 @@
     "anchor:build": "make -C anchor build",
     "anchor:test": "make -C anchor test",
     "anchor:check": "make -C anchor check",
-    "idl:sync": "node scripts/sync-idl.mjs"
+    "idl:sync": "node scripts/sync-idl.mjs",
+    "cards:generate": "tsx scripts/generate-cards.ts"
   },
   "dependencies": {
     "@anchor-lang/core": "1.2.2",

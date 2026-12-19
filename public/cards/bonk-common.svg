@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 420" width="300" height="420" role="img" aria-label="BONK Common card">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1b2130"/>
+      <stop offset="1" stop-color="#0c0f16"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.32" r="0.6">
+      <stop offset="0" stop-color="#ffb02e" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#ffb02e" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="foil" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff3b0"/>
+      <stop offset="0.35" stop-color="#ffcc33"/>
+      <stop offset="0.65" stop-color="#ff8ad8"/>
+      <stop offset="1" stop-color="#7cf3ff"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="292" height="412" rx="22" fill="url(#bg)" stroke="#9aa4b2" stroke-width="4"/>
+  <rect x="16" y="16" width="268" height="224" rx="14" fill="url(#glow)"/>
+  <polyline points="24,157.7 45,158.0 66,174.8 87,178.4 108,188.1 129,181.2 150,196.2 171,182.8 192,168.3 213,159.7 234,180.2 255,192.6 276,200.0" fill="none" stroke="#ffb02e" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" opacity="0.8"/>
+  <text x="150" y="150" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="64" font-weight="800" fill="#ffffff">BONK</text>
+  <text x="150" y="182" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="16" fill="#c9cfdb">Bonk</text>
+  <rect x="16" y="240" width="268" height="3" fill="#ffb02e"/>
+  <text x="28" y="282" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" fill="#8a93a6">LEVERAGE</text>
+  <text x="272" y="282" text-anchor="end" font-family="ui-sans-serif, system-ui, sans-serif" font-size="22" font-weight="700" fill="#ffffff">20x</text>
+  <text x="28" y="318" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" fill="#8a93a6">STOP-LOSS</text>
+  <text x="272" y="318" text-anchor="end" font-family="ui-sans-serif, system-ui, sans-serif" font-size="22" font-weight="700" fill="#ffffff">$400</text>
+  <text x="150" y="364" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="18" font-weight="700" letter-spacing="3" fill="#9aa4b2">COMMON</text>
+  <text x="150" y="396" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11" letter-spacing="4" fill="#5d6679">MARKET CLASH</text>
+</svg>

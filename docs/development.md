@@ -22,22 +22,23 @@ pnpm dev                     # http://localhost:3000, /play mounts the game runt
 
 ## Commands
 
-| Command              | What it does                                                         |
-| -------------------- | -------------------------------------------------------------------- |
-| `pnpm dev`           | Next.js dev server (Turbopack)                                       |
-| `pnpm build`         | Production build; validates env first                                |
-| `pnpm check`         | format check, lint, typecheck, unit tests, skill lock (CI runs this) |
-| `pnpm test`          | Vitest once; `pnpm test:watch` to watch                              |
-| `pnpm lint`          | ESLint, zero warnings allowed                                        |
-| `pnpm typecheck`     | Route type generation + `tsc --noEmit`                               |
-| `pnpm format`        | Prettier write                                                       |
-| `pnpm clean`         | Remove `.next`, coverage and TypeScript build info                   |
-| `pnpm skills:verify` | Check vendored agent skills match `.claude/skills.lock.json`         |
-| `pnpm anchor:check`  | Program fmt, clippy, LiteSVM tests (SBPF v0) and deploy build (v3)   |
-| `pnpm anchor:build`  | Deploy build only (SBPF v3, ADR 0011)                                |
-| `pnpm anchor:test`   | Test build (SBPF v0) + unit and LiteSVM tests                        |
-| `pnpm idl:sync`      | Copy the program IDL and types into `src/chain/idl/` after a build   |
-| `anchor run e2e`     | From `anchor/`, with `--provider.cluster devnet`: full devnet match  |
+| Command               | What it does                                                         |
+| --------------------- | -------------------------------------------------------------------- |
+| `pnpm dev`            | Next.js dev server (Turbopack)                                       |
+| `pnpm build`          | Production build; validates env first                                |
+| `pnpm check`          | format check, lint, typecheck, unit tests, skill lock (CI runs this) |
+| `pnpm test`           | Vitest once; `pnpm test:watch` to watch                              |
+| `pnpm lint`           | ESLint, zero warnings allowed                                        |
+| `pnpm typecheck`      | Route type generation + `tsc --noEmit`                               |
+| `pnpm format`         | Prettier write                                                       |
+| `pnpm clean`          | Remove `.next`, coverage and TypeScript build info                   |
+| `pnpm skills:verify`  | Check vendored agent skills match `.claude/skills.lock.json`         |
+| `pnpm anchor:check`   | Program fmt, clippy, LiteSVM tests (SBPF v0) and deploy build (v3)   |
+| `pnpm anchor:build`   | Deploy build only (SBPF v3, ADR 0011)                                |
+| `pnpm anchor:test`    | Test build (SBPF v0) + unit and LiteSVM tests                        |
+| `pnpm idl:sync`       | Copy the program IDL and types into `src/chain/idl/` after a build   |
+| `anchor run e2e`      | From `anchor/`, with `--provider.cluster devnet`: full devnet match  |
+| `pnpm cards:generate` | Regenerate the card art and metadata in `public/cards/`              |
 
 CI (`.github/workflows/ci.yml`) runs `pnpm check`, `pnpm build` and `make -C anchor check`.
 

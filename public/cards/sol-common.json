@@ -1,0 +1,34 @@
+{
+  "name": "SOL Common",
+  "symbol": "MCLASH",
+  "description": "A Market Clash card: trade Solana (SOL) at 20x leverage with a $400 stop-loss in 1v1 price battles on Solana.",
+  "image": "https://market-clash-game.vercel.app/cards/sol-common.svg",
+  "external_url": "https://market-clash-game.vercel.app",
+  "attributes": [
+    {
+      "trait_type": "Asset",
+      "value": "SOL"
+    },
+    {
+      "trait_type": "Rarity",
+      "value": "Common"
+    },
+    {
+      "trait_type": "Leverage",
+      "value": 20
+    },
+    {
+      "trait_type": "Stop-loss (USD)",
+      "value": 400
+    }
+  ],
+  "properties": {
+    "category": "image",
+    "files": [
+      {
+        "uri": "https://market-clash-game.vercel.app/cards/sol-common.svg",
+        "type": "image/svg+xml"
+      }
+    ]
+  }
+}

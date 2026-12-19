@@ -1,0 +1,34 @@
+{
+  "name": "JUP Epic",
+  "symbol": "MCLASH",
+  "description": "A Market Clash card: trade Jupiter (JUP) at 40x leverage with a $300 stop-loss in 1v1 price battles on Solana.",
+  "image": "https://market-clash-game.vercel.app/cards/jup-epic.svg",
+  "external_url": "https://market-clash-game.vercel.app",
+  "attributes": [
+    {
+      "trait_type": "Asset",
+      "value": "JUP"
+    },
+    {
+      "trait_type": "Rarity",
+      "value": "Epic"
+    },
+    {
+      "trait_type": "Leverage",
+      "value": 40
+    },
+    {
+      "trait_type": "Stop-loss (USD)",
+      "value": 300
+    }
+  ],
+  "properties": {
+    "category": "image",
+    "files": [
+      {
+        "uri": "https://market-clash-game.vercel.app/cards/jup-epic.svg",
+        "type": "image/svg+xml"
+      }
+    ]
+  }
+}

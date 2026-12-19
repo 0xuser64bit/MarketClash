@@ -7,6 +7,8 @@ coverage/
 anchor/target/
 # Copied from anchor/target by scripts/sync-idl.mjs; kept byte-identical to the build output.
 src/chain/idl/
+# Written by scripts/generate-cards.ts; card-art.test.ts pins them to the generator.
+public/cards/
 
 # Rewritten by `next dev`; formatting it would fight Next.js.
 AGENTS.md
