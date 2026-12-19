@@ -5,6 +5,7 @@ import { useWallet } from "@solana/wallet-adapter-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { addressUrl } from "@/chain/explorer";
 import { type ButtonVariant, buttonClass } from "@/components/ui/button";
+import { shortKey } from "@/lib/format";
 import { GUEST_WALLET_NAME } from "./guest-wallet";
 
 const INSTALL_LINKS = [
@@ -13,9 +14,8 @@ const INSTALL_LINKS = [
   { name: "Solflare", href: "https://solflare.com/download" },
 ];
 
-export function shortKey(key: string): string {
-  return `${key.slice(0, 4)}…${key.slice(-4)}`;
-}
+// Re-exported: many components import it from here.
+export { shortKey };
 
 /** The connected account: its key, copy, explorer and disconnect. */
 function AccountMenu({ address, icon }: { address: string; icon?: string }) {
@@ -111,6 +111,18 @@ function AccountMenu({ address, icon }: { address: string; icon?: string }) {
   );
 }
 
+/** The adapter Solana's wallet adapter adds on Android browsers with no extension. */
+const MOBILE_WALLET_ADAPTER = "Mobile Wallet Adapter";
+
+/** One line under each wallet in the picker: what choosing it does. */
+export function walletHint(name: string): string {
+  if (name === GUEST_WALLET_NAME)
+    return "No install. A devnet-only key kept in this browser, funded by the faucet.";
+  if (name === MOBILE_WALLET_ADAPTER)
+    return "Opens a wallet app on this phone. Switch it to devnet first.";
+  return "Installed in this browser. Switch it to devnet first.";
+}
+
 /**
  * Connect / account control with a Wallet Standard picker. The guest wallet leads the
  * list when nothing is installed; wallets are asked to switch to devnet.
@@ -204,9 +216,7 @@ export function WalletButton({
                       {w.adapter.name}
                     </span>
                     <span className="text-xs leading-relaxed text-ink-3">
-                      {w.adapter.name === GUEST_WALLET_NAME
-                        ? "No install. A devnet-only key kept in this browser, funded by the faucet."
-                        : "Installed in this browser. Switch it to devnet first."}
+                      {walletHint(w.adapter.name)}
                     </span>
                   </span>
                   <span aria-hidden className="text-ink-3 group-hover:text-ink">

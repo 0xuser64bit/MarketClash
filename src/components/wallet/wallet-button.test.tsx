@@ -1,7 +1,8 @@
 import { Keypair, type PublicKey } from "@solana/web3.js";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { WalletButton, shortKey } from "./wallet-button";
+import { GUEST_WALLET_NAME } from "./guest-wallet";
+import { WalletButton, shortKey, walletHint } from "./wallet-button";
 
 const wallet = vi.hoisted(() => ({
   publicKey: null as PublicKey | null,
@@ -83,5 +84,15 @@ describe("WalletButton", () => {
         screen.getByRole("button", { name: "Copy blocked by the browser" }),
       ).toBeInTheDocument(),
     );
+  });
+});
+
+describe("walletHint", () => {
+  it("says what each kind of wallet does when picked", () => {
+    expect(walletHint(GUEST_WALLET_NAME)).toMatch(/^No install/);
+    expect(walletHint("Mobile Wallet Adapter")).toMatch(
+      /wallet app on this phone/,
+    );
+    expect(walletHint("Phantom")).toMatch(/^Installed in this browser/);
   });
 });
