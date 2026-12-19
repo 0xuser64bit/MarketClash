@@ -1,6 +1,11 @@
 import Phaser from "phaser";
 import { AppError } from "@/lib/errors";
-import { BootScene } from "./scenes/boot-scene";
+import {
+  ARENA_STATE_KEY,
+  type ArenaIntent,
+  type ArenaState,
+} from "./arena-state";
+import { ArenaScene } from "./scenes/arena-scene";
 
 /**
  * The only entry point into the Phaser runtime.
@@ -18,12 +23,16 @@ export interface CreateGameOptions {
   parent: HTMLElement;
   /** `"headless"` runs without a renderer; used by tests. Defaults to `"auto"`. */
   renderer?: "auto" | "headless";
+  /** Receives player input (card picks); the host decides what to do with it. */
+  onIntent?: (intent: ArenaIntent) => void;
 }
 
 export interface GameHandle {
   readonly game: Phaser.Game;
   /** Resolves when Phaser emits READY (renderer and textures booted; scenes start next). */
   readonly ready: Promise<void>;
+  /** Replaces the state the arena renders. Safe to call before the scene starts. */
+  setState(state: ArenaState): void;
   /**
    * Tears the game down and removes its canvas. Idempotent. Resolves after Phaser emits
    * DESTROY, which happens on the next loop step (also when called before READY).
@@ -34,6 +43,7 @@ export interface GameHandle {
 export function createGame({
   parent,
   renderer = "auto",
+  onIntent,
 }: CreateGameOptions): GameHandle {
   if (!parent.isConnected) {
     throw new AppError(
@@ -50,7 +60,7 @@ export function createGame({
     backgroundColor: "#0b0d12",
     banner: false,
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-    scene: [BootScene],
+    scene: [new ArenaScene(onIntent)],
     ...(renderer === "headless" && { audio: { noAudio: true } }),
   });
 
@@ -63,6 +73,9 @@ export function createGame({
   return {
     game,
     ready,
+    setState(state) {
+      game.registry.set(ARENA_STATE_KEY, state);
+    },
     destroy() {
       destroyed ??= new Promise<void>((resolve) => {
         game.events.once(Phaser.Core.Events.DESTROY, () => resolve());

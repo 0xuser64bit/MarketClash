@@ -52,7 +52,8 @@ rule blocks a change, revisit the design or write an ADR; do not disable the rul
 
 - **Next.js** renders the shell. Pages are server components unless they need browser APIs.
 - **Phaser** is created by `GameHost` after mount and destroyed on unmount; see
-  [ADR 0004](adr/0004-game-runtime-boundary.md).
+  [ADR 0004](adr/0004-game-runtime-boundary.md). The match room pushes an `ArenaState`
+  through `GameHandle.setState`, and the scene sends back a `select-card` intent.
 
 ## Cross-cutting concerns
 

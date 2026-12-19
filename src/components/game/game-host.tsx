@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { ArenaIntent, ArenaState } from "@/game/arena-state";
 import type { CreateGameOptions, GameHandle } from "@/game/create-game";
 import { serializeError } from "@/lib/errors";
 import { logger } from "@/lib/logger";
@@ -23,11 +24,28 @@ const log = logger.child({ scope: "game-host" });
  */
 export function GameHost({
   loadRuntime = loadGameRuntime,
+  state,
+  onIntent,
+  label = "Game",
 }: {
   loadRuntime?: GameRuntimeLoader;
+  /** What the arena shows; pushed to the runtime whenever it changes. */
+  state?: ArenaState;
+  onIntent?: (intent: ArenaIntent) => void;
+  /** Accessible name of the canvas region. */
+  label?: string;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const handleRef = useRef<GameHandle | undefined>(undefined);
+  const stateRef = useRef(state);
+  const intentRef = useRef(onIntent);
   const [status, setStatus] = useState<HostStatus>("loading");
+
+  useEffect(() => {
+    stateRef.current = state;
+    intentRef.current = onIntent;
+    if (state) handleRef.current?.setState(state);
+  }, [state, onIntent]);
 
   useEffect(() => {
     const parent = containerRef.current;
@@ -41,7 +59,12 @@ export function GameHost({
     loadRuntime()
       .then(({ createGame }) => {
         if (disposed) return;
-        handle = createGame({ parent });
+        handle = createGame({
+          parent,
+          onIntent: (intent) => intentRef.current?.(intent),
+        });
+        handleRef.current = handle;
+        if (stateRef.current) handle.setState(stateRef.current);
         setStatus("running");
       })
       .catch((error: unknown) => {
@@ -54,12 +77,17 @@ export function GameHost({
 
     return () => {
       disposed = true;
+      if (handleRef.current === handle) handleRef.current = undefined;
       void handle?.destroy();
     };
   }, [loadRuntime]);
 
   return (
-    <div className="relative aspect-[4/3] w-full overflow-hidden rounded-lg bg-background">
+    <div
+      role="region"
+      aria-label={label}
+      className="relative aspect-[4/3] w-full overflow-hidden rounded-lg bg-background"
+    >
       <div
         ref={containerRef}
         className="absolute inset-0"

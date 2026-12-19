@@ -1,16 +1,23 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import { StrictMode } from "react";
 import { describe, expect, it, vi } from "vitest";
-import type { GameHandle } from "@/game/create-game";
+import type { ArenaState } from "@/game/arena-state";
+import type { CreateGameOptions, GameHandle } from "@/game/create-game";
 import { GameHost, type GameRuntimeLoader } from "./game-host";
 
 function fakeRuntime() {
   const destroy = vi.fn(() => Promise.resolve());
-  const createGame = vi.fn(
-    () => ({ destroy, ready: Promise.resolve() }) as unknown as GameHandle,
+  const setState = vi.fn();
+  const createGame = vi.fn<(options: CreateGameOptions) => GameHandle>(
+    () =>
+      ({
+        destroy,
+        setState,
+        ready: Promise.resolve(),
+      }) as unknown as GameHandle,
   );
   const loadRuntime: GameRuntimeLoader = () => Promise.resolve({ createGame });
-  return { createGame, destroy, loadRuntime };
+  return { createGame, destroy, setState, loadRuntime };
 }
 
 describe("GameHost", () => {
@@ -19,9 +26,11 @@ describe("GameHost", () => {
     const { unmount } = render(<GameHost loadRuntime={loadRuntime} />);
 
     await waitFor(() => expect(createGame).toHaveBeenCalledTimes(1));
-    expect(createGame).toHaveBeenCalledWith({
-      parent: screen.getByTestId("game-canvas-parent"),
-    });
+    expect(createGame).toHaveBeenCalledWith(
+      expect.objectContaining({
+        parent: screen.getByTestId("game-canvas-parent"),
+      }),
+    );
     expect(screen.queryByText("Loading game…")).not.toBeInTheDocument();
 
     unmount();
@@ -76,5 +85,25 @@ describe("GameHost", () => {
       "Game runtime failed to start",
       expect.objectContaining({ scope: "game-host", level: "error" }),
     );
+  });
+
+  it("pushes state to the runtime and forwards intents to the latest handler", async () => {
+    const { createGame, setState, loadRuntime } = fakeRuntime();
+    const first = { title: "one" } as unknown as ArenaState;
+    const second = { title: "two" } as unknown as ArenaState;
+    const onIntent = vi.fn();
+    const { rerender } = render(
+      <GameHost loadRuntime={loadRuntime} state={first} onIntent={() => {}} />,
+    );
+    await waitFor(() => expect(setState).toHaveBeenCalledWith(first));
+
+    rerender(
+      <GameHost loadRuntime={loadRuntime} state={second} onIntent={onIntent} />,
+    );
+    expect(setState).toHaveBeenLastCalledWith(second);
+
+    const options = createGame.mock.calls[0]?.[0];
+    options?.onIntent?.({ type: "select-card", index: 2 });
+    expect(onIntent).toHaveBeenCalledWith({ type: "select-card", index: 2 });
   });
 });
