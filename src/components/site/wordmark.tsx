@@ -24,7 +24,10 @@ export function Wordmark() {
   return (
     <span className="flex items-center gap-2.5 text-ink">
       <Mark />
-      <span className="font-serif text-[1.1875rem] leading-none tracking-[-0.01em]">
+      <span
+        translate="no"
+        className="font-serif text-[1.1875rem] leading-none tracking-[-0.01em]"
+      >
         Market Clash
       </span>
     </span>

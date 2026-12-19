@@ -28,7 +28,7 @@ export function Section({
           <p className="caps">{eyebrow}</p>
           <h2
             id={`${id}-title`}
-            className="font-serif text-3xl leading-[1.1] tracking-[-0.01em] text-balance sm:text-4xl"
+            className="font-serif text-3xl leading-[1.1] tracking-[-0.01em] sm:text-4xl"
           >
             {title}
           </h2>

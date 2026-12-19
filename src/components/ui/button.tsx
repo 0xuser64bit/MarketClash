@@ -2,15 +2,16 @@ import type { ButtonHTMLAttributes } from "react";
 
 /**
  * Paper is the primary action: the one thing on the desk printed like a card. Everything
- * else is drawn in ink.
+ * else is drawn in ink. Each variant has a pressed state that sinks toward the desk, which
+ * is the only press feedback on touch (the browser's tap flash is off).
  */
 const VARIANTS = {
   primary:
-    "bg-paper text-paper-ink hover:bg-paper-bright disabled:bg-paper/40 disabled:text-paper-ink/70",
+    "bg-paper text-paper-ink hover:bg-paper-bright active:bg-paper/80 disabled:bg-paper/40 disabled:text-paper-ink/70",
   secondary:
-    "border border-line-strong text-ink hover:border-ink-3 hover:bg-raised",
-  quiet: "text-ink-2 hover:bg-raised hover:text-ink",
-  danger: "border border-loss/45 text-loss hover:bg-loss/10",
+    "border border-line-strong text-ink hover:border-ink-3 hover:bg-raised active:bg-sunken",
+  quiet: "text-ink-2 hover:bg-raised hover:text-ink active:bg-sunken",
+  danger: "border border-loss/45 text-loss hover:bg-loss/10 active:bg-loss/20",
 } as const;
 
 const SIZES = {

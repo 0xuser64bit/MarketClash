@@ -61,6 +61,12 @@ Three voices, all system fonts so builds stay offline (ADR 0002):
 - `figure` is a utility, not a font token: the monospace face (`font-mono`) with
   tabular, slashed-zero digits.
 - Titles use the serif at regular weight and tight leading; do not bold the serif.
+- Headings and prose wrap `pretty` (set in the base layer): headings here are phrases,
+  so they keep their natural breaks and never end on a lone word. `balance` would even
+  out line widths by splitting a phrase.
+- Copy is sentence case, in the second person, with typographic marks: `’` for
+  apostrophes, `…` for anything still happening ("Locking in…") and for placeholders.
+  The wordmark is `translate="no"`.
 
 ### Shape, depth and motion
 

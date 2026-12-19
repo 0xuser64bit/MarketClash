@@ -19,6 +19,11 @@ describe("Button", () => {
     expect(buttonClass("quiet", "", "sm")).toContain("h-8");
   });
 
+  it("gives every variant a pressed state, the only press feedback on touch", () => {
+    for (const variant of ["primary", "secondary", "quiet", "danger"] as const)
+      expect(buttonClass(variant)).toMatch(/\bactive:bg-/);
+  });
+
   it("can submit a form", () => {
     render(<Button type="submit">Go</Button>);
     expect(screen.getByRole("button", { name: "Go" })).toHaveAttribute(

@@ -17,9 +17,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Segmented, type SegmentedOption } from "@/components/ui/segmented";
 import { SigningNote } from "@/components/ui/signing-note";
-import { shortKey } from "@/components/wallet/wallet-button";
 import { env } from "@/env";
-import { formatSol } from "@/lib/format";
+import { formatSol, shortKey } from "@/lib/format";
 import { RULES } from "@/lib/rules";
 import { ErrorText, Panel } from "./panel";
 
@@ -166,11 +165,12 @@ export function CreateMatch({ cards }: { cards: readonly OwnedCard[] }) {
               </label>
               <input
                 id="invite"
+                name="invite"
                 value={invite}
                 onChange={(e) => setInvite(e.target.value)}
                 autoComplete="off"
                 spellCheck={false}
-                placeholder="Base58 address"
+                placeholder="Paste their address…"
                 className="figure h-10 w-full rounded-sm border border-line-strong bg-sunken px-3 text-sm text-ink placeholder:text-ink-3 aria-invalid:border-loss"
                 aria-invalid={Boolean(inviteError)}
                 aria-describedby="invite-error"

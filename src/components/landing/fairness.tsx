@@ -7,7 +7,7 @@ const GUARANTEES = [
   ],
   [
     "Real prices",
-    "The program reads Pyth Lazer prices from MagicBlock's oracle on the rollup. It takes the snapshot and does the scoring.",
+    "The program reads Pyth Lazer prices from MagicBlock’s oracle on the rollup. It takes the snapshot and does the scoring.",
   ],
   [
     "Verifiable luck",

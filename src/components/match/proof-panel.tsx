@@ -120,7 +120,7 @@ export function ProofPanel({
       </ul>
 
       <div className="flex flex-col gap-2">
-        <h3 className="caps">This session&apos;s transactions</h3>
+        <h3 className="caps">This session’s transactions</h3>
         {entries.length === 0 ? (
           <p className="text-ink-3">
             None yet. Each one appears here with its time and an explorer link.

@@ -495,7 +495,7 @@ export function MatchRoom({ address }: { address: string }) {
                       </div>
                       <SigningNote
                         payer={shortKey(publicKey.toBase58())}
-                        effect="Replaces this seat's session key on the Ephemeral Rollup (no fee there)."
+                        effect="Replaces this seat’s session key on the Ephemeral Rollup (no fee there)."
                       />
                     </>
                   ) : (
@@ -617,7 +617,7 @@ export function MatchRoom({ address }: { address: string }) {
                           </div>
                           <SigningNote
                             payer={shortKey(publicKey.toBase58())}
-                            effect="Mints a new card. Its asset and rarity come from this match's VRF seed (50/30/15/5% Common to Legendary)."
+                            effect="Mints a new card. Its asset and rarity come from this match’s VRF seed (50/30/15/5% Common to Legendary)."
                           />
                         </div>
                       )}

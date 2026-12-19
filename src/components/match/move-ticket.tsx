@@ -182,8 +182,8 @@ export function MoveTicket({
         </Button>
         <p className="text-xs leading-relaxed text-ink-3">
           Your move stays sealed by a hash commitment until the price window
-          closes, then reveals itself. This match&apos;s session key signs it on
-          the Ephemeral Rollup: no wallet pop-up, no fee.
+          closes, then reveals itself. This match’s session key signs it on the
+          Ephemeral Rollup: no wallet pop-up, no fee.
         </p>
       </div>
     </section>

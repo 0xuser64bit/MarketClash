@@ -83,7 +83,7 @@ export function OpenMatches({ cards }: { cards: readonly OwnedCard[] }) {
                 variant="secondary"
                 size="sm"
                 onClick={() => setJoining(m)}
-                aria-label={`Join ${shortKey(m.creator.toBase58())}'s match`}
+                aria-label={`Join ${shortKey(m.creator.toBase58())}’s match`}
               >
                 Join
               </Button>

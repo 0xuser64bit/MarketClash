@@ -101,6 +101,30 @@
   body {
     font-feature-settings: "kern", "liga";
     text-rendering: optimizeLegibility;
+    /* Buttons carry their own pressed state (button.tsx); the grey flash would be a
+       second, unstyled one. */
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Headings are phrases ("Call it, watch it, see it scored."): keep their natural
+     breaks and only refuse a lone last word, rather than balancing line widths. */
+  h1,
+  h2,
+  h3,
+  h4,
+  p,
+  li,
+  dd,
+  figcaption {
+    text-wrap: pretty;
+  }
+
+  a,
+  button,
+  label,
+  input,
+  summary {
+    touch-action: manipulation;
   }
 
   ::selection {

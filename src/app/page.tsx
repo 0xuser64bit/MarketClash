@@ -90,10 +90,9 @@ export default function HomePage() {
         title="PnL is price move times leverage."
         lede={
           <p>
-            Each position is worth the price change times the card&apos;s
-            leverage, then the round&apos;s market event, then the card&apos;s
-            stop-loss and a take-profit cap. Below, two positions on the same
-            0.42% rise.
+            Each position is worth the price change times the card’s leverage,
+            then the round’s market event, then the card’s stop-loss and a
+            take-profit cap. Below, two positions on the same 0.42% rise.
           </p>
         }
       >
