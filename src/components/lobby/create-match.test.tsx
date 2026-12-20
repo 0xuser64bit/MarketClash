@@ -1,5 +1,5 @@
 import { Keypair, type PublicKey } from "@solana/web3.js";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createMatch } from "@/chain/lobby";
 import { ER_VALIDATORS } from "@/chain/validators";
@@ -92,6 +92,18 @@ describe("CreateMatch", () => {
     expect(
       screen.getByText("You cannot invite your own wallet."),
     ).toBeInTheDocument();
+  });
+
+  it("does not show an infinite latency when every validator is unreachable", async () => {
+    mocks.nearestValidator.mockResolvedValue({
+      validator: ER_VALIDATORS[0],
+      latencies: { us: Number.POSITIVE_INFINITY },
+    });
+    render(<CreateMatch cards={[]} />);
+    await waitFor(() =>
+      expect(screen.queryByText(/Finding the nearest rollup/)).toBeNull(),
+    );
+    expect(screen.queryByText(/Infinity/)).toBeNull();
   });
 
   it("explains when the program allows no rollup validator we know", () => {

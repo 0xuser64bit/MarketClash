@@ -74,8 +74,13 @@ export function CreateMatch({ cards }: { cards: readonly OwnedCard[] }) {
     let cancelled = false;
     void nearestValidator(allowed)
       .then(({ validator: v, latencies }) => {
+        const ms = latencies[v.id];
         if (!cancelled)
-          setMeasured({ key: allowedKey, v, ms: latencies[v.id] ?? null });
+          setMeasured({
+            key: allowedKey,
+            v,
+            ms: ms !== undefined && Number.isFinite(ms) ? Math.round(ms) : null,
+          });
       })
       .catch(() => {
         if (!cancelled) setMeasured(null);
