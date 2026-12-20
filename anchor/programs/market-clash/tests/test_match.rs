@@ -266,6 +266,23 @@ fn full_match_pays_the_pot_rates_players_and_mints_one_reward() {
 }
 
 #[test]
+fn a_free_match_settles_without_a_vault() {
+    let (mut svm, one, two, key) = active_match(0);
+    play_full_match(&mut svm, &one, &two, &key);
+    let game: Match = read(&svm, &key);
+    assert_eq!(game.status, MatchStatus::Finished);
+    assert_eq!(balance(&svm, &vault_pda(&key)), 0);
+
+    let keeper = funded(&mut svm);
+    let before = [balance(&svm, &one.wallet), balance(&svm, &two.wallet)];
+    send(&mut svm, &[settle_ix(keeper, &game, key)], &keeper).unwrap();
+    assert_eq!(balance(&svm, &one.wallet), before[0]);
+    assert_eq!(balance(&svm, &two.wallet), before[1]);
+    let winner: Profile = read(&svm, &profile_pda(&one.wallet));
+    assert_eq!((winner.wins, winner.rating), (1, STARTING_RATING + 16));
+}
+
+#[test]
 fn settlement_waits_for_a_final_result() {
     let (mut svm, one, two, key) = active_match(STAKE);
     let game: Match = read(&svm, &key);
