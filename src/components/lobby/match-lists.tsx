@@ -253,7 +253,7 @@ export function MyMatches() {
       byKey.set(m.address.toBase58(), { view: m, live: false });
     for (const { view, location } of localMatches.data ?? []) {
       const mine = publicKey && view.players.some((p) => p.equals(publicKey));
-      if (mine || location === "delegated")
+      if (mine)
         byKey.set(view.address.toBase58(), {
           view,
           live: location === "delegated",

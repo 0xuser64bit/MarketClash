@@ -323,6 +323,28 @@ describe("MatchRoom", () => {
     ).toBeInTheDocument();
   });
 
+  it("keeps a connected non-player as a spectator despite a stored session key", () => {
+    const match = fakeMatch();
+    const session = createSession(window.localStorage, match.address);
+    mocks.publicKey = Keypair.generate().publicKey;
+    mocks.live = {
+      match: {
+        ...match,
+        sessionKeys: [session.publicKey, PublicKey.default],
+      },
+      location: "delegated",
+      validator: null,
+      live: true,
+      version: 1,
+    };
+
+    render(<MatchRoom address={match.address.toBase58()} />);
+    expect(
+      screen.queryByRole("button", { name: "Pick a card and a side" }),
+    ).toBeNull();
+    expect(screen.queryByText("Round 1 of 3")).toBeNull();
+  });
+
   it("does not offer a reward claim for a walkover win", () => {
     const match = fakeMatch({ status: "finished", phase: "done", round: 2 });
     const player = match.players[0];

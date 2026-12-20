@@ -126,8 +126,13 @@ export function MatchRoom({ address }: { address: string }) {
 
   const seat = useMemo<0 | 1 | null>(() => {
     if (!match) return null;
-    for (const s of [0, 1] as const) {
-      if (publicKey && match.players[s].equals(publicKey)) return s;
+    if (publicKey) {
+      for (const s of [0, 1] as const) {
+        if (match.players[s].equals(publicKey)) return s;
+      }
+      // A connected wallet that is not a player is a spectator, never a seat via a
+      // stale session key left in this browser by another wallet.
+      return null;
     }
     for (const s of [0, 1] as const) {
       if (session && match.sessionKeys[s].equals(session.publicKey)) return s;
