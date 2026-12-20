@@ -90,10 +90,14 @@ export function CreateMatch({ cards }: { cards: readonly OwnedCard[] }) {
   let inviteKey: PublicKey | null = null;
   let inviteError = "";
   if (opponent === "invite") {
+    const text = invite.trim();
     try {
-      inviteKey = new PublicKey(invite.trim());
+      inviteKey = new PublicKey(text);
+      if (signer && inviteKey.equals(signer.publicKey)) {
+        inviteError = "You cannot invite your own wallet.";
+      }
     } catch {
-      inviteError = invite.trim() ? "Not a valid wallet address." : "";
+      inviteError = text ? "Not a valid wallet address." : "";
     }
   }
   const loadout = selected
@@ -103,11 +107,12 @@ export function CreateMatch({ cards }: { cards: readonly OwnedCard[] }) {
     loadout.length === RULES.loadoutSize &&
     validator !== null &&
     !noValidators &&
+    !inviteError &&
     (opponent !== "invite" || inviteKey !== null);
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!ready || !validator) return;
+    if (busy || !ready || !validator) return;
     setBusy(true);
     setError(null);
     try {

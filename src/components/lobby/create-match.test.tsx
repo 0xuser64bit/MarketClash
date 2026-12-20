@@ -1,6 +1,9 @@
 import { Keypair, type PublicKey } from "@solana/web3.js";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createMatch } from "@/chain/lobby";
+import { ER_VALIDATORS } from "@/chain/validators";
+import type { OwnedCard } from "@/chain/client";
 import { CreateMatch } from "./create-match";
 
 const mocks = vi.hoisted(() => ({
@@ -8,15 +11,22 @@ const mocks = vi.hoisted(() => ({
   config: { data: undefined } as {
     data: { allowedValidators: PublicKey[] } | undefined;
   },
+  signer: null as {
+    publicKey: PublicKey;
+    signTransaction: () => Promise<never>;
+  } | null,
 }));
 
 // The form's chain calls are out of scope here; only what it shows is under test.
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/components/hooks/use-chain", () => ({
   useProgram: () => ({}),
-  useSigner: () => null,
+  useSigner: () => mocks.signer,
   useConfig: () => mocks.config,
-  requireSigner: vi.fn(),
+  requireSigner: (signer: unknown) => {
+    if (!signer) throw new Error("Connect a wallet first.");
+    return signer;
+  },
 }));
 vi.mock("@/chain/connections", () => ({
   baseConnection: vi.fn(),
@@ -24,14 +34,66 @@ vi.mock("@/chain/connections", () => ({
 }));
 vi.mock("@/chain/lobby", () => ({ createMatch: vi.fn() }));
 
+const card = (asset: number): OwnedCard => ({
+  address: Keypair.generate().publicKey,
+  mint: Keypair.generate().publicKey,
+  tokenAccount: Keypair.generate().publicKey,
+  asset,
+  rarity: 0,
+  serial: BigInt(asset + 1),
+  origin: 0,
+  mintedBy: Keypair.generate().publicKey,
+  mintedAt: 0,
+});
+
 beforeEach(() => {
   mocks.config.data = undefined;
+  mocks.signer = null;
   mocks.nearestValidator
     .mockReset()
     .mockImplementation(() => new Promise(() => {}));
+  vi.mocked(createMatch).mockReset();
 });
 
 describe("CreateMatch", () => {
+  it("submits once even when the form is submitted twice", async () => {
+    mocks.signer = {
+      publicKey: Keypair.generate().publicKey,
+      signTransaction: () => Promise.reject(new Error("unused")),
+    };
+    mocks.nearestValidator.mockResolvedValue({
+      validator: ER_VALIDATORS[0],
+      latencies: { us: 10 },
+    });
+    vi.mocked(createMatch).mockImplementation(() => new Promise(() => {}));
+    render(<CreateMatch cards={[card(0), card(1), card(2)]} />);
+    const button = await screen.findByRole("button", { name: "Create match" });
+    expect(button).toBeEnabled();
+    const form = button.closest("form");
+    expect(form).not.toBeNull();
+    fireEvent.submit(form as HTMLFormElement);
+    fireEvent.submit(form as HTMLFormElement);
+    expect(createMatch).toHaveBeenCalledOnce();
+  });
+
+  it("rejects inviting the connected wallet itself", () => {
+    const wallet = Keypair.generate().publicKey;
+    mocks.signer = {
+      publicKey: wallet,
+      signTransaction: () => Promise.reject(new Error("unused")),
+    };
+    render(<CreateMatch cards={[]} />);
+    fireEvent.click(screen.getByRole("radio", { name: "Invite" }));
+    const field = screen.getByRole("textbox", {
+      name: "Wallet address to invite",
+    });
+    fireEvent.change(field, { target: { value: wallet.toBase58() } });
+    expect(field).toHaveAttribute("aria-invalid", "true");
+    expect(
+      screen.getByText("You cannot invite your own wallet."),
+    ).toBeInTheDocument();
+  });
+
   it("explains when the program allows no rollup validator we know", () => {
     mocks.config.data = { allowedValidators: [Keypair.generate().publicKey] };
     render(<CreateMatch cards={[]} />);
