@@ -13,6 +13,7 @@ import {
   claimRewardIx,
   commitMoveIx,
   fetchProfile,
+  rewardEligible,
   rotateSessionKeyIx,
   settleMatchIx,
 } from "@/chain/client";
@@ -602,7 +603,8 @@ export function MatchRoom({ address }: { address: string }) {
                     {isWinner &&
                       walletIsPlayer &&
                       !match.rewardClaimed &&
-                      match.status === "finished" && (
+                      match.status === "finished" &&
+                      rewardEligible(match) && (
                         <div className="flex flex-col gap-3">
                           <div>
                             <Button
@@ -620,6 +622,16 @@ export function MatchRoom({ address }: { address: string }) {
                             effect="Mints a new card. Its asset and rarity come from this match’s VRF seed (50/30/15/5% Common to Legendary)."
                           />
                         </div>
+                      )}
+                    {isWinner &&
+                      walletIsPlayer &&
+                      !match.rewardClaimed &&
+                      match.status === "finished" &&
+                      !rewardEligible(match) && (
+                        <p className="text-ink-3">
+                          A reward card needs a decisive match in which both
+                          players revealed a move.
+                        </p>
                       )}
                     {match.rewardClaimed && (
                       <p className="text-ink">

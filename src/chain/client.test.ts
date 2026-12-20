@@ -8,6 +8,7 @@ import { Connection, Keypair, PublicKey } from "@solana/web3.js";
 import { describe, expect, it } from "vitest";
 import {
   MATCH_OFFSETS,
+  MOVE_REVEALED,
   PROGRAM_IDENTITY,
   commitMoveIx,
   createMatchIx,
@@ -16,6 +17,7 @@ import {
   fetchMatchesByAddress,
   joinMatchIx,
   requestSeedIx,
+  rewardEligible,
   settleMatchIx,
 } from "./client";
 import { FEED_KEYS } from "./oracle";
@@ -240,6 +242,35 @@ function encodeMatch(creator: PublicKey, nonce: bigint): Promise<Buffer> {
     rewardClaimed: false,
   });
 }
+
+describe("rewardEligible", () => {
+  const revealed = { card: 0, direction: 0, state: MOVE_REVEALED };
+  const pending = { card: 0, direction: 0, state: 0 };
+  const base = {
+    status: "finished",
+    winner: 0,
+    moves: [
+      [revealed, pending, pending],
+      [revealed, pending, pending],
+    ],
+  };
+  it("requires a decisive finished match where both seats revealed a move", () => {
+    expect(rewardEligible(base as never)).toBe(true);
+    expect(
+      rewardEligible({
+        ...base,
+        moves: [
+          [revealed, pending, pending],
+          [pending, pending, pending],
+        ],
+      } as never),
+    ).toBe(false);
+    expect(rewardEligible({ ...base, winner: 2 } as never)).toBe(false);
+    expect(rewardEligible({ ...base, winner: 255 } as never)).toBe(false);
+    expect(rewardEligible({ ...base, status: "voided" } as never)).toBe(false);
+    expect(rewardEligible({ ...base, status: "active" } as never)).toBe(false);
+  });
+});
 
 describe("fetchMatchesByAddress", () => {
   it("decodes base and delegated copies and skips other accounts", async () => {

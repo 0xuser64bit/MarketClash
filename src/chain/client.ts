@@ -568,6 +568,19 @@ export function decodeMatch(
   return view;
 }
 
+/** Mirrors `Match::reward_eligible`: decisive and both seats revealed a move. */
+export function rewardEligible(
+  match: Pick<MatchView, "status" | "winner" | "moves">,
+): boolean {
+  if (match.status !== "finished" || match.winner >= SEATS) return false;
+  return (
+    match.moves.length === SEATS &&
+    match.moves.every((moves) =>
+      moves.some((move) => move.state === MOVE_REVEALED),
+    )
+  );
+}
+
 export function decodeProfile(
   program: MarketClashProgram,
   address: PublicKey,

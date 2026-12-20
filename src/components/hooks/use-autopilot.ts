@@ -7,8 +7,7 @@ import {
   type AutoAction,
   AttemptGate,
   autoActionIx,
-  nextAutoAction,
-  revealableMove,
+  planAutoAction,
 } from "@/chain/autopilot";
 import type { MatchView } from "@/chain/client";
 import type { MarketClashProgram } from "@/chain/program";
@@ -70,24 +69,20 @@ export function useAutopilot(
         player === null
           ? []
           : loadMoves(window.localStorage, match.address, match.round);
-      const action = nextAutoAction({
-        match,
-        seat: player,
-        now,
-        canReveal: candidates.length > 0,
-      });
-      if (!action) return;
-      const key = `${action.kind}:${match.round}:${match.phase}`;
-      if (!gate.tryNow(key, AUTO_RETRY_MS[action.kind])) return;
-
       crank ??= Keypair.generate();
       const actor = session ?? crank;
       inflight = true;
       void (async () => {
-        const move =
-          action.kind === "reveal" && player !== null
-            ? await revealableMove(match, player, candidates)
-            : null;
+        const plan = await planAutoAction({
+          match,
+          seat: player,
+          now,
+          candidates,
+        });
+        if (!plan) return;
+        const { action, move } = plan;
+        const key = `${action.kind}:${match.round}:${match.phase}`;
+        if (!gate.tryNow(key, AUTO_RETRY_MS[action.kind])) return;
         if (action.kind === "reveal" && !move) {
           log.warn("No stored move matches this round's commitment", {
             round: match.round,
@@ -106,7 +101,7 @@ export function useAutopilot(
         .catch((err: unknown) =>
           // Both players' clients race to crank, so a lost race is expected.
           log.debug("Automatic action failed", {
-            kind: action.kind,
+            kind: "autopilot",
             err: serializeError(err),
           }),
         )

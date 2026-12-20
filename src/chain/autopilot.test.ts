@@ -5,6 +5,7 @@ import {
   AttemptGate,
   autoActionIx,
   nextAutoAction,
+  planAutoAction,
   revealableMove,
   secondsLeft,
 } from "./autopilot";
@@ -220,6 +221,52 @@ describe("AttemptGate", () => {
     expect(gate.tryNow("a", 1_000, 500)).toBe(false);
     expect(gate.tryNow("b", 1_000, 500)).toBe(true);
     expect(gate.tryNow("a", 1_000, 1_000)).toBe(true);
+  });
+});
+
+describe("planAutoAction", () => {
+  const salt = (n: number) => new Uint8Array(32).fill(n);
+
+  it("reveals with the stored move that matches the onchain commitment", async () => {
+    const m = match({
+      phase: "window",
+      windowEnd: 600,
+      committed: [true, true],
+    });
+    const move = { card: 1, direction: 0, salt: salt(3) };
+    const hash = await commitmentHash(m.address, 0, 0, 1, 0, move.salt);
+    const committed = {
+      ...m,
+      commitments: [hash, new Uint8Array(32)],
+    } as MatchView;
+    await expect(
+      planAutoAction({
+        match: committed,
+        seat: 0,
+        now: 600,
+        candidates: [move],
+      }),
+    ).resolves.toEqual({ action: { kind: "reveal", round: 0 }, move });
+  });
+
+  it("advances a closed window when no stored move matches the commitment", async () => {
+    const m = match({
+      phase: "window",
+      windowEnd: 600,
+      committed: [true, true],
+    });
+    const stale = { card: 1, direction: 0, salt: salt(3) };
+    await expect(
+      planAutoAction({
+        match: m,
+        seat: 0,
+        now: 600,
+        candidates: [stale],
+      }),
+    ).resolves.toEqual({
+      action: { kind: "advance", reason: "close the price window" },
+      move: null,
+    });
   });
 });
 

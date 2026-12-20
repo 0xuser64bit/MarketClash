@@ -24,8 +24,7 @@ import {
   AUTO_RETRY_MS,
   AttemptGate,
   autoActionIx,
-  nextAutoAction,
-  revealableMove,
+  planAutoAction,
 } from "@/chain/autopilot";
 import {
   type MatchView,
@@ -36,6 +35,7 @@ import {
   fetchOwnedCards,
   fetchProfile,
   locateMatch,
+  rewardEligible,
   settleMatchIx,
 } from "@/chain/client";
 import { DEVNET_GENESIS_HASH } from "@/chain/cluster";
@@ -404,7 +404,8 @@ export class HouseBot {
     if (
       match.status === "finished" &&
       match.winner === seat &&
-      !match.rewardClaimed
+      !match.rewardClaimed &&
+      rewardEligible(match)
     ) {
       if (!this.gate.tryNow(`claim:${key}`, 5_000)) return;
       const mint = Keypair.generate();
@@ -465,19 +466,16 @@ export class HouseBot {
     }
 
     const candidates = loadMoves(this.store, match.address, match.round);
-    const action = nextAutoAction({
+    const plan = await planAutoAction({
       match,
       seat,
       now,
-      canReveal: candidates.length > 0,
+      candidates,
     });
-    if (!action) return;
+    if (!plan) return;
+    const { action, move } = plan;
     const gateKey = `${action.kind}:${key}:${match.round}:${match.phase}`;
     if (!this.gate.tryNow(gateKey, AUTO_RETRY_MS[action.kind])) return;
-    const move =
-      action.kind === "reveal"
-        ? await revealableMove(match, seat, candidates)
-        : null;
     if (action.kind === "reveal") {
       if (!move) {
         this.log.warn("No stored move matches the commitment", { match: key });

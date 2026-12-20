@@ -89,6 +89,53 @@ export function nextAutoAction({
   }
 }
 
+export interface AutoPlan {
+  readonly action: AutoAction;
+  readonly move: StoredMove | null;
+}
+
+/**
+ * Resolves the matching stored move before deciding what to do, so a browser holding a
+ * stale candidate does not loop on a reveal that cannot match the commitment. With no
+ * matching move it falls through to the permissionless advance.
+ */
+export async function planAutoAction({
+  match,
+  seat,
+  now,
+  candidates,
+}: {
+  match: MatchView;
+  seat: 0 | 1 | null;
+  now: number;
+  candidates: readonly StoredMove[];
+}): Promise<AutoPlan | null> {
+  let move: StoredMove | null = null;
+  if (
+    seat !== null &&
+    match.status === "active" &&
+    (match.phase === "window" || match.phase === "reveal")
+  ) {
+    const mine = match.moves[seat]?.[match.round];
+    if (
+      mine?.state === MOVE_PENDING &&
+      match.committed[seat] &&
+      candidates.length > 0
+    ) {
+      move = await revealableMove(match, seat, candidates);
+    }
+  }
+  const action = nextAutoAction({
+    match,
+    seat,
+    now,
+    canReveal: move !== null,
+  });
+  if (!action) return null;
+  if (action.kind === "reveal") return move ? { action, move } : null;
+  return { action, move: null };
+}
+
 /** Seconds until the current phase's next deadline, for timers (never negative). */
 export function secondsLeft(match: MatchView, now: number): number {
   const target =
