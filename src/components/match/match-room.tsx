@@ -593,11 +593,15 @@ export function MatchRoom({ address }: { address: string }) {
                 {!match.settled ? (
                   <div className="flex flex-col gap-3">
                     <p className="text-sm leading-relaxed text-ink-2">
-                      The final state is back on Solana. Settling{" "}
-                      {match.stakeLamports > 0n
-                        ? "pays out the escrow and "
-                        : ""}
-                      records both ratings.
+                      {match.status === "voided"
+                        ? match.stakeLamports > 0n
+                          ? "The match was voided. Settling refunds both stakes and changes no ratings."
+                          : "The match was voided. Settling closes it out; no ratings change."
+                        : `The final state is back on Solana. Settling ${
+                            match.stakeLamports > 0n
+                              ? "pays out the escrow and "
+                              : ""
+                          }records both ratings.`}
                     </p>
                     {walletIsPlayer ? (
                       <>
@@ -615,9 +619,13 @@ export function MatchRoom({ address }: { address: string }) {
                         <SigningNote
                           payer={shortKey(publicKey.toBase58())}
                           effect={
-                            match.stakeLamports > 0n
-                              ? `Pays the ${formatSol(match.stakeLamports * 2n)} pot from the vault and records ratings.`
-                              : "Records the result and both ratings."
+                            match.status === "voided"
+                              ? match.stakeLamports > 0n
+                                ? `Refunds both ${formatSol(match.stakeLamports)} stakes from the vault; no ratings change.`
+                                : "Marks the voided match settled; no ratings change."
+                              : match.stakeLamports > 0n
+                                ? `Pays the ${formatSol(match.stakeLamports * 2n)} pot from the vault and records ratings.`
+                                : "Records the result and both ratings."
                           }
                         />
                       </>

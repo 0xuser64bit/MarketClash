@@ -297,6 +297,32 @@ describe("MatchRoom", () => {
     expect(card()).not.toBeChecked();
   });
 
+  it("describes a voided settlement as a refund without rating changes", () => {
+    const match = fakeMatch({
+      status: "voided",
+      phase: "done",
+      round: 2,
+      stakeLamports: 10_000_000n,
+    });
+    mocks.publicKey = match.players[0];
+    mocks.live = {
+      match: { ...match, settled: false, winner: 255 },
+      location: "base",
+      validator: null,
+      live: true,
+      version: 1,
+    };
+
+    render(<MatchRoom address={match.address.toBase58()} />);
+    expect(
+      screen.getByText(/refunds both stakes and changes no ratings/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/records both ratings/)).toBeNull();
+    expect(
+      screen.getByText(/Refunds both 0\.01 SOL stakes from the vault/),
+    ).toBeInTheDocument();
+  });
+
   it("does not offer a reward claim for a walkover win", () => {
     const match = fakeMatch({ status: "finished", phase: "done", round: 2 });
     const player = match.players[0];
