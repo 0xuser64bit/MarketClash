@@ -117,6 +117,57 @@ describe("session store", () => {
     expect(loadMoves(store, match, 0)).toHaveLength(1);
   });
 
+  it("survives a null moves map without losing the session key", () => {
+    const store = new MemoryStore();
+    const session = createSession(store, match);
+    const record = JSON.parse(
+      store.getItem(`market-clash:match:${match.toBase58()}`) ?? "{}",
+    ) as { session: string };
+    store.setItem(
+      `market-clash:match:${match.toBase58()}`,
+      JSON.stringify({ session: record.session, moves: null }),
+    );
+    expect(loadSession(store, match)?.publicKey.equals(session.publicKey)).toBe(
+      true,
+    );
+    expect(loadMoves(store, match, 0)).toEqual([]);
+    expect(loadMove(store, match, 0)).toBeNull();
+  });
+
+  it("skips malformed stored moves instead of throwing", () => {
+    const store = new MemoryStore();
+    createSession(store, match);
+    const salt = new Uint8Array(32).fill(5);
+    const valid = {
+      card: 1,
+      direction: 0,
+      salt: btoa(String.fromCharCode(...salt)),
+    };
+    const record = JSON.parse(
+      store.getItem(`market-clash:match:${match.toBase58()}`) ?? "{}",
+    ) as { session: string };
+    store.setItem(
+      `market-clash:match:${match.toBase58()}`,
+      JSON.stringify({
+        session: record.session,
+        moves: {
+          0: [
+            null,
+            { card: 9, direction: 0, salt: valid.salt },
+            { card: 0, direction: 2, salt: valid.salt },
+            { card: 0, direction: 0, salt: "not base64!" },
+            { card: 0, direction: 0, salt: btoa("short") },
+            valid,
+          ],
+        },
+      }),
+    );
+    expect(loadMoves(store, match, 0)).toEqual([
+      { card: 1, direction: 0, salt },
+    ]);
+    expect(loadMove(store, match, 0)?.card).toBe(1);
+  });
+
   it("exposes a stable raw record for change detection, and parses match keys", () => {
     const store = new MemoryStore();
     const match = Keypair.generate().publicKey;

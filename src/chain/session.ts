@@ -28,7 +28,11 @@ interface StoredMoveJson {
 interface StoredMatch {
   readonly session: string;
   /** Per round, every move this client tried to commit (one older format: a single move). */
-  readonly moves: Record<string, StoredMoveJson | StoredMoveJson[]>;
+  readonly moves: Record<string, unknown>;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 /** Enough to survive repeated retries of one round's commit. */
@@ -45,11 +49,13 @@ function read(store: KeyValueStore, match: PublicKey): StoredMatch | null {
   const raw = store.getItem(key(match));
   if (!raw) return null;
   try {
-    const parsed = JSON.parse(raw) as StoredMatch;
-    return typeof parsed.session === "string" &&
-      typeof parsed.moves === "object"
-      ? parsed
-      : null;
+    const parsed: unknown = JSON.parse(raw);
+    if (!isRecord(parsed) || typeof parsed.session !== "string") return null;
+    return {
+      session: parsed.session,
+      // A corrupt moves map must not take the session key down with it.
+      moves: isRecord(parsed.moves) ? parsed.moves : {},
+    };
   } catch {
     return null;
   }
@@ -106,14 +112,37 @@ export function setSessionKey(
   );
 }
 
-const candidatesOf = (
-  record: StoredMatch | null,
-  round: number,
-): StoredMoveJson[] => {
+const candidatesOf = (record: StoredMatch | null, round: number): unknown[] => {
   const entry = record?.moves[round];
-  if (!entry) return [];
+  if (entry === undefined || entry === null) return [];
   return Array.isArray(entry) ? entry : [entry];
 };
+
+const toMove = (value: unknown): StoredMove | null => {
+  if (!isRecord(value)) return null;
+  const { card, direction, salt } = value;
+  if (
+    typeof card !== "number" ||
+    !Number.isInteger(card) ||
+    card < 0 ||
+    card > 2 ||
+    (direction !== 0 && direction !== 1) ||
+    typeof salt !== "string"
+  )
+    return null;
+  try {
+    const bytes = fromBase64(salt);
+    return bytes.length === 32 ? { card, direction, salt: bytes } : null;
+  } catch {
+    return null;
+  }
+};
+
+const validMoves = (record: StoredMatch | null, round: number): StoredMove[] =>
+  candidatesOf(record, round).flatMap((value) => {
+    const move = toMove(value);
+    return move ? [move] : [];
+  });
 
 /**
  * Saves a move before its commit is sent, so a reload can still reveal it. Earlier
@@ -128,32 +157,28 @@ export function saveMove(
 ): void {
   const record = read(store, match);
   if (!record) throw new Error("No session for this match");
-  const entry: StoredMoveJson = {
-    card: move.card,
-    direction: move.direction,
-    salt: toBase64(move.salt),
-  };
+  const encoded = toBase64(move.salt);
   const candidates = [
-    ...candidatesOf(record, round).filter((m) => m.salt !== entry.salt),
-    entry,
-  ].slice(-MAX_CANDIDATES);
+    ...validMoves(record, round).filter((m) => toBase64(m.salt) !== encoded),
+    move,
+  ]
+    .slice(-MAX_CANDIDATES)
+    .map((m): StoredMoveJson => ({
+      card: m.card,
+      direction: m.direction,
+      salt: toBase64(m.salt),
+    }));
   const moves = { ...record.moves, [round]: candidates };
   store.setItem(key(match), JSON.stringify({ ...record, moves }));
 }
 
-const toMove = (m: StoredMoveJson): StoredMove => ({
-  card: m.card,
-  direction: m.direction,
-  salt: fromBase64(m.salt),
-});
-
-/** Every move saved for `round`, oldest first. */
+/** Every move saved for `round`, oldest first. Invalid entries are skipped. */
 export function loadMoves(
   store: KeyValueStore,
   match: PublicKey,
   round: number,
 ): StoredMove[] {
-  return candidatesOf(read(store, match), round).map(toMove);
+  return validMoves(read(store, match), round);
 }
 
 /** The latest move saved for `round`, or null. */
