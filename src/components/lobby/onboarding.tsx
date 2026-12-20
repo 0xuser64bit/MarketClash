@@ -3,12 +3,12 @@
 import { useWallet } from "@solana/wallet-adapter-react";
 import { LAMPORTS_PER_SOL } from "@solana/web3.js";
 import { useState } from "react";
+import type { ProfileView } from "@/chain/client";
 import { baseConnection } from "@/chain/connections";
 import { requestDevnetSol } from "@/chain/faucet";
 import { onboard } from "@/chain/onboarding";
 import {
   requireSigner,
-  useProfile,
   useProgram,
   useSigner,
 } from "@/components/hooks/use-chain";
@@ -75,12 +75,13 @@ export function FaucetHint({ onFunded }: { onFunded: () => Promise<void> }) {
 const ONBOARDING_MIN_LAMPORTS = 0.05 * LAMPORTS_PER_SOL;
 
 export function Onboarding({
-  hasProfile,
+  profile,
   balance,
   onFunded,
   onDone,
 }: {
-  hasProfile: boolean;
+  /** The profile the lobby already read; null when the wallet has none yet. */
+  profile: ProfileView | null;
   balance: number | undefined;
   onFunded: () => Promise<void>;
   onDone: () => Promise<void>;
@@ -89,19 +90,21 @@ export function Onboarding({
   const signer = useSigner();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
-  const profile = useProfile(signer?.publicKey ?? null);
+  const hasProfile = profile !== null;
+  const checkingBalance = balance === undefined;
 
   const run = async () => {
+    if (checkingBalance) return;
     setError(null);
     try {
       const wallet = requireSigner(signer);
-      if (balance !== undefined && balance < ONBOARDING_MIN_LAMPORTS) {
+      if (balance < ONBOARDING_MIN_LAMPORTS) {
         setBusy("Getting devnet SOL…");
         await requestDevnetSol(baseConnection(), wallet.publicKey);
         await onFunded();
       }
       setBusy("Waiting for wallet…");
-      await onboard(program, wallet, baseConnection(), profile.data ?? null);
+      await onboard(program, wallet, baseConnection(), profile);
       await onDone();
     } catch (err) {
       setError(err);
@@ -137,11 +140,17 @@ export function Onboarding({
             free devnet SOL.
           </p>
         )}
-        <Button size="lg" onClick={() => void run()} disabled={busy !== null}>
+        <Button
+          size="lg"
+          onClick={() => void run()}
+          disabled={busy !== null || checkingBalance}
+        >
           {busy ??
-            (hasProfile
-              ? "Claim starter cards"
-              : "Create profile & claim cards")}
+            (checkingBalance
+              ? "Checking balance…"
+              : hasProfile
+                ? "Claim starter cards"
+                : "Create profile & claim cards")}
         </Button>
         {signer && (
           <SigningNote

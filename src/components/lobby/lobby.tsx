@@ -116,7 +116,7 @@ export function Lobby() {
   if (needsOnboarding) {
     return (
       <Onboarding
-        hasProfile={Boolean(profile.data)}
+        profile={profile.data ?? null}
         balance={balance.data}
         onFunded={balance.refresh}
         onDone={async () => {
