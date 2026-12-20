@@ -45,6 +45,16 @@ describe("decodeFeed", () => {
     expect(decodeFeed(feedAccount(0n, 1n))).toBeNull();
     expect(decodeFeed(new Uint8Array(20))).toBeNull();
   });
+
+  it("returns null for a truncated Partial update or an unknown verification level", () => {
+    // A Partial level carries one extra byte, so 101 bytes is one short of publish_time.
+    const truncated = feedAccount(42n, 7n, 0).slice(0, 101);
+    expect(() => decodeFeed(truncated)).not.toThrow();
+    expect(decodeFeed(truncated)).toBeNull();
+    const unknown = feedAccount(42n, 7n, 1);
+    unknown[40] = 2;
+    expect(decodeFeed(unknown)).toBeNull();
+  });
 });
 
 describe("fetchPrices", () => {

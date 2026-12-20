@@ -26,8 +26,10 @@ export function decodeFeed(data: Uint8Array): FeedPrice | null {
   const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
   let offset = 8 + 32; // discriminator + write authority
   const level = data[offset];
+  if (level !== 0 && level !== 1) return null; // Partial or Full only
   offset += level === 0 ? 2 : 1; // VerificationLevel::Partial carries a u8
   offset += 32; // feed id
+  if (offset + 8 + 8 + 4 + 8 > data.length) return null;
   const price = view.getBigInt64(offset, true);
   offset += 8 + 8 + 4; // price, conf, exponent
   const publishTime = Number(view.getBigInt64(offset, true));
