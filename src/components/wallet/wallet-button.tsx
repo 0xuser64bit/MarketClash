@@ -69,11 +69,14 @@ function AccountMenu({ address, icon }: { address: string; icon?: string }) {
             type="button"
             className={item}
             onClick={() => {
-              void navigator.clipboard
-                .writeText(address)
+              void Promise.resolve()
+                .then(() => {
+                  if (!navigator.clipboard) throw new Error("No clipboard");
+                  return navigator.clipboard.writeText(address);
+                })
                 .then(
                   () => setCopy("copied"),
-                  // Clipboard access can be denied; say so instead of failing silently.
+                  // Clipboard access can be missing or denied; say so instead of failing silently.
                   () => setCopy("failed"),
                 )
                 .finally(() => setTimeout(() => setCopy("idle"), 1500));

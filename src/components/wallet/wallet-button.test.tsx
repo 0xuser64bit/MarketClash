@@ -70,6 +70,22 @@ describe("WalletButton", () => {
     expect(wallet.disconnect).toHaveBeenCalledOnce();
   });
 
+  it("says so when the browser has no clipboard API", async () => {
+    wallet.publicKey = Keypair.generate().publicKey;
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: undefined,
+    });
+    render(<WalletButton />);
+    fireEvent.click(screen.getByRole("button", { name: /^Wallet / }));
+    fireEvent.click(screen.getByRole("button", { name: "Copy address" }));
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Copy blocked by the browser" }),
+      ).toBeInTheDocument(),
+    );
+  });
+
   it("says so when the browser blocks the clipboard", async () => {
     wallet.publicKey = Keypair.generate().publicKey;
     Object.defineProperty(navigator, "clipboard", {
