@@ -50,7 +50,10 @@ export interface LiveMatch {
  */
 export function useMatch(address: PublicKey | null): LiveMatch {
   const program = useProgram();
-  const [state, setState] = useState<LiveMatch>({
+  const [state, setState] = useState<
+    LiveMatch & { readonly address: PublicKey | null }
+  >({
+    address: null,
     match: null,
     location: "loading",
     validator: null,
@@ -65,6 +68,20 @@ export function useMatch(address: PublicKey | null): LiveMatch {
     let erPoll: ReturnType<typeof setInterval> | undefined;
     let following: string | undefined;
 
+    const decode = (data: Buffer): MatchView | null => {
+      try {
+        return decodeMatch(program, address, data);
+      } catch (err) {
+        // RPC account data is untrusted: a wrong account type, closed match or bad bytes
+        // must read as a missing match, never as an unhandled rejection.
+        log.debug("Ignoring an undecodable match account", {
+          address: address.toBase58(),
+          err: serializeError(err),
+        });
+        return null;
+      }
+    };
+
     const publish = (
       match: MatchView | null,
       location: MatchLocation,
@@ -73,11 +90,12 @@ export function useMatch(address: PublicKey | null): LiveMatch {
     ) => {
       if (cancelled) return;
       setState((prev) => ({
+        address,
         match,
         location,
         validator,
         live,
-        version: prev.version + 1,
+        version: prev.address?.equals(address) === true ? prev.version + 1 : 1,
       }));
     };
 
@@ -91,11 +109,8 @@ export function useMatch(address: PublicKey | null): LiveMatch {
           .getAccountInfo(address, "processed")
           .catch(quiet("ER account read"));
         if (info?.owner.equals(PROGRAM_ID)) {
-          publish(
-            decodeMatch(program, address, info.data),
-            "delegated",
-            validator,
-          );
+          const match = decode(info.data);
+          if (match) publish(match, "delegated", validator);
         }
       };
       void read();
@@ -103,11 +118,8 @@ export function useMatch(address: PublicKey | null): LiveMatch {
         address,
         (info) => {
           if (info.owner.equals(PROGRAM_ID)) {
-            publish(
-              decodeMatch(program, address, info.data),
-              "delegated",
-              validator,
-            );
+            const match = decode(info.data);
+            if (match) publish(match, "delegated", validator);
           }
         },
         { commitment: "processed" },
@@ -126,27 +138,39 @@ export function useMatch(address: PublicKey | null): LiveMatch {
     };
 
     const checkBase = async () => {
-      const located = await locateMatch(baseConnection(), address).catch(
-        () => null,
-      );
-      if (!located || cancelled) return;
-      if (located.location === "missing") {
-        stopEr();
-        publish(null, "missing", null);
-        return;
-      }
-      if (located.location === "base" && located.data) {
-        stopEr();
-        publish(decodeMatch(program, address, located.data), "base", null);
-        return;
-      }
-      if (located.location === "delegated" && located.data && !following) {
-        // The Solana copy is the state at delegation: enough to find the validator.
-        const snapshot = decodeMatch(program, address, located.data);
-        const validator =
-          validatorByIdentity(snapshot.validator) ?? DEFAULT_VALIDATOR;
-        publish(snapshot, "delegated", validator, false);
-        followEr(validator);
+      try {
+        const located = await locateMatch(baseConnection(), address).catch(
+          () => null,
+        );
+        if (!located || cancelled) return;
+        if (located.location === "missing") {
+          stopEr();
+          publish(null, "missing", null);
+          return;
+        }
+        if (located.location === "base" && located.data) {
+          stopEr();
+          const match = decode(located.data);
+          publish(match, match ? "base" : "missing", null);
+          return;
+        }
+        if (located.location === "delegated" && located.data && !following) {
+          // The Solana copy is the state at delegation: enough to find the validator.
+          const snapshot = decode(located.data);
+          if (!snapshot) {
+            publish(null, "missing", null);
+            return;
+          }
+          const validator =
+            validatorByIdentity(snapshot.validator) ?? DEFAULT_VALIDATOR;
+          publish(snapshot, "delegated", validator, false);
+          followEr(validator);
+        }
+      } catch (err) {
+        log.debug("Match lookup failed", {
+          address: address.toBase58(),
+          err: serializeError(err),
+        });
       }
     };
 
@@ -159,15 +183,31 @@ export function useMatch(address: PublicKey | null): LiveMatch {
     };
   }, [address, program]);
 
-  return address
-    ? state
-    : {
-        match: null,
-        location: "missing",
-        validator: null,
-        live: true,
-        version: 0,
-      };
+  if (!address) {
+    return {
+      match: null,
+      location: "missing",
+      validator: null,
+      live: true,
+      version: 0,
+    };
+  }
+  if (state.address?.equals(address) !== true) {
+    return {
+      match: null,
+      location: "loading",
+      validator: null,
+      live: false,
+      version: 0,
+    };
+  }
+  return {
+    match: state.match,
+    location: state.location,
+    validator: state.validator,
+    live: state.live,
+    version: state.version,
+  };
 }
 
 export interface ChainClock {
