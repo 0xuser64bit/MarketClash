@@ -51,6 +51,7 @@ function seatStatus(match: MatchView, seat: 0 | 1): string {
   const round = Math.min(match.round, RULES.rounds - 1);
   const move = match.moves[seat]?.[round];
   if (match.status === "active" && match.phase !== "done") {
+    if (move?.state === MOVE_FORFEITED) return describeMove(match, seat, round);
     if (move?.state === MOVE_REVEALED) return describeMove(match, seat, round);
     if (match.phase === "commit")
       return match.committed[seat] ? "Move locked" : "Choosing…";
@@ -59,6 +60,8 @@ function seatStatus(match: MatchView, seat: 0 | 1): string {
     return match.committed[seat] ? "Revealing…" : "No move";
   }
   const last = match.moves[seat]?.[RULES.rounds - 1];
+  if (last?.state === MOVE_FORFEITED)
+    return describeMove(match, seat, RULES.rounds - 1);
   return last?.state === MOVE_REVEALED
     ? describeMove(match, seat, RULES.rounds - 1)
     : "";
@@ -255,20 +258,25 @@ export function toArenaState({
 
   let banner: ArenaState["banner"] = null;
   if (match.status === "finished") {
-    const diff = formatPnl(match.totals[me] - match.totals[them]);
-    if (match.winner === 2)
+    if (match.winner === 2) {
       banner = {
         title: "Draw",
         subtitle: "Stakes are returned at settlement.",
       };
-    else if (seat === null)
-      banner = {
-        title: `${labels.names[match.winner as 0 | 1]} wins`,
-        subtitle: `Margin ${diff}`,
-      };
-    else if (match.winner === seat)
-      banner = { title: "You win", subtitle: `Margin ${diff}` };
-    else banner = { title: "You lose", subtitle: `Margin ${diff}` };
+    } else {
+      // A spectator reads the margin from the winner's side, not seat 0's.
+      const perspective: 0 | 1 = seat ?? (match.winner === 1 ? 1 : 0);
+      const other: 0 | 1 = perspective === 0 ? 1 : 0;
+      const diff = formatPnl(match.totals[perspective] - match.totals[other]);
+      if (seat === null)
+        banner = {
+          title: `${labels.names[perspective]} wins`,
+          subtitle: `Margin ${diff}`,
+        };
+      else if (match.winner === seat)
+        banner = { title: "You win", subtitle: `Margin ${diff}` };
+      else banner = { title: "You lose", subtitle: `Margin ${diff}` };
+    }
   } else if (match.status === "voided") {
     banner = {
       title: "Match voided",

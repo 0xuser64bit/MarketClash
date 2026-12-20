@@ -138,6 +138,47 @@ describe("toArenaState", () => {
     expect(state.seats[1].status).toBe("Move locked");
   });
 
+  it("reports a spectator's margin from the winner's side", () => {
+    const state = toArenaState({
+      match: fakeMatch({
+        status: "finished",
+        phase: "done",
+        round: 3,
+        totals: [100, 500],
+        winner: 1,
+      }),
+      seat: null,
+      clockOffset: 0,
+      selectedCard: null,
+      history,
+      labels,
+    });
+    expect(state.banner).toEqual({
+      title: "Bob wins",
+      subtitle: "Margin +$4.00",
+    });
+  });
+
+  it("shows a forfeited seat as forfeited during an active round", () => {
+    const state = toArenaState({
+      match: fakeMatch({
+        phase: "window",
+        windowEnd: 2_100,
+        committed: [true, false],
+        moves: [
+          [pending, pending, pending],
+          [{ card: 0, direction: 0, state: 2 }, pending, pending],
+        ],
+      }),
+      seat: 0,
+      clockOffset: 0,
+      selectedCard: null,
+      history,
+      labels,
+    });
+    expect(state.seats[0].status).toBe("Round 1: forfeited");
+  });
+
   it("marks played cards and reports finished results from the local seat's view", () => {
     const revealed = (card: number, direction: number) => ({
       card,
