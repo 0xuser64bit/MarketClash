@@ -25,8 +25,10 @@ pub enum MarketEvent {
 }
 
 impl MarketEvent {
+    /// Maps a uniform roll in `0..100` to the event: Calm 30, Bull Run 18, Bear Raid 18,
+    /// Volatility Storm 18, Safe Haven 16.
     pub fn from_roll(roll: u8) -> Self {
-        match roll % 100 {
+        match roll {
             0..=29 => Self::Calm,
             30..=47 => Self::BullRun,
             48..=65 => Self::BearRaid,
@@ -43,6 +45,29 @@ impl MarketEvent {
             4 => Self::SafeHaven,
             _ => Self::Calm,
         }
+    }
+}
+
+/// Rolls a round's market event from the match seed. Draws a uniform value in `0..100`
+/// with rejection sampling: taking a raw byte modulo 100 would bias the odds because 256
+/// is not a multiple of 100.
+pub fn roll_event(seed: &[u8; 32], round: u8) -> MarketEvent {
+    let seed_bytes: &[u8] = seed;
+    let mut attempt: u32 = 0;
+    loop {
+        let attempt_bytes = attempt.to_le_bytes();
+        let hash = if attempt == 0 {
+            solana_sha256_hasher::hashv(&[seed_bytes, b"event", &[round]])
+        } else {
+            solana_sha256_hasher::hashv(&[seed_bytes, b"event", &[round], &attempt_bytes])
+        };
+        let bytes = hash.to_bytes();
+        let value = u16::from_le_bytes([bytes[0], bytes[1]]);
+        // 65,000 = 650 * 100: accepting only below it leaves each residue equally likely.
+        if value < 65_000 {
+            return MarketEvent::from_roll((value % 100) as u8);
+        }
+        attempt = attempt.saturating_add(1);
     }
 }
 
@@ -220,17 +245,37 @@ mod tests {
     }
 
     #[test]
-    fn event_rolls_cover_all_events() {
-        let events: Vec<_> = (0..=255u8).map(MarketEvent::from_roll).collect();
-        for e in [
-            MarketEvent::Calm,
-            MarketEvent::BullRun,
-            MarketEvent::BearRaid,
-            MarketEvent::VolatilityStorm,
-            MarketEvent::SafeHaven,
-        ] {
-            assert!(events.contains(&e));
-            assert_eq!(MarketEvent::from_u8(e as u8), e);
+    fn event_rolls_cover_all_events_with_exact_odds() {
+        let mut counts = [0u32; 5];
+        for roll in 0..100u8 {
+            let event = MarketEvent::from_roll(roll);
+            counts[event as usize] += 1;
+            assert_eq!(MarketEvent::from_u8(event as u8), event);
+        }
+        assert_eq!(counts, [30, 18, 18, 18, 16]);
+    }
+
+    #[test]
+    fn roll_event_is_deterministic_and_avoids_modulo_bias() {
+        let seed = [7u8; 32];
+        for round in 0..3u8 {
+            assert_eq!(roll_event(&seed, round), roll_event(&seed, round));
+        }
+        let mut counts = [0u32; 5];
+        const SEEDS: u32 = 10_000;
+        for i in 0..SEEDS {
+            let mut seed = [0u8; 32];
+            seed[..4].copy_from_slice(&i.to_le_bytes());
+            counts[roll_event(&seed, 0) as usize] += 1;
+        }
+        // 10,000 draws: 3000/1800/1800/1800/1600. Generous fixed tolerance because the
+        // hash inputs are fixed, so this test is deterministic.
+        let expected = [3_000i64, 1_800, 1_800, 1_800, 1_600];
+        for (count, expected) in counts.iter().zip(expected) {
+            assert!(
+                (i64::from(*count) - expected).abs() < 250,
+                "event odds drifted: {counts:?}"
+            );
         }
     }
 }

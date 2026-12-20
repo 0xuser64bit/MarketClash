@@ -4,7 +4,7 @@ use crate::constants::*;
 use crate::errors::ClashError;
 use crate::game::assets::ASSET_COUNT;
 use crate::game::cards::rarity;
-use crate::game::scoring::{match_winner, position_pnl, MarketEvent};
+use crate::game::scoring::{match_winner, position_pnl, roll_event, MarketEvent};
 
 /// Global settings, one per program.
 #[account]
@@ -178,9 +178,7 @@ impl Match {
     pub fn start(&mut self, seed: [u8; 32], now: i64) {
         self.seed = seed;
         for round in 0..ROUNDS {
-            let roll =
-                solana_sha256_hasher::hashv(&[&seed, b"event", &[round as u8]]).to_bytes()[0];
-            self.events[round] = MarketEvent::from_roll(roll) as u8;
+            self.events[round] = roll_event(&seed, round as u8) as u8;
         }
         self.status = MatchStatus::Active;
         self.round = 0;
@@ -574,6 +572,29 @@ mod tests {
         m.progress(m.window_end, &mut || Ok(prices(1_000_000)))
             .unwrap();
         assert!(m.record_reveal(&key, 0, 1, 0, &salt).is_err(), "card reuse");
+    }
+
+    #[test]
+    fn match_events_follow_the_published_odds() {
+        const SEEDS: u32 = 3_000;
+        let mut counts = [0u32; 5];
+        for i in 0..SEEDS {
+            let mut seed = [0u8; 32];
+            seed[..4].copy_from_slice(&i.to_le_bytes());
+            let mut m = active_match();
+            m.start(seed, NOW);
+            for event in m.events {
+                counts[usize::from(event)] += 1;
+            }
+        }
+        // 9,000 events: 30/18/18/18/16% -> 2700/1620/1620/1620/1440.
+        let expected = [2_700i64, 1_620, 1_620, 1_620, 1_440];
+        for (count, expected) in counts.iter().zip(expected) {
+            assert!(
+                (i64::from(*count) - expected).abs() < 250,
+                "event odds drifted: {counts:?}"
+            );
+        }
     }
 
     #[test]
