@@ -56,16 +56,48 @@ pub fn starter_template(slot: u8) -> Option<(u8, u8)> {
     }
 }
 
+/// A uniform rarity roll in `0..1000`, or `None` when the sample is rejected.
+/// Accepting only below 65,000 (650 full cycles of 1000) removes modulo bias.
+fn rarity_roll(value: u16) -> Option<u16> {
+    (value < 65_000).then_some(value % 1000)
+}
+
+/// A uniform asset roll in `0..ASSET_COUNT`, or `None` when the sample is rejected.
+/// Accepting only below 252 (42 full cycles of 6) removes modulo bias.
+fn asset_roll(value: u8) -> Option<u8> {
+    (value < 252).then_some(value % ASSET_COUNT as u8)
+}
+
 /// Reward roll from 32 random bytes: rarity 50/30/15/5 %, asset uniform.
 pub fn reward_template(random: &[u8; 32]) -> (u8, u8) {
-    let roll = u16::from_le_bytes([random[0], random[1]]) % 1000;
-    let rarity = match roll {
-        0..=499 => 0,
-        500..=799 => 1,
-        800..=949 => 2,
-        _ => 3,
+    let mut rarity_sample: Option<u16> = None;
+    let mut index = 0;
+    while index + 1 < 16 {
+        let value = u16::from_le_bytes([random[index], random[index + 1]]);
+        if let Some(roll) = rarity_roll(value) {
+            rarity_sample = Some(roll);
+            break;
+        }
+        index += 2;
+    }
+    let rarity = match rarity_sample {
+        Some(roll) => match roll {
+            0..=499 => 0,
+            500..=799 => 1,
+            800..=949 => 2,
+            _ => 3,
+        },
+        // Only reachable if all eight 16-bit samples are rejected (~0.8%^8).
+        None => 0,
     };
-    let asset = random[2] % ASSET_COUNT as u8;
+    let mut asset_sample: Option<u8> = None;
+    for byte in &random[4..] {
+        if let Some(asset) = asset_roll(*byte) {
+            asset_sample = Some(asset);
+            break;
+        }
+    }
+    let asset = asset_sample.unwrap_or(random[4] % ASSET_COUNT as u8);
     (asset, rarity)
 }
 
@@ -104,6 +136,31 @@ mod tests {
             seen[rarity_index as usize] = true;
         }
         assert!(seen.iter().all(|s| *s));
+    }
+
+    #[test]
+    fn rarity_and_asset_rolls_are_uniform_when_accepted() {
+        let mut rarities = [0u32; 4];
+        for value in 0..65_000u16 {
+            let roll = rarity_roll(value).expect("values below 65,000 are accepted");
+            let rarity = match roll {
+                0..=499 => 0,
+                500..=799 => 1,
+                800..=949 => 2,
+                _ => 3,
+            };
+            rarities[rarity as usize] += 1;
+        }
+        assert_eq!(rarities, [32_500, 19_500, 9_750, 3_250]);
+        assert_eq!(rarity_roll(65_000), None);
+
+        let mut assets = [0u32; 6];
+        for value in 0..252u8 {
+            let asset = asset_roll(value).expect("values below 252 are accepted");
+            assets[usize::from(asset)] += 1;
+        }
+        assert_eq!(assets, [42; 6]);
+        assert_eq!(asset_roll(252), None);
     }
 
     #[test]
