@@ -1,7 +1,7 @@
 // @vitest-environment node
 import type { Transaction } from "@solana/web3.js";
 import { Connection, Keypair } from "@solana/web3.js";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { ProfileView } from "./client";
 import { missingStarters, onboard } from "./onboarding";
 import { profilePda, programFor } from "./program";
@@ -18,6 +18,35 @@ describe("onboarding", () => {
     expect(missingStarters({ starterClaimed: 0b111 } as ProfileView)).toEqual(
       [],
     );
+  });
+
+  it("refuses to send an empty transaction when every starter is claimed", async () => {
+    const owner = Keypair.generate();
+    const sign = vi.fn();
+    const signer: TransactionSigner = {
+      publicKey: owner.publicKey,
+      signTransaction: (tx) => {
+        sign();
+        return Promise.resolve(tx);
+      },
+    };
+    const connection = {
+      getLatestBlockhash: vi.fn(),
+      simulateTransaction: vi.fn(),
+      sendRawTransaction: vi.fn(),
+      confirmTransaction: vi.fn(),
+    } as unknown as Connection;
+
+    await expect(
+      onboard(program, signer, connection, {
+        starterClaimed: 0b111,
+      } as ProfileView),
+    ).rejects.toMatchObject({
+      code: "TRANSACTION_FAILED",
+      message: /already claimed/,
+    });
+    expect(sign).not.toHaveBeenCalled();
+    expect(connection.getLatestBlockhash).not.toHaveBeenCalled();
   });
 
   it("creates the profile and claims all three cards in one transaction", async () => {

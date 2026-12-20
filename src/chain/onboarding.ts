@@ -5,6 +5,7 @@
  */
 
 import { type Connection, Keypair } from "@solana/web3.js";
+import { AppError } from "@/lib/errors";
 import {
   type ProfileView,
   claimStarterCardIx,
@@ -28,6 +29,12 @@ export async function onboard(
 ): Promise<string> {
   const owner = signer.publicKey;
   const slots = missingStarters(profile);
+  if (slots.length === 0) {
+    throw new AppError(
+      "TRANSACTION_FAILED",
+      "Your starter cards are already claimed.",
+    );
+  }
   const mints = slots.map(() => Keypair.generate());
   const instructions = [
     ...(profile ? [] : [await createProfileIx(program, owner)]),

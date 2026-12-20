@@ -43,7 +43,7 @@ import { commitmentHash, randomSalt } from "@/chain/commitment";
 import { BlockhashCache, clockOffset, erConnection } from "@/chain/connections";
 import { requestDevnetSol } from "@/chain/faucet";
 import { joinMatch } from "@/chain/lobby";
-import { onboard } from "@/chain/onboarding";
+import { missingStarters, onboard } from "@/chain/onboarding";
 import { fetchPrices } from "@/chain/oracle";
 import {
   type MarketClashProgram,
@@ -233,7 +233,7 @@ export class HouseBot {
       this.base,
       this.bot.publicKey,
     );
-    if (!profile || cards.length < RULES.loadoutSize) {
+    if (!profile || missingStarters(profile).length > 0) {
       const signature = await onboard(
         this.program,
         keypairSigner(this.bot),
@@ -241,6 +241,10 @@ export class HouseBot {
         profile,
       );
       this.log.info("Onboarded", { signature });
+    } else if (cards.length < RULES.loadoutSize) {
+      this.log.warn("Starter cards are claimed but not all are visible yet", {
+        cards: cards.length,
+      });
     }
   }
 
