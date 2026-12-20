@@ -59,6 +59,23 @@ export async function measureLatency(validator: ErValidator): Promise<number> {
   return performance.now() - started;
 }
 
+/** Upper bound on one validator's probe, so one unreachable endpoint cannot stall the picker. */
+export const VALIDATOR_TIMEOUT_MS = 4_000;
+
+async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error("Validator timed out")), ms);
+      }),
+    ]);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
+}
+
 /** The allowed validator with the lowest latency from here; the default on failure. */
 export async function nearestValidator(
   candidates: readonly ErValidator[] = ER_VALIDATORS,
@@ -69,7 +86,10 @@ export async function nearestValidator(
   const results = await Promise.all(
     candidates.map(async (v) => {
       try {
-        return { v, ms: await measureLatency(v) };
+        return {
+          v,
+          ms: await withTimeout(measureLatency(v), VALIDATOR_TIMEOUT_MS),
+        };
       } catch {
         return { v, ms: Number.POSITIVE_INFINITY };
       }

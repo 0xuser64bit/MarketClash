@@ -9,7 +9,7 @@ import {
   erConnection,
   nearestValidator,
 } from "./connections";
-import { ER_VALIDATORS } from "./validators";
+import { DEFAULT_VALIDATOR, ER_VALIDATORS } from "./validators";
 
 describe("BlockhashCache", () => {
   it("reuses a fresh blockhash and shares one in-flight request", async () => {
@@ -89,6 +89,22 @@ describe("nearestValidator", () => {
       vi.spyOn(erConnection(v), "getSlot").mockRejectedValue(new Error("down"));
     }
     expect((await nearestValidator()).validator.id).toBe("us");
+  });
+
+  it("times out a validator that never answers", async () => {
+    vi.useFakeTimers();
+    try {
+      vi.spyOn(erConnection(DEFAULT_VALIDATOR), "getSlot").mockReturnValue(
+        new Promise(() => {}),
+      );
+      const pending = nearestValidator([DEFAULT_VALIDATOR]);
+      await vi.advanceTimersByTimeAsync(5_000);
+      const { validator, latencies } = await pending;
+      expect(validator.id).toBe("us");
+      expect(latencies.us).toBe(Number.POSITIVE_INFINITY);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("returns the default with no latencies when no validator is allowed", async () => {
