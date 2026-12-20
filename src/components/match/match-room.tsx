@@ -7,7 +7,14 @@ import {
   type TransactionInstruction,
 } from "@solana/web3.js";
 import Link from "next/link";
-import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import { revealableMove } from "@/chain/autopilot";
 import {
   type MatchView,
   claimRewardIx,
@@ -25,7 +32,8 @@ import {
 } from "@/chain/connections";
 import { canJoin } from "@/chain/lobby";
 import {
-  loadMove,
+  type StoredMove,
+  loadMoves,
   loadSession,
   saveMove,
   sessionRecord,
@@ -339,15 +347,36 @@ export function MatchRoom({ address }: { address: string }) {
     [match, seat, setSelectedCard],
   );
 
-  // The move this browser committed for the current round (re-read when the stored
-  // record changes, e.g. right after a commit).
-  const localMove = useMemo(
-    () =>
-      storedSession && match
-        ? loadMove(window.localStorage, match.address, match.round)
-        : null,
-    [storedSession, match],
-  );
+  // The move this browser committed for the current round: the stored candidate whose
+  // hash matches the onchain commitment, not merely the newest retry.
+  const commitmentKey =
+    match && seat !== null ? Array.from(match.commitments[seat]).join(",") : "";
+  const localMoveKey = match
+    ? `${match.address.toBase58()}:${match.round}:${seat ?? "x"}:${commitmentKey}:${storedSession ?? ""}`
+    : "";
+  const [matchedMove, setMatchedMove] = useState<{
+    readonly key: string;
+    readonly move: StoredMove;
+  } | null>(null);
+  useEffect(() => {
+    if (!match || seat === null || !storedSession) return;
+    const candidates = loadMoves(
+      window.localStorage,
+      match.address,
+      match.round,
+    );
+    if (candidates.length === 0) return;
+    let cancelled = false;
+    void revealableMove(match, seat, candidates)
+      .then((move) => {
+        if (!cancelled && move) setMatchedMove({ key: localMoveKey, move });
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [match, seat, storedSession, localMoveKey]);
+  const localMove = matchedMove?.key === localMoveKey ? matchedMove.move : null;
 
   const houseBot = env.NEXT_PUBLIC_HOUSE_BOT;
   const arena = useMemo(() => {

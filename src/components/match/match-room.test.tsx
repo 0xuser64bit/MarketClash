@@ -1,0 +1,266 @@
+import { Keypair, PublicKey } from "@solana/web3.js";
+import { render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { MatchView } from "@/chain/client";
+import { commitmentHash } from "@/chain/commitment";
+import { createSession, saveMove } from "@/chain/session";
+import { MatchRoom } from "./match-room";
+
+const mocks = vi.hoisted(() => ({
+  publicKey: null as PublicKey | null,
+  live: null as unknown as {
+    match: MatchView | null;
+    location: "loading" | "base" | "delegated" | "missing";
+    validator: null;
+    live: boolean;
+    version: number;
+  },
+  arena: undefined as unknown,
+  rewardEligible: (() => true) as () => boolean,
+}));
+
+vi.mock("next/link", () => ({
+  default: ({
+    href,
+    children,
+    ...rest
+  }: {
+    href: string;
+    children: React.ReactNode;
+  }) => (
+    <a href={href} {...rest}>
+      {children}
+    </a>
+  ),
+}));
+vi.mock("@solana/wallet-adapter-react", () => ({
+  useWallet: () => ({ publicKey: mocks.publicKey }),
+}));
+vi.mock("@/chain/client", () => ({
+  SEATS: 2,
+  NO_WINNER: 255,
+  DRAW: 2,
+  MOVE_PENDING: 0,
+  MOVE_REVEALED: 1,
+  MOVE_FORFEITED: 2,
+  claimRewardIx: vi.fn(),
+  commitMoveIx: vi.fn(),
+  fetchProfile: vi.fn(),
+  rotateSessionKeyIx: vi.fn(),
+  settleMatchIx: vi.fn(),
+  rewardEligible: () => mocks.rewardEligible(),
+}));
+vi.mock("@/chain/connections", () => ({
+  BlockhashCache: class {},
+  baseConnection: () => ({}),
+  erConnection: () => ({}),
+}));
+vi.mock("@/chain/lobby", () => ({ canJoin: () => false }));
+vi.mock("@/chain/tx", () => ({
+  keypairSigner: vi.fn(),
+  sendInstructions: vi.fn(),
+}));
+vi.mock("@/components/game/game-host", () => ({
+  GameHost: ({ state }: { state: unknown }) => {
+    mocks.arena = state;
+    return <div data-testid="arena" />;
+  },
+}));
+vi.mock("@/components/hooks/use-activity", () => ({
+  useActivity: () => ({ entries: [], track: vi.fn() }),
+}));
+vi.mock("@/components/hooks/use-autopilot", () => ({
+  useAutopilot: vi.fn(),
+}));
+vi.mock("@/components/hooks/use-chain", () => ({
+  useProgram: () => ({}),
+  useSigner: () => null,
+  requireSigner: () => {
+    throw new Error("no wallet");
+  },
+  useOwnedCards: () => ({
+    data: [],
+    loading: false,
+    error: undefined,
+    refresh: () => Promise.resolve(),
+  }),
+  userMessage: () => "error",
+}));
+vi.mock("@/components/hooks/use-match", () => ({
+  useChainClock: () => ({ now: 1_000, offset: 0 }),
+  useMatch: () => mocks.live,
+  usePrices: () => ({ latest: [], history: [] }),
+}));
+vi.mock("@/components/hooks/use-poll", () => ({
+  usePoll: () => ({
+    data: undefined,
+    loading: false,
+    error: undefined,
+    refresh: () => Promise.resolve(),
+  }),
+}));
+vi.mock("@/components/lobby/match-lists", () => ({
+  JoinDialog: () => null,
+}));
+vi.mock("@/components/match/proof-panel", () => ({
+  ProofPanel: () => <div data-testid="proof" />,
+}));
+vi.mock("@/components/wallet/wallet-button", () => ({
+  shortKey: (key: string) => key.slice(0, 4) + "…" + key.slice(-4),
+  WalletButton: () => <button type="button">Connect wallet</button>,
+}));
+
+const pending = { card: 0, direction: 0, state: 0 };
+
+function fakeMatch(overrides: Partial<MatchView> = {}): MatchView {
+  const zeroPrices = [0n, 0n, 0n, 0n, 0n, 0n];
+  const player = Keypair.generate().publicKey;
+  const opponent = Keypair.generate().publicKey;
+  return {
+    address: Keypair.generate().publicKey,
+    creator: player,
+    nonce: 1n,
+    matchId: 9n,
+    status: "active",
+    validator: PublicKey.default,
+    invited: PublicKey.default,
+    stakeLamports: 0n,
+    windowSecs: 20,
+    createdAt: 1_000,
+    players: [player, opponent],
+    sessionKeys: [PublicKey.default, PublicKey.default],
+    loadouts: [
+      [
+        { mint: Keypair.generate().publicKey, asset: 0, rarity: 0 },
+        { mint: Keypair.generate().publicKey, asset: 1, rarity: 0 },
+        { mint: Keypair.generate().publicKey, asset: 2, rarity: 0 },
+      ],
+      [
+        { mint: Keypair.generate().publicKey, asset: 0, rarity: 0 },
+        { mint: Keypair.generate().publicKey, asset: 1, rarity: 0 },
+        { mint: Keypair.generate().publicKey, asset: 2, rarity: 0 },
+      ],
+    ],
+    seed: new Uint8Array(32),
+    vrfRequestedAt: 0,
+    delegatedAt: 1,
+    events: [0, 0, 0],
+    round: 0,
+    phase: "commit",
+    phaseDeadline: 1_030,
+    windowEnd: 0,
+    commitments: [new Uint8Array(32), new Uint8Array(32)],
+    committed: [false, false],
+    moves: [
+      [pending, pending, pending],
+      [pending, pending, pending],
+    ],
+    startPrices: [zeroPrices, zeroPrices, zeroPrices],
+    endPrices: [zeroPrices, zeroPrices, zeroPrices],
+    roundPnl: [
+      [0, 0, 0],
+      [0, 0, 0],
+    ],
+    totals: [0, 0],
+    roundWins: [0, 0],
+    cardsUsed: [0, 0],
+    winner: 255,
+    finishedAt: 0,
+    settled: false,
+    rewardClaimed: false,
+    ...overrides,
+  };
+}
+
+beforeEach(() => {
+  window.localStorage.clear();
+  mocks.publicKey = null;
+  mocks.arena = undefined;
+  mocks.rewardEligible = () => true;
+  mocks.live = {
+    match: null,
+    location: "loading",
+    validator: null,
+    live: true,
+    version: 1,
+  };
+});
+
+describe("MatchRoom", () => {
+  it("shows the stored move that matches the commitment, not a newer failed retry", async () => {
+    const match = fakeMatch();
+    const player = match.players[0];
+    const session = createSession(window.localStorage, match.address);
+    const matching = {
+      card: 0,
+      direction: 0,
+      salt: new Uint8Array(32).fill(1),
+    };
+    const stale = { card: 1, direction: 1, salt: new Uint8Array(32).fill(2) };
+    saveMove(window.localStorage, match.address, 0, matching);
+    saveMove(window.localStorage, match.address, 0, stale);
+    const hash = await commitmentHash(
+      match.address,
+      0,
+      0,
+      matching.card,
+      matching.direction,
+      matching.salt,
+    );
+    mocks.publicKey = player;
+    mocks.live = {
+      match: {
+        ...match,
+        phase: "window",
+        windowEnd: 2_000,
+        sessionKeys: [session.publicKey, PublicKey.default],
+        commitments: [hash, new Uint8Array(32)],
+        committed: [true, false],
+      },
+      location: "delegated",
+      validator: null,
+      live: true,
+      version: 1,
+    };
+
+    render(<MatchRoom address={match.address.toBase58()} />);
+    await waitFor(() => {
+      const arena = mocks.arena as {
+        seats: { status: string }[];
+      };
+      expect(arena?.seats[1]?.status).toBe("SOL long · position open");
+    });
+  });
+
+  it("does not offer a reward claim for a walkover win", () => {
+    const match = fakeMatch({ status: "finished", phase: "done", round: 2 });
+    const player = match.players[0];
+    mocks.publicKey = player;
+    mocks.rewardEligible = () => false;
+    mocks.live = {
+      match: {
+        ...match,
+        settled: true,
+        winner: 0,
+        moves: [
+          [pending, pending, pending],
+          [pending, pending, pending],
+        ],
+      },
+      location: "base",
+      validator: null,
+      live: true,
+      version: 1,
+    };
+
+    render(<MatchRoom address={match.address.toBase58()} />);
+    expect(
+      screen.queryByRole("button", { name: "Claim reward card" }),
+    ).toBeNull();
+    expect(
+      screen.getByText(
+        /A reward card needs a decisive match in which both players revealed a move/,
+      ),
+    ).toBeInTheDocument();
+  });
+});
