@@ -145,6 +145,8 @@ export function Lobby() {
       <Onboarding
         profile={profile.data ?? null}
         balance={balance.data}
+        balanceError={balance.error}
+        onRefreshBalance={balance.refresh}
         onFunded={balance.refresh}
         onDone={async () => {
           // RPC reads can trail a confirmed transaction by a moment: wait for the cards.

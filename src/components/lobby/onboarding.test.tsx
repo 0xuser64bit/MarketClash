@@ -84,6 +84,25 @@ describe("Onboarding", () => {
     ).toBeDisabled();
   });
 
+  it("offers a retry when the balance read failed", () => {
+    const refresh = vi.fn(() => Promise.resolve());
+    render(
+      <Onboarding
+        profile={null}
+        balance={undefined}
+        balanceError={new Error("RPC down")}
+        onRefreshBalance={refresh}
+        onFunded={() => Promise.resolve()}
+        onDone={() => Promise.resolve()}
+      />,
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      /Could not read your balance/,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+
   it("asks the faucet first when the wallet is below the minimum", async () => {
     const onFunded = vi.fn(() => Promise.resolve());
     const onDone = vi.fn(() => Promise.resolve());

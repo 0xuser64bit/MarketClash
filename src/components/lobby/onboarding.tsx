@@ -77,12 +77,16 @@ const ONBOARDING_MIN_LAMPORTS = 0.05 * LAMPORTS_PER_SOL;
 export function Onboarding({
   profile,
   balance,
+  balanceError,
+  onRefreshBalance,
   onFunded,
   onDone,
 }: {
   /** The profile the lobby already read; null when the wallet has none yet. */
   profile: ProfileView | null;
   balance: number | undefined;
+  balanceError?: unknown;
+  onRefreshBalance?: () => Promise<void>;
   onFunded: () => Promise<void>;
   onDone: () => Promise<void>;
 }) {
@@ -92,6 +96,7 @@ export function Onboarding({
   const [error, setError] = useState<unknown>(null);
   const hasProfile = profile !== null;
   const checkingBalance = balance === undefined;
+  const balanceFailed = checkingBalance && Boolean(balanceError);
 
   const run = async () => {
     if (checkingBalance) return;
@@ -140,17 +145,27 @@ export function Onboarding({
             free devnet SOL.
           </p>
         )}
+        {balanceFailed && (
+          <p role="alert" className="text-sm leading-relaxed text-loss">
+            Could not read your balance. Try again to check it.
+          </p>
+        )}
         <Button
           size="lg"
-          onClick={() => void run()}
-          disabled={busy !== null || checkingBalance}
+          onClick={() => {
+            if (balanceFailed) void onRefreshBalance?.();
+            else void run();
+          }}
+          disabled={busy !== null || (checkingBalance && !balanceFailed)}
         >
           {busy ??
-            (checkingBalance
-              ? "Checking balance…"
-              : hasProfile
-                ? "Claim starter cards"
-                : "Create profile & claim cards")}
+            (balanceFailed
+              ? "Try again"
+              : checkingBalance
+                ? "Checking balance…"
+                : hasProfile
+                  ? "Claim starter cards"
+                  : "Create profile & claim cards")}
         </Button>
         {signer && (
           <SigningNote
