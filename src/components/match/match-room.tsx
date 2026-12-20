@@ -140,7 +140,9 @@ export function MatchRoom({ address }: { address: string }) {
     match?.sessionKeys[seat].equals(session.publicKey) === true;
 
   // A pick belongs to one round: a new round (or status) starts with nothing selected.
-  const roundKey = match ? `${match.status}:${match.round}` : "";
+  const roundKey = match
+    ? `${match.address.toBase58()}:${match.status}:${match.round}`
+    : "";
   const [pick, setPick] = useState<{
     key: string;
     card: number | null;
@@ -437,7 +439,6 @@ export function MatchRoom({ address }: { address: string }) {
     );
   }
 
-  const now = clock.now ?? 0;
   const canCommit =
     actionable &&
     seat !== null &&
@@ -446,12 +447,12 @@ export function MatchRoom({ address }: { address: string }) {
     !match.committed[seat];
   const played = seat === null ? new Set<number>() : playedMask(match, seat);
   const timeLeft =
-    match.status === "active"
+    match.status === "active" && clock.now !== null
       ? Math.max(
           0,
           Math.ceil(
             (match.phase === "window" ? match.windowEnd : match.phaseDeadline) -
-              now,
+              clock.now,
           ),
         )
       : null;

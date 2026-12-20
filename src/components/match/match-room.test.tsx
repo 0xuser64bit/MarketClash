@@ -1,5 +1,5 @@
 import { Keypair, PublicKey } from "@solana/web3.js";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { MatchView } from "@/chain/client";
 import { commitmentHash } from "@/chain/commitment";
@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => ({
   },
   arena: undefined as unknown,
   rewardEligible: (() => true) as () => boolean,
+  clock: { now: 1_000 as number | null, offset: 0 },
 }));
 
 vi.mock("next/link", () => ({
@@ -87,7 +88,7 @@ vi.mock("@/components/hooks/use-chain", () => ({
   userMessage: () => "error",
 }));
 vi.mock("@/components/hooks/use-match", () => ({
-  useChainClock: () => ({ now: 1_000, offset: 0 }),
+  useChainClock: () => mocks.clock,
   useMatch: () => mocks.live,
   usePrices: () => ({ latest: [], history: [] }),
 }));
@@ -177,6 +178,7 @@ beforeEach(() => {
   mocks.publicKey = null;
   mocks.arena = undefined;
   mocks.rewardEligible = () => true;
+  mocks.clock = { now: 1_000, offset: 0 };
   mocks.live = {
     match: null,
     location: "loading",
@@ -187,6 +189,30 @@ beforeEach(() => {
 });
 
 describe("MatchRoom", () => {
+  it("hides the commit timer until chain time is known", () => {
+    const match = fakeMatch();
+    const player = match.players[0];
+    const session = createSession(window.localStorage, match.address);
+    mocks.publicKey = player;
+    mocks.clock = { now: null, offset: 0 };
+    mocks.live = {
+      match: {
+        ...match,
+        sessionKeys: [session.publicKey, PublicKey.default],
+      },
+      location: "delegated",
+      validator: null,
+      live: true,
+      version: 1,
+    };
+
+    render(<MatchRoom address={match.address.toBase58()} />);
+    expect(
+      screen.getByRole("button", { name: "Pick a card and a side" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/to commit/)).toBeNull();
+  });
+
   it("shows the stored move that matches the commitment, not a newer failed retry", async () => {
     const match = fakeMatch();
     const player = match.players[0];
@@ -230,6 +256,45 @@ describe("MatchRoom", () => {
       };
       expect(arena?.seats[1]?.status).toBe("SOL long · position open");
     });
+  });
+
+  it("clears the card pick when the room switches to another match", () => {
+    const first = fakeMatch();
+    const second = fakeMatch();
+    const firstSession = createSession(window.localStorage, first.address);
+    const secondSession = createSession(window.localStorage, second.address);
+    mocks.publicKey = first.players[0];
+    mocks.live = {
+      match: {
+        ...first,
+        sessionKeys: [firstSession.publicKey, PublicKey.default],
+      },
+      location: "delegated",
+      validator: null,
+      live: true,
+      version: 1,
+    };
+
+    const { rerender } = render(
+      <MatchRoom address={first.address.toBase58()} />,
+    );
+    const card = () => screen.getByRole("radio", { name: "BTC Common, 20×" });
+    fireEvent.click(card());
+    expect(card()).toBeChecked();
+
+    mocks.publicKey = second.players[0];
+    mocks.live = {
+      match: {
+        ...second,
+        sessionKeys: [secondSession.publicKey, PublicKey.default],
+      },
+      location: "delegated",
+      validator: null,
+      live: true,
+      version: 2,
+    };
+    rerender(<MatchRoom address={second.address.toBase58()} />);
+    expect(card()).not.toBeChecked();
   });
 
   it("does not offer a reward claim for a walkover win", () => {
