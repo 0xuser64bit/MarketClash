@@ -48,7 +48,8 @@ export function CreateMatch({ cards }: { cards: readonly OwnedCard[] }) {
     HOUSE_BOT ? "house" : "open",
   );
   const [invite, setInvite] = useState("");
-  const [validator, setValidator] = useState<{
+  const [measured, setMeasured] = useState<{
+    key: string;
     v: ErValidator;
     ms: number | null;
   } | null>(null);
@@ -61,16 +62,28 @@ export function CreateMatch({ cards }: { cards: readonly OwnedCard[] }) {
       ? ER_VALIDATORS.filter((v) => list.some((k) => k.equals(v.identity)))
       : ER_VALIDATORS;
   }, [config.data]);
+  const allowedKey = allowed.map((v) => v.id).join(",");
+  const noValidators = config.data !== undefined && allowed.length === 0;
+  const validator =
+    !noValidators && measured?.key === allowedKey
+      ? { v: measured.v, ms: measured.ms }
+      : null;
 
   useEffect(() => {
+    if (allowed.length === 0) return;
     let cancelled = false;
-    void nearestValidator(allowed).then(({ validator: v, latencies }) => {
-      if (!cancelled) setValidator({ v, ms: latencies[v.id] ?? null });
-    });
+    void nearestValidator(allowed)
+      .then(({ validator: v, latencies }) => {
+        if (!cancelled)
+          setMeasured({ key: allowedKey, v, ms: latencies[v.id] ?? null });
+      })
+      .catch(() => {
+        if (!cancelled) setMeasured(null);
+      });
     return () => {
       cancelled = true;
     };
-  }, [allowed]);
+  }, [allowed, allowedKey]);
 
   const houseMatch = opponent === "house";
   const effectiveStake = houseMatch ? 0n : stake;
@@ -89,6 +102,7 @@ export function CreateMatch({ cards }: { cards: readonly OwnedCard[] }) {
   const ready =
     loadout.length === RULES.loadoutSize &&
     validator !== null &&
+    !noValidators &&
     (opponent !== "invite" || inviteKey !== null);
 
   const submit = async (event: React.FormEvent) => {
@@ -247,6 +261,11 @@ export function CreateMatch({ cards }: { cards: readonly OwnedCard[] }) {
               <span className="text-ink-3">Finding the nearest rollup…</span>
             )}
           </p>
+          {noValidators && (
+            <p role="alert" className="text-sm leading-relaxed text-loss">
+              No rollup validator is available for new matches.
+            </p>
+          )}
           <div>
             <Button type="submit" size="lg" disabled={!ready || busy}>
               {busy

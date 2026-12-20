@@ -90,6 +90,13 @@ describe("nearestValidator", () => {
     }
     expect((await nearestValidator()).validator.id).toBe("us");
   });
+
+  it("returns the default with no latencies when no validator is allowed", async () => {
+    await expect(nearestValidator([])).resolves.toEqual({
+      validator: expect.objectContaining({ id: "us" }),
+      latencies: {},
+    });
+  });
 });
 
 describe("assertTestCluster", () => {

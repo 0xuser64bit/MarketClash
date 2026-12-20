@@ -63,6 +63,9 @@ export async function measureLatency(validator: ErValidator): Promise<number> {
 export async function nearestValidator(
   candidates: readonly ErValidator[] = ER_VALIDATORS,
 ): Promise<{ validator: ErValidator; latencies: Record<string, number> }> {
+  if (candidates.length === 0) {
+    return { validator: DEFAULT_VALIDATOR, latencies: {} };
+  }
   const results = await Promise.all(
     candidates.map(async (v) => {
       try {
