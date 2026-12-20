@@ -9,6 +9,8 @@ const hooks = vi.hoisted(() => ({
   cards: { data: undefined, loading: false } as {
     data: OwnedCard[] | undefined;
     loading: boolean;
+    error?: unknown;
+    refresh?: () => Promise<void>;
   },
 }));
 
@@ -65,6 +67,23 @@ describe("Collection", () => {
     expect(
       screen.getByRole("link", { name: "Claim your starter deck" }),
     ).toHaveAttribute("href", "/play");
+  });
+
+  it("reports a failed card read with a retry instead of an empty binder", () => {
+    const refresh = vi.fn(() => Promise.resolve());
+    hooks.cards = {
+      data: undefined,
+      loading: false,
+      error: new Error("RPC down"),
+      refresh,
+    };
+    render(<Collection />);
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      /Could not read your cards/,
+    );
+    expect(screen.queryByText("No cards yet.")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(refresh).toHaveBeenCalledOnce();
   });
 
   it("files cards by printing grade, with counts and an empty grade explained", () => {

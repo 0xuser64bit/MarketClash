@@ -11,6 +11,8 @@ import {
   useProgram,
 } from "@/components/hooks/use-chain";
 import { usePoll } from "@/components/hooks/use-poll";
+import { Button } from "@/components/ui/button";
+import { Notice } from "@/components/ui/notice";
 import { WalletButton } from "@/components/wallet/wallet-button";
 import { env } from "@/env";
 import { RULES, formatPnl } from "@/lib/rules";
@@ -108,6 +110,31 @@ export function Lobby() {
       <p className="text-ink-3" aria-live="polite">
         Reading your profile from Solana…
       </p>
+    );
+  }
+
+  if ((profile.error && !profile.data) || (cards.error && !cards.data)) {
+    return (
+      <Notice
+        tone="error"
+        title="Could not read your player account"
+        actions={
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => {
+              void profile.refresh();
+              void cards.refresh();
+            }}
+          >
+            Try again
+          </Button>
+        }
+      >
+        <p>
+          Solana did not answer. Your cards and matches are onchain and safe.
+        </p>
+      </Notice>
     );
   }
 

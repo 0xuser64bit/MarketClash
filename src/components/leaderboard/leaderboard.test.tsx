@@ -1,5 +1,5 @@
 import { Keypair } from "@solana/web3.js";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ProfileView } from "@/chain/client";
 import { Leaderboard, rankProfiles } from "./leaderboard";
@@ -8,6 +8,8 @@ const hooks = vi.hoisted(() => ({
   profiles: { data: undefined, loading: true } as {
     data: ProfileView[] | undefined;
     loading: boolean;
+    error?: unknown;
+    refresh?: () => Promise<void>;
   },
   wallet: null as ProfileView["authority"] | null,
 }));
@@ -86,6 +88,23 @@ describe("Leaderboard", () => {
     expect(rows[1]).toHaveAttribute("aria-current", "true");
     expect(rows[2]).not.toHaveAttribute("aria-current");
     expect(within(rows[1] as HTMLElement).getByText("01")).toBeInTheDocument();
+  });
+
+  it("reports a failed profile read with a retry instead of an empty board", () => {
+    const refresh = vi.fn(() => Promise.resolve());
+    hooks.profiles = {
+      data: undefined,
+      loading: false,
+      error: new Error("RPC down"),
+      refresh,
+    };
+    render(<Leaderboard />);
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      /Could not read the leaderboard/,
+    );
+    expect(screen.queryByText(/No ranked matches yet/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(refresh).toHaveBeenCalledOnce();
   });
 
   it("points an empty board at the lobby", () => {

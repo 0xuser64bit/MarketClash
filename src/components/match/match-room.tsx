@@ -707,7 +707,34 @@ function JoinFromRoom({
 }) {
   const { publicKey } = useWallet();
   const cards = useOwnedCards(publicKey);
-  if (!cards.data) return null;
+  if (!cards.data) {
+    return (
+      <Modal label="Join" onClose={onClose} className="max-w-md">
+        {cards.error ? (
+          <div className="flex flex-col gap-4">
+            <h2 className="font-serif text-2xl leading-tight">
+              Could not read your cards
+            </h2>
+            <p className="text-sm leading-relaxed text-ink-2">
+              Solana did not answer. Your cards are onchain and safe.
+            </p>
+            <div className="flex flex-wrap gap-3">
+              <Button variant="secondary" onClick={() => void cards.refresh()}>
+                Try again
+              </Button>
+              <Button variant="quiet" onClick={onClose}>
+                Close
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <p aria-live="polite" className="text-sm text-ink-3">
+            Reading your cards from Solana…
+          </p>
+        )}
+      </Modal>
+    );
+  }
   if (cards.data.length < RULES.loadoutSize) {
     return (
       <Modal label="Join" onClose={onClose} className="max-w-md">

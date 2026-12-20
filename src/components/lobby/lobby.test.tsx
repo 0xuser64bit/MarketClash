@@ -1,14 +1,20 @@
 import { Keypair, LAMPORTS_PER_SOL, type PublicKey } from "@solana/web3.js";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ProfileView } from "@/chain/client";
 import { Lobby } from "./lobby";
 
-type Polled = { data: unknown; loading: boolean; refresh: () => Promise<void> };
-const polled = (data: unknown, loading = false): Polled => ({
+type Polled = {
+  data: unknown;
+  loading: boolean;
+  error?: unknown;
+  refresh: () => Promise<void>;
+};
+const polled = (data: unknown, loading = false, error?: unknown): Polled => ({
   data,
   loading,
-  refresh: () => Promise.resolve(),
+  error,
+  refresh: vi.fn(() => Promise.resolve()),
 });
 
 const hooks = vi.hoisted(() => ({
@@ -102,6 +108,17 @@ describe("Lobby", () => {
     render(<Lobby />);
     expect(screen.getByText("Onboarding")).toBeInTheDocument();
     expect(screen.queryByText("Create match")).toBeNull();
+  });
+
+  it("shows a retry state instead of onboarding when the profile read fails", () => {
+    hooks.profile = polled(undefined, false, new Error("RPC down"));
+    render(<Lobby />);
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      /Could not read your player account/,
+    );
+    expect(screen.queryByText("Onboarding")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(hooks.profile.refresh).toHaveBeenCalledOnce();
   });
 
   it("shows stats, matches and the faucet hint once onboarded", () => {

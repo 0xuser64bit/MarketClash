@@ -7,7 +7,8 @@ import type { OwnedCard } from "@/chain/client";
 import { addressUrl } from "@/chain/explorer";
 import { CardImage } from "@/components/cards/card-image";
 import { useOwnedCards } from "@/components/hooks/use-chain";
-import { buttonClass } from "@/components/ui/button";
+import { Button, buttonClass } from "@/components/ui/button";
+import { Notice } from "@/components/ui/notice";
 import { Segmented } from "@/components/ui/segmented";
 import { WalletButton } from "@/components/wallet/wallet-button";
 import { RARITIES, REWARD_ODDS, asset, rarity } from "@/lib/rules";
@@ -55,6 +56,25 @@ export function Collection() {
         Reading your cards from Solana…
       </p>
     );
+  if (cards.error && !cards.data) {
+    return (
+      <Notice
+        tone="error"
+        title="Could not read your cards"
+        actions={
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => void cards.refresh()}
+          >
+            Try again
+          </Button>
+        }
+      >
+        <p>Solana did not answer. Your cards are onchain and safe.</p>
+      </Notice>
+    );
+  }
   const owned = sortCards(cards.data ?? []);
   if (owned.length === 0) {
     return (

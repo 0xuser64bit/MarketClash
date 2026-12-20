@@ -4,7 +4,8 @@ import { useWallet } from "@solana/wallet-adapter-react";
 import Link from "next/link";
 import type { ProfileView } from "@/chain/client";
 import { useProfiles } from "@/components/hooks/use-chain";
-import { buttonClass } from "@/components/ui/button";
+import { Button, buttonClass } from "@/components/ui/button";
+import { Notice } from "@/components/ui/notice";
 import { env } from "@/env";
 import { shortKey } from "@/lib/format";
 import { formatPnl } from "@/lib/rules";
@@ -33,6 +34,25 @@ export function Leaderboard() {
         Loading players…
       </p>
     );
+  if (profiles.error && !profiles.data) {
+    return (
+      <Notice
+        tone="error"
+        title="Could not read the leaderboard"
+        actions={
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => void profiles.refresh()}
+          >
+            Try again
+          </Button>
+        }
+      >
+        <p>Solana did not answer. Ratings and records are onchain and safe.</p>
+      </Notice>
+    );
+  }
   const ranked = rankProfiles(profiles.data ?? []);
   if (ranked.length === 0)
     return (
