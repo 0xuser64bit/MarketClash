@@ -18,3 +18,7 @@ AGENTS.md
 .claude/skills/solana-dev/
 .claude/skills/vercel-react-best-practices/
 .claude/skills/web-design-guidelines/
+
+# Playwright CLI browser-test artifacts
+.playwright-cli/
+output/

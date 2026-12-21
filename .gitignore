@@ -43,3 +43,7 @@ CLAUDE.local.md
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# Playwright CLI browser-test artifacts
+.playwright-cli/
+output/
