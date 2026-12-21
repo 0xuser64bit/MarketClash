@@ -22,8 +22,9 @@ and the game works without it. Adding any other service requires an ADR.
 
 ```
 src/
-  app/           Next.js routes: / (landing), /play, /match/[address], /leaderboard,
-                 /profile (record, your matches and the collection; /collection redirects here)
+  app/           Next.js routes: / (landing), /play, /match/[address] (and its
+                 /match/[address]/proof), /leaderboard, /profile (record, your matches
+                 and the collection; /collection redirects here)
   components/    React components
     game/          game-host.tsx mounts the Phaser runtime
     match/         the match room and arena-model.ts (MatchView -> ArenaState, pure)

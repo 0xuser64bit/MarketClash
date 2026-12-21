@@ -43,15 +43,15 @@ the other.
 
 ## What is in the product
 
-| Area        | What exists                                                                                                    |
-| ----------- | -------------------------------------------------------------------------------------------------------------- |
-| Cards       | 6 assets (SOL, BTC, ETH, BONK, WIF, JUP) × 4 rarities, Token-2022 NFTs with onchain metadata and art           |
-| Lobby       | Onboarding, nearest-ER selection by measured latency, open, invite and house-bot matches, stakes, your matches |
-| Match       | Phaser arena (cards, live chart, timer, events, results), move controls, automatic reveal, onchain proof panel |
-| Proof       | Explorer links for every transaction, on Solana and on the ER, with measured latency per transaction           |
-| Collection  | Every card you own, with art, leverage, serial and origin (starter or reward), counted by rarity               |
-| Leaderboard | All profiles by rating, from the program's accounts                                                            |
-| House bot   | Always-on opponent on the team's VM ([ADR 0012](adr/0012-house-bot-opponent-service.md))                       |
+| Area        | What exists                                                                                                              |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Cards       | 6 assets (SOL, BTC, ETH, BONK, WIF, JUP) × 4 rarities, Token-2022 NFTs with onchain metadata and art                     |
+| Lobby       | Onboarding, nearest-ER selection by measured latency, open, invite and house-bot matches, stakes                         |
+| Match       | One column around the Phaser arena (cards, live chart, timer, events, results), the move rail under it, automatic reveal |
+| Proof       | Its own page per match: explorer links for every transaction, on Solana and on the ER, with measured latency             |
+| Profile     | Your record, every match you played and the collection: each card with art, leverage, serial and origin                  |
+| Leaderboard | All profiles by rating, from the program's accounts                                                                      |
+| House bot   | Always-on opponent on the team's VM ([ADR 0012](adr/0012-house-bot-opponent-service.md))                                 |
 
 ## Principles
 

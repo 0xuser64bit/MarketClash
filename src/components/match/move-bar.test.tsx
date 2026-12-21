@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { DIRECTION_SHORT, type Direction } from "@/lib/rules";
-import { MoveTicket, describeMove } from "./move-ticket";
+import { MoveBar, describeMove } from "./move-bar";
 
 const CARDS = [
   { asset: 0, rarity: 0 },
@@ -14,7 +14,7 @@ function Harness({ onLockIn }: { onLockIn: () => void }) {
   const [card, setCard] = useState<number | null>(null);
   const [direction, setDirection] = useState<Direction | null>(null);
   return (
-    <MoveTicket
+    <MoveBar
       round={1}
       rounds={3}
       cards={CARDS}
@@ -30,7 +30,7 @@ function Harness({ onLockIn }: { onLockIn: () => void }) {
   );
 }
 
-describe("MoveTicket", () => {
+describe("MoveBar", () => {
   it("restates the order on the button once a card and a side are chosen", () => {
     const onLockIn = vi.fn();
     render(<Harness onLockIn={onLockIn} />);
@@ -42,6 +42,10 @@ describe("MoveTicket", () => {
     ).toBeDisabled();
 
     fireEvent.click(screen.getByRole("radio", { name: "BTC Epic, 40×" }));
+    // The side fieldset names the card picked in the arena.
+    expect(
+      screen.getByRole("group", { name: /BTC 40× · call the side/ }),
+    ).toBeInTheDocument();
     const short = screen.getByRole("radio", { name: "Short" });
     expect(short).toHaveAccessibleDescription("Wins if the price falls");
     fireEvent.click(short);
@@ -61,7 +65,7 @@ describe("MoveTicket", () => {
 
   it("says it is locking in while the commit is in flight", () => {
     render(
-      <MoveTicket
+      <MoveBar
         round={0}
         rounds={3}
         cards={CARDS}

@@ -122,9 +122,6 @@ vi.mock("@/components/hooks/use-poll", () => ({
 vi.mock("@/components/lobby/match-lists", () => ({
   JoinDialog: () => null,
 }));
-vi.mock("@/components/match/proof-panel", () => ({
-  ProofPanel: () => <div data-testid="proof" />,
-}));
 vi.mock("@/components/wallet/wallet-button", () => ({
   shortKey: (key: string) => key.slice(0, 4) + "…" + key.slice(-4),
   WalletButton: () => <button type="button">Connect wallet</button>,

@@ -94,27 +94,27 @@ Three voices, all system fonts so builds stay offline (ADR 0002):
 
 ## Components
 
-| Component       | File                                      | Notes                                                                                        |
-| --------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `Button`        | `src/components/ui/button.tsx`            | `primary` (solid ink), `secondary`, `quiet`, `danger`                                        |
-| `Modal`         | `src/components/ui/modal.tsx`             | Native `<dialog>`, hairline border, `shadow-lift`                                            |
-| `SigningNote`   | `src/components/ui/signing-note.tsx`      | Cluster, fee payer and effect before every signature                                         |
-| `ErrorFallback` | `src/components/error-fallback.tsx`       | Digest only; reassures that onchain state is intact                                          |
-| `Wordmark`      | `src/components/site/wordmark.tsx`        | Rising price-line M on a hairline tape, then the serif name                                  |
-| `Loader`        | `src/components/site/loader.tsx`          | The mark plotting itself, page level only; sr-only status                                    |
-| `Reading`       | `src/components/site/loader.tsx`          | Panel-level wait: caps label over a sweeping hairline                                        |
-| `PageLoader`    | `src/components/site/page-loader.tsx`     | Small mark field in the content area; `PageGate` for data waits, `Splash` once on first load |
-| `NavLinks`      | `src/components/site/nav-links.tsx`       | `aria-current` on the section; wrap in `Suspense`                                            |
-| `Sparkline`     | `src/components/ui/sparkline.tsx`         | Real price data only; no axes; flat series sit mid-height                                    |
-| `CardImage`     | `src/components/cards/card-image.tsx`     | The printed card for a template, alt names grade and leverage                                |
-| `WalletButton`  | `src/components/wallet/wallet-button.tsx` | Picker dialog and account menu                                                               |
-| `Segmented`     | `src/components/ui/segmented.tsx`         | A few options, all visible: a radio group of joined segments                                 |
-| `Notice`        | `src/components/ui/notice.tsx`            | A state to act on, on a coloured left rule; errors are alerts                                |
-| `Panel`         | `src/components/lobby/panel.tsx`          | A named section: serif heading on a hairline, never a box                                    |
-| `CardPicker`    | `src/components/cards/card-picker.tsx`    | Checkboxes drawn as cards; picks lift, ring and number                                       |
-| `MoveTicket`    | `src/components/match/move-ticket.tsx`    | Card, side, and a button that restates the order                                             |
-| `ResultSlip`    | `src/components/match/result-slip.tsx`    | Serif result, each seat's total as a ledger line                                             |
-| `ProofPanel`    | `src/components/match/proof-panel.tsx`    | Where the match lives, and every transaction as a tape                                       |
+| Component       | File                                      | Notes                                                                                                   |
+| --------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `Button`        | `src/components/ui/button.tsx`            | `primary` (solid ink), `secondary`, `quiet`, `danger`                                                   |
+| `Modal`         | `src/components/ui/modal.tsx`             | Native `<dialog>`, hairline border, `shadow-lift`                                                       |
+| `SigningNote`   | `src/components/ui/signing-note.tsx`      | Cluster, fee payer and effect before every signature                                                    |
+| `ErrorFallback` | `src/components/error-fallback.tsx`       | Digest only; reassures that onchain state is intact                                                     |
+| `Wordmark`      | `src/components/site/wordmark.tsx`        | Rising price-line M on a hairline tape, then the serif name                                             |
+| `Loader`        | `src/components/site/loader.tsx`          | The mark plotting itself, page level only; sr-only status                                               |
+| `Reading`       | `src/components/site/loader.tsx`          | Panel-level wait: caps label over a sweeping hairline                                                   |
+| `PageLoader`    | `src/components/site/page-loader.tsx`     | Small mark field in the content area; `PageGate` for data waits, `Splash` once on first load            |
+| `NavLinks`      | `src/components/site/nav-links.tsx`       | `aria-current` on the section; wrap in `Suspense`                                                       |
+| `Sparkline`     | `src/components/ui/sparkline.tsx`         | Real price data only; no axes; flat series sit mid-height                                               |
+| `CardImage`     | `src/components/cards/card-image.tsx`     | The printed card for a template, alt names grade and leverage                                           |
+| `WalletButton`  | `src/components/wallet/wallet-button.tsx` | Picker dialog and account menu                                                                          |
+| `Segmented`     | `src/components/ui/segmented.tsx`         | A few options, all visible: a radio group of joined segments                                            |
+| `Notice`        | `src/components/ui/notice.tsx`            | A state to act on, on a coloured left rule; errors are alerts                                           |
+| `Panel`         | `src/components/lobby/panel.tsx`          | A named section: serif heading on a hairline, never a box                                               |
+| `CardPicker`    | `src/components/cards/card-picker.tsx`    | Checkboxes drawn as cards; picks lift, ring and number                                                  |
+| `MoveBar`       | `src/components/match/move-bar.tsx`       | The rail under the arena: the side, and a button that restates the order; cards are picked in the arena |
+| `ResultSlip`    | `src/components/match/result-slip.tsx`    | Serif result, each seat's total as a ledger line                                                        |
+| `ProofPanel`    | `src/components/match/proof-panel.tsx`    | Where the match lives, and every transaction as a tape; its own page at `/match/[address]/proof`        |
 
 ## Layout and shell
 
