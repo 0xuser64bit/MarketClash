@@ -27,9 +27,10 @@ export function Hero() {
               />
               Live on Solana
             </span>
-            <span aria-hidden className="text-paper/25">
-              /
+            <span className="text-paper/25 sm:hidden">
+              <span className="hidden sm:inline">/</span>
             </span>
+            <span className="text-paper/25 hidden sm:inline">/</span>
             <span>1v1 · Three cards · Three rounds</span>
           </p>
 

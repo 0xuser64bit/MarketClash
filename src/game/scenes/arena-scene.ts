@@ -125,7 +125,6 @@ class CardSlot {
   private readonly frame: Phaser.GameObjects.Graphics;
   private readonly art: Phaser.GameObjects.Image;
   private readonly back: Phaser.GameObjects.Graphics;
-  private readonly backMark: Phaser.GameObjects.Text;
   private readonly overlay: Phaser.GameObjects.Graphics;
   private readonly stampBack: Phaser.GameObjects.Graphics;
   private readonly symbol: Phaser.GameObjects.Text;
@@ -201,17 +200,6 @@ class CardSlot {
     ).setOrigin(0.5);
     this.back = scene.add.graphics().setVisible(false);
     this.drawBackPlate(this.back, w, h, Math.round(w * 0.08));
-    this.backMark = text(
-      scene,
-      w / 2,
-      h * 0.47,
-      Math.round(h * 0.24),
-      "serif",
-      "#a9802a",
-      "bold",
-    )
-      .setOrigin(0.5)
-      .setVisible(false);
     this.overlay = scene.add.graphics();
     this.stampBack = scene.add.graphics();
     const children: Phaser.GameObjects.GameObject[] = [
@@ -221,7 +209,6 @@ class CardSlot {
       this.leverage,
       this.grade,
       this.back,
-      this.backMark,
       this.overlay,
       this.stampBack,
       this.stamp,
@@ -275,7 +262,6 @@ class CardSlot {
   private applyFace(): void {
     const back = this.hasCard && (this.hidden || this.showBack);
     this.back.setVisible(back);
-    this.backMark.setVisible(back);
     this.art.setVisible(
       this.hasArt && this.hasCard && !this.hidden && !this.showBack,
     );
@@ -656,6 +642,18 @@ class CardSlot {
       g.lineBetween(xx, 9, xx, h - 9);
     g.lineStyle(1, DESK.foil, 0.6);
     g.strokeEllipse(w / 2, h / 2, w * 0.42, h * 0.2);
+    // The mark: a rising price line drawn as an M over the lattice.
+    const s = Math.min(w, h) * 0.32;
+    const cx = w / 2;
+    const cy = h / 2;
+    g.lineStyle(2, DESK.foil, 0.9);
+    g.beginPath();
+    g.moveTo(cx - s * 0.5, cy + s * 0.35);
+    g.lineTo(cx - s * 0.36, cy - s * 0.38);
+    g.lineTo(cx - s * 0.02, cy + s * 0.08);
+    g.lineTo(cx + s * 0.34, cy - s * 0.46);
+    g.lineTo(cx + s * 0.5, cy + s * 0.35);
+    g.strokePath();
   }
 
   private write(symbol: string, leverage: string, grade: string): void {

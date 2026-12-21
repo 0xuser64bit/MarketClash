@@ -310,52 +310,58 @@ export function MyMatches() {
             return (
               <li
                 key={key}
-                className="flex items-center gap-4 border-b border-line py-3 first:pt-0"
+                className="flex flex-col gap-2 border-b border-line py-3.5 first:pt-0 last:border-b-0 last:pb-0"
               >
-                <span
-                  className={`flex w-20 shrink-0 items-center gap-2 text-sm ${TONE[summary.tone]}`}
-                >
-                  {summary.tone === "live" && (
-                    <span
-                      aria-hidden
-                      className="size-1.5 rounded-full bg-gain"
-                    />
-                  )}
-                  {summary.status}
-                </span>
-                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="truncate text-sm text-ink">
-                    vs {summary.opponent}
-                  </span>
-                  <span className="figure truncate text-xs text-ink-3">
-                    {formatSol(m.stakeLamports)} · {m.windowSecs} s
-                  </span>
-                </span>
-                {summary.totalCents !== null && (
+                <div className="flex items-baseline justify-between gap-3">
                   <span
-                    className={`figure text-sm ${summary.totalCents > 0 ? "text-gain" : summary.totalCents < 0 ? "text-loss" : "text-ink-2"}`}
+                    className={`flex items-center gap-2 text-sm ${TONE[summary.tone]}`}
                   >
-                    {formatPnl(summary.totalCents)}
+                    {summary.tone === "live" && (
+                      <span
+                        aria-hidden
+                        className="size-1.5 rounded-full bg-gain"
+                      />
+                    )}
+                    {summary.status}
                   </span>
-                )}
-                {mine && (
-                  <Button
-                    variant="danger"
-                    size="sm"
-                    onClick={() => void cancel(m)}
-                    disabled={busy === key}
-                    aria-label={`Cancel match ${shortKey(key)}`}
-                  >
-                    {busy === key ? "Cancelling…" : "Cancel"}
-                  </Button>
-                )}
-                <Link
-                  href={`/match/${key}`}
-                  className={buttonClass("quiet", "", "sm")}
-                  aria-label={`Open match ${shortKey(key)}`}
-                >
-                  Open →
-                </Link>
+                  {summary.totalCents !== null && (
+                    <span
+                      className={`figure text-sm ${summary.totalCents > 0 ? "text-gain" : summary.totalCents < 0 ? "text-loss" : "text-ink-2"}`}
+                    >
+                      {formatPnl(summary.totalCents)}
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="flex min-w-0 flex-col gap-0.5">
+                    <span className="truncate text-sm text-ink">
+                      vs {summary.opponent}
+                    </span>
+                    <span className="figure truncate text-xs text-ink-3">
+                      {formatSol(m.stakeLamports)} · {m.windowSecs} s
+                    </span>
+                  </span>
+                  <span className="flex shrink-0 items-center gap-1.5">
+                    {mine && (
+                      <Button
+                        variant="danger"
+                        size="sm"
+                        onClick={() => void cancel(m)}
+                        disabled={busy === key}
+                        aria-label={`Cancel match ${shortKey(key)}`}
+                      >
+                        {busy === key ? "Cancelling…" : "Cancel"}
+                      </Button>
+                    )}
+                    <Link
+                      href={`/match/${key}`}
+                      className={buttonClass("quiet", "", "sm")}
+                      aria-label={`Open match ${shortKey(key)}`}
+                    >
+                      Open →
+                    </Link>
+                  </span>
+                </div>
               </li>
             );
           })}
