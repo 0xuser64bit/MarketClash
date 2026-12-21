@@ -76,6 +76,30 @@ describe("CreateMatch", () => {
     expect(createMatch).toHaveBeenCalledOnce();
   });
 
+  it("releases the button after a successful submit", async () => {
+    // The match page push can leave this page alive in the router cache; a button
+    // still showing "Waiting for wallet…" on the way back is the bug.
+    mocks.signer = {
+      publicKey: Keypair.generate().publicKey,
+      signTransaction: () => Promise.reject(new Error("unused")),
+    };
+    mocks.nearestValidator.mockResolvedValue({
+      validator: ER_VALIDATORS[0],
+      latencies: { us: 10 },
+    });
+    vi.mocked(createMatch).mockResolvedValue({
+      address: Keypair.generate().publicKey,
+    } as Awaited<ReturnType<typeof createMatch>>);
+    render(<CreateMatch cards={[card(0), card(1), card(2)]} />);
+    const button = await screen.findByRole("button", { name: "Create match" });
+    fireEvent.submit(button.closest("form") as HTMLFormElement);
+    await screen.findByRole("button", { name: "Waiting for wallet…" });
+    const released = await screen.findByRole("button", {
+      name: "Create match",
+    });
+    expect(released).toBeEnabled();
+  });
+
   it("rejects inviting the connected wallet itself", () => {
     const wallet = Keypair.generate().publicKey;
     mocks.signer = {

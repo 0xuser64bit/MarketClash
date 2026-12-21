@@ -141,6 +141,10 @@ export function CreateMatch({ cards }: { cards: readonly OwnedCard[] }) {
         },
       );
       router.push(`/match/${address.toBase58()}`);
+      // The push does not always unmount this page: the router cache can keep the
+      // lobby's React tree alive and restore it on the way back, so clear busy here
+      // or the restored button looks stuck on "Waiting for wallet…".
+      setBusy(false);
     } catch (err) {
       setError(err);
       setBusy(false);

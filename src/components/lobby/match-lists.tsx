@@ -145,6 +145,8 @@ export function JoinDialog({
         loadout,
       );
       router.push(`/match/${match.address.toBase58()}`);
+      // As in CreateMatch: a cached page can survive the push, so busy must not.
+      setBusy(false);
     } catch (err) {
       setError(err);
       setBusy(false);

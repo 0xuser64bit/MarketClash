@@ -1,12 +1,14 @@
 import { Keypair, PublicKey } from "@solana/web3.js";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { MatchView } from "@/chain/client";
-import { MyMatches } from "./match-lists";
+import type { MatchView, OwnedCard } from "@/chain/client";
+import { joinMatch } from "@/chain/lobby";
+import { JoinDialog, MyMatches } from "./match-lists";
 
 const mocks = vi.hoisted(() => ({
   publicKey: null as PublicKey | null,
   localMatches: [] as { view: MatchView; location: "base" | "delegated" }[],
+  signer: null as { publicKey: PublicKey } | null,
 }));
 
 vi.mock("next/link", () => ({
@@ -49,9 +51,10 @@ vi.mock("@/components/hooks/use-chain", () => ({
     refresh: vi.fn(),
   }),
   useProgram: () => ({}),
-  useSigner: () => null,
-  requireSigner: () => {
-    throw new Error("no wallet");
+  useSigner: () => mocks.signer,
+  requireSigner: (signer: unknown) => {
+    if (!signer) throw new Error("no wallet");
+    return signer;
   },
 }));
 vi.mock("@/components/hooks/use-poll", () => ({
@@ -101,9 +104,23 @@ const match = (players: [PublicKey, PublicKey]): MatchView =>
     rewardClaimed: false,
   }) as MatchView;
 
+const card = (asset: number): OwnedCard => ({
+  address: Keypair.generate().publicKey,
+  mint: Keypair.generate().publicKey,
+  tokenAccount: Keypair.generate().publicKey,
+  asset,
+  rarity: 0,
+  serial: BigInt(asset + 1),
+  origin: 0,
+  mintedBy: Keypair.generate().publicKey,
+  mintedAt: 0,
+});
+
 beforeEach(() => {
   mocks.publicKey = Keypair.generate().publicKey;
   mocks.localMatches = [];
+  mocks.signer = null;
+  vi.mocked(joinMatch).mockReset();
 });
 
 describe("MyMatches", () => {
@@ -120,5 +137,32 @@ describe("MyMatches", () => {
     render(<MyMatches />);
     expect(screen.getAllByRole("listitem")).toHaveLength(1);
     expect(screen.getByText("Live")).toBeInTheDocument();
+  });
+});
+
+describe("JoinDialog", () => {
+  it("releases the button after a successful join", async () => {
+    // The match page push can leave this page alive in the router cache; a button
+    // still showing "Waiting for wallet…" on the way back is the bug.
+    mocks.signer = { publicKey: mocks.publicKey as PublicKey };
+    vi.mocked(joinMatch).mockResolvedValue(undefined as never);
+    const m = match([
+      Keypair.generate().publicKey,
+      mocks.publicKey as PublicKey,
+    ]);
+    render(
+      <JoinDialog
+        match={m}
+        cards={[card(0), card(1), card(2)]}
+        onClose={() => {}}
+      />,
+    );
+    const button = screen.getByRole("button", { name: "Join and start" });
+    fireEvent.click(button);
+    await screen.findByRole("button", { name: "Waiting for wallet…" });
+    const released = await screen.findByRole("button", {
+      name: "Join and start",
+    });
+    expect(released).toBeEnabled();
   });
 });
