@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { MatchRoom } from "@/components/match/match-room";
+import { Loader } from "@/components/site/loader";
 
 export const metadata: Metadata = { title: "Match" };
 
@@ -17,7 +18,7 @@ export default function MatchPage({ params }: PageProps<"/match/[address]">) {
   return (
     <main className="shell flex flex-1 flex-col py-8 lg:py-10">
       <h1 className="sr-only">Match</h1>
-      <Suspense fallback={<p className="text-ink-3">Loading the match…</p>}>
+      <Suspense fallback={<Loader label="Loading the match…" />}>
         <Room params={params} />
       </Suspense>
     </main>

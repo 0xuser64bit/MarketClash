@@ -11,6 +11,7 @@ import {
   useProgram,
 } from "@/components/hooks/use-chain";
 import { usePoll } from "@/components/hooks/use-poll";
+import { Loader } from "@/components/site/loader";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { WalletButton } from "@/components/wallet/wallet-button";
@@ -106,11 +107,7 @@ export function Lobby() {
   }
 
   if (profile.loading || cards.loading) {
-    return (
-      <p className="text-ink-3" aria-live="polite">
-        Reading your profile from Solana…
-      </p>
-    );
+    return <Loader label="Reading your profile from Solana…" />;
   }
 
   if ((profile.error && !profile.data) || (cards.error && !cards.data)) {

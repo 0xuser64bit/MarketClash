@@ -23,6 +23,7 @@ import {
   useSigner,
 } from "@/components/hooks/use-chain";
 import { usePoll } from "@/components/hooks/use-poll";
+import { Loader } from "@/components/site/loader";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { SigningNote } from "@/components/ui/signing-note";
@@ -48,7 +49,7 @@ export function OpenMatches({ cards }: { cards: readonly OwnedCard[] }) {
         )
       }
     >
-      {open.loading && <p className="text-sm text-ink-3">Reading Solana…</p>}
+      {open.loading && <Loader label="Reading Solana…" size="sm" />}
       {!open.loading && visible.length === 0 && (
         <p className="text-sm leading-relaxed text-ink-3">
           Nobody is waiting right now. Create a match and anyone can take the

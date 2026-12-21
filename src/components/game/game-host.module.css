@@ -1,0 +1,44 @@
+/* The arena develops behind the loader: the loading card dissolves while the canvas
+   settles in. */
+
+.canvas {
+  opacity: 0;
+  transform: scale(0.995);
+  transition:
+    opacity 480ms var(--ease-out) 80ms,
+    transform 480ms var(--ease-out) 80ms;
+}
+
+.canvasReady {
+  opacity: 1;
+  transform: none;
+}
+
+.overlayLeaving {
+  pointer-events: none;
+  animation: arena-out 360ms var(--ease-out) both;
+}
+
+@keyframes arena-out {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.015);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .canvas {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .overlayLeaving {
+    animation: none;
+    opacity: 0;
+  }
+}

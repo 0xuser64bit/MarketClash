@@ -5,7 +5,7 @@ import type { ArenaState } from "@/game/arena-state";
 import type { CreateGameOptions, GameHandle } from "@/game/create-game";
 import { GameHost, type GameRuntimeLoader } from "./game-host";
 
-function fakeRuntime() {
+function fakeRuntime(ready: Promise<void> = Promise.resolve()) {
   const destroy = vi.fn(() => Promise.resolve());
   const setState = vi.fn();
   const createGame = vi.fn<(options: CreateGameOptions) => GameHandle>(
@@ -13,7 +13,7 @@ function fakeRuntime() {
       ({
         destroy,
         setState,
-        ready: Promise.resolve(),
+        ready,
       }) as unknown as GameHandle,
   );
   const loadRuntime: GameRuntimeLoader = () => Promise.resolve({ createGame });
@@ -31,10 +31,34 @@ describe("GameHost", () => {
         parent: screen.getByTestId("game-canvas-parent"),
       }),
     );
-    expect(screen.queryByText("Setting up the arena…")).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        screen.queryByText("Setting up the arena…"),
+      ).not.toBeInTheDocument(),
+    );
 
     unmount();
     expect(destroy).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the loading card until the renderer is ready, then clears it", async () => {
+    let boot: () => void = () => {};
+    const ready = new Promise<void>((resolve) => (boot = resolve));
+    const { createGame, loadRuntime } = fakeRuntime(ready);
+    render(<GameHost loadRuntime={loadRuntime} />);
+
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Setting up the arena…",
+    );
+    await waitFor(() => expect(createGame).toHaveBeenCalledTimes(1));
+    expect(screen.getByText("Setting up the arena…")).toBeInTheDocument();
+
+    boot();
+    await waitFor(() =>
+      expect(
+        screen.queryByText("Setting up the arena…"),
+      ).not.toBeInTheDocument(),
+    );
   });
 
   it("creates exactly one game under StrictMode's mount/unmount/mount", async () => {

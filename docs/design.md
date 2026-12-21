@@ -77,6 +77,11 @@ Three voices, all system fonts so builds stay offline (ADR 0002):
 - Shadow: a soft `shadow-card` under cards and the result slip, which sit on the desk;
   `shadow-lift` under dialogs and menus. Nothing else casts a shadow.
 - `animate-deal`: a card dealt onto the desk (560 ms, once). The only entrance animation.
+- Loading: the `Loader` plots the mark itself. A hairline tape draws in, the price line
+  traces the M with a live nib, then a short ink pulse keeps quoting along the finished
+  line. The arena shows the stacked card (mark, serif name, status) and dissolves it over
+  360 ms while the canvas settles in over 480 ms. This is the one looping motion; reduced
+  motion shows the completed mark without the pulse.
 - Easing: `ease-out`, redefined as `cubic-bezier(0.2, 0.7, 0.2, 1)` (Tailwind's default is
   flatter), 150 ms for state changes.
 - Focus: a 2 px ink outline, offset 2 px, on every focusable element.
@@ -90,6 +95,7 @@ Three voices, all system fonts so builds stay offline (ADR 0002):
 | `SigningNote`   | `src/components/ui/signing-note.tsx`      | Cluster, fee payer and effect before every signature          |
 | `ErrorFallback` | `src/components/error-fallback.tsx`       | Digest only; reassures that onchain state is intact           |
 | `Wordmark`      | `src/components/site/wordmark.tsx`        | Rising price-line M on a hairline tape, then the serif name   |
+| `Loader`        | `src/components/site/loader.tsx`          | The mark plotting itself; inline status or stacked arena card |
 | `NavLinks`      | `src/components/site/nav-links.tsx`       | `aria-current` on the section; wrap in `Suspense`             |
 | `Sparkline`     | `src/components/ui/sparkline.tsx`         | Real price data only; no axes; flat series sit mid-height     |
 | `CardImage`     | `src/components/cards/card-image.tsx`     | The printed card for a template, alt names grade and leverage |
@@ -106,9 +112,10 @@ Three voices, all system fonts so builds stay offline (ADR 0002):
 
 - **One column.** Every page sits in `shell`: at most 78 rem wide, with a 1.25 rem gutter
   (2 rem from 40 rem up). Pages lay out their own grids inside it.
-- **Header.** The mark (an M drawn as a price line) and the serif wordmark, the three
-  sections with the current one underlined at the header's rule, a gold `Devnet` label and
-  the wallet. On small screens the sections become a tab row under the header.
+- **Header.** The mark (an M drawn as a rising price line over a hairline tape) and the
+  serif wordmark, the three sections with the current one underlined at the header's
+  rule, a gold `Devnet` label and the wallet. On small screens the sections become a tab
+  row under the header.
 - **Wallet.** Disconnected, it is a `secondary` button in the header so the page keeps its
   one ink button; the picker leads with the guest wallet's one-line explanation.
   Connected, it is the key in monospace with a menu (copy, explorer, disconnect) that

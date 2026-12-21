@@ -4,6 +4,7 @@ import { useWallet } from "@solana/wallet-adapter-react";
 import Link from "next/link";
 import type { ProfileView } from "@/chain/client";
 import { useProfiles } from "@/components/hooks/use-chain";
+import { Loader } from "@/components/site/loader";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { env } from "@/env";
@@ -28,12 +29,7 @@ const pnlTone = (cents: number) =>
 export function Leaderboard() {
   const { publicKey } = useWallet();
   const profiles = useProfiles();
-  if (profiles.loading)
-    return (
-      <p aria-live="polite" className="text-ink-3">
-        Loading players…
-      </p>
-    );
+  if (profiles.loading) return <Loader label="Loading players…" />;
   if (profiles.error && !profiles.data) {
     return (
       <Notice
