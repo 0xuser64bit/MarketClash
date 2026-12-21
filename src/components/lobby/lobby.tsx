@@ -19,7 +19,7 @@ import { WalletButton } from "@/components/wallet/wallet-button";
 import { env } from "@/env";
 import { RULES } from "@/lib/rules";
 import { CreateMatch } from "./create-match";
-import { OpenMatches } from "./match-lists";
+import { MyMatches, OpenMatches } from "./match-lists";
 import { FaucetHint, Onboarding, StarterDeck } from "./onboarding";
 
 const HOUSE_BOT = env.NEXT_PUBLIC_HOUSE_BOT;
@@ -38,7 +38,10 @@ async function waitForCards(
   }
 }
 
-/** The play hub: onboarding, creating and joining matches, and your match history. */
+/**
+ * The play hub: onboarding when the wallet is new, then a table with the new-match
+ * builder on the left and the live lists (open seats, your matches) on the right.
+ */
 export function Lobby() {
   const { publicKey } = useWallet();
   const program = useProgram();
@@ -50,50 +53,60 @@ export function Lobby() {
     return (
       <section
         aria-labelledby="connect-title"
-        className="grid items-center gap-12 lg:grid-cols-2"
+        className="overflow-hidden rounded-sm border border-line-strong bg-raised"
       >
-        <div className="flex flex-col items-start gap-6">
-          <p className="caps">Step 1 of 2</p>
-          <h2
-            id="connect-title"
-            className="font-serif text-3xl leading-tight sm:text-4xl"
-          >
-            Connect to play
-          </h2>
-          <ol className="flex w-full max-w-lg flex-col border-t border-line">
-            {[
-              [
-                "Connect a wallet",
-                "The guest wallet needs no install. Phantom, Backpack or Solflare work too, switched to devnet.",
-              ],
-              [
-                "Claim three free cards",
-                "One signature mints SOL, BTC and ETH Commons into your wallet.",
-              ],
-              [
-                "Take a seat",
-                HOUSE_BOT
-                  ? "Play the house bot, which joins in seconds, or anyone in the lobby."
-                  : "Open a match for anyone in the lobby, or invite a wallet.",
-              ],
-            ].map(([title, body], i) => (
-              <li
-                key={title}
-                className="grid grid-cols-[2rem_1fr] gap-x-2 border-b border-line py-4"
-              >
-                <span className="figure text-sm text-ink-3">0{i + 1}</span>
-                <span className="flex flex-col gap-1">
-                  <span className="text-ink">{title}</span>
-                  <span className="text-sm leading-relaxed text-ink-3">
-                    {body}
+        <div className="grid items-center gap-10 p-6 sm:p-10 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12">
+          <div className="flex flex-col items-start gap-6">
+            <p className="caps">Step 1 of 2</p>
+            <h2
+              id="connect-title"
+              className="font-serif text-4xl leading-[1.02] tracking-[-0.02em] sm:text-5xl"
+            >
+              Connect to play
+            </h2>
+            <p className="max-w-md leading-relaxed text-ink-2">
+              Bring any Solana wallet, or open the guest wallet: it lives in
+              this browser and needs no install.
+            </p>
+            <ol className="flex w-full max-w-md flex-col border-t border-line">
+              {[
+                [
+                  "Connect",
+                  "Guest wallet is one click; Phantom, Backpack or Solflare work too.",
+                ],
+                [
+                  "Claim three cards",
+                  "One signature mints SOL, BTC and ETH Commons.",
+                ],
+                [
+                  "Take a seat",
+                  HOUSE_BOT
+                    ? "Play the house bot in seconds, or take an open seat."
+                    : "Open a match for anyone, or invite one wallet.",
+                ],
+              ].map(([title, body], i) => (
+                <li
+                  key={title}
+                  className="grid grid-cols-[2rem_1fr] gap-x-2 border-b border-line py-3.5"
+                >
+                  <span className="figure text-sm text-ink-3">0{i + 1}</span>
+                  <span className="flex flex-col gap-0.5">
+                    <span className="text-sm font-medium text-ink">
+                      {title}
+                    </span>
+                    <span className="text-sm leading-relaxed text-ink-3">
+                      {body}
+                    </span>
                   </span>
-                </span>
-              </li>
-            ))}
-          </ol>
-          <WalletButton />
+                </li>
+              ))}
+            </ol>
+            <WalletButton />
+          </div>
+          <div className="flex items-center justify-center py-2 lg:py-4">
+            <StarterDeck />
+          </div>
         </div>
-        <StarterDeck />
       </section>
     );
   }
@@ -152,7 +165,7 @@ export function Lobby() {
 
   const p = profile.data;
   return (
-    <div className="flex flex-col gap-12">
+    <div className="flex flex-col gap-8">
       {p && (
         <RecordStrip
           profile={p}
@@ -163,9 +176,12 @@ export function Lobby() {
       {balance.data !== undefined && balance.data < 0.02 * LAMPORTS_PER_SOL && (
         <FaucetHint onFunded={balance.refresh} />
       )}
-      <div className="flex max-w-3xl flex-col gap-14">
-        <OpenMatches cards={cards.data ?? []} />
+      <div className="grid items-start gap-12 lg:grid-cols-[minmax(0,1.32fr)_minmax(0,0.88fr)] lg:gap-12 xl:gap-16">
         <CreateMatch cards={cards.data ?? []} />
+        <div className="flex min-w-0 flex-col gap-10">
+          <OpenMatches cards={cards.data ?? []} />
+          <MyMatches />
+        </div>
       </div>
     </div>
   );

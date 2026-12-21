@@ -2,7 +2,7 @@
 
 import { PublicKey } from "@solana/web3.js";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import type { OwnedCard } from "@/chain/client";
 import { baseConnection, nearestValidator } from "@/chain/connections";
 import { createMatch } from "@/chain/lobby";
@@ -15,7 +15,6 @@ import {
   useSigner,
 } from "@/components/hooks/use-chain";
 import { Button } from "@/components/ui/button";
-import { Segmented, type SegmentedOption } from "@/components/ui/segmented";
 import { SigningNote } from "@/components/ui/signing-note";
 import { env } from "@/env";
 import { formatSol, shortKey } from "@/lib/format";
@@ -29,10 +28,67 @@ const HOUSE_BOT = env.NEXT_PUBLIC_HOUSE_BOT;
 type Opponent = "open" | "house" | "invite";
 
 const OPPONENT_HINT: Record<Opponent, string> = {
-  house: "Always online, joins in seconds. Free matches only.",
-  open: "Listed in the lobby until someone takes the seat.",
-  invite: "Only this wallet can take the seat.",
+  house: "Instant seat, free match.",
+  open: "Listed until someone joins.",
+  invite: "Only one wallet can take it.",
 };
+
+/** Joined radio chips for a small set of terms, all visible at once. */
+function Chips<T extends string>({
+  legend,
+  options,
+  value,
+  onChange,
+  disabled = false,
+  hint,
+}: {
+  legend: string;
+  options: readonly { value: T; label: string }[];
+  value: T;
+  onChange: (value: T) => void;
+  disabled?: boolean;
+  hint?: string;
+}) {
+  const name = useId();
+  const hintId = `${name}-hint`;
+  return (
+    <fieldset
+      disabled={disabled}
+      aria-describedby={hint ? hintId : undefined}
+      className="flex min-w-0 flex-col gap-2"
+    >
+      <legend className="caps mb-2">{legend}</legend>
+      <div
+        className="grid gap-1.5"
+        style={{
+          gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))`,
+        }}
+      >
+        {options.map((option) => (
+          <label
+            key={option.value}
+            className="relative flex h-10 cursor-pointer items-center justify-center rounded-sm border border-line-strong bg-ground px-2 text-[0.8125rem] font-medium whitespace-nowrap text-ink-2 transition-[color,background-color,border-color] duration-150 ease-out hover:border-ink-3 hover:text-ink has-checked:border-ink has-checked:bg-ink has-checked:text-ground has-focus-visible:z-10 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink has-disabled:cursor-not-allowed has-disabled:opacity-45"
+          >
+            <input
+              type="radio"
+              name={name}
+              value={option.value}
+              checked={value === option.value}
+              onChange={() => onChange(option.value)}
+              className="sr-only"
+            />
+            {option.label}
+          </label>
+        ))}
+      </div>
+      {hint && (
+        <p id={hintId} className="text-xs leading-relaxed text-ink-3">
+          {hint}
+        </p>
+      )}
+    </fieldset>
+  );
+}
 
 export function CreateMatch({ cards }: { cards: readonly OwnedCard[] }) {
   const program = useProgram();
@@ -151,7 +207,7 @@ export function CreateMatch({ cards }: { cards: readonly OwnedCard[] }) {
     }
   };
 
-  const opponents: SegmentedOption<Opponent>[] = [
+  const opponents: { value: Opponent; label: string }[] = [
     ...(HOUSE_BOT ? [{ value: "house" as const, label: "House bot" }] : []),
     { value: "open", label: "Anyone" },
     { value: "invite", label: "Invite" },
@@ -168,26 +224,62 @@ export function CreateMatch({ cards }: { cards: readonly OwnedCard[] }) {
   return (
     <Panel title="New match">
       <form
-        className="flex flex-col gap-8"
+        className="flex flex-col gap-7"
         onSubmit={(event) => void submit(event)}
       >
         <CardPicker
           cards={cards}
           selected={selected}
           onChange={setSelected}
-          legend="1 · Loadout"
+          legend="01 · Loadout"
         />
 
-        <div className="flex flex-col gap-3">
-          <Segmented
-            legend="2 · Opponent"
-            options={opponents}
-            value={opponent}
-            onChange={setOpponent}
-            hint={OPPONENT_HINT[opponent]}
-          />
+        <fieldset className="min-w-0">
+          <legend className="caps mb-2.5">02 · Opponent</legend>
+          <div
+            className="grid gap-2"
+            style={{
+              gridTemplateColumns: `repeat(${opponents.length}, minmax(0, 1fr))`,
+            }}
+          >
+            {opponents.map((option) => {
+              const active = opponent === option.value;
+              return (
+                <label
+                  key={option.value}
+                  className="group relative flex cursor-pointer flex-col gap-1 rounded-sm border border-line-strong bg-ground p-3 transition-[border-color,background-color,translate] duration-150 ease-out hover:-translate-y-0.5 hover:border-ink-3 has-checked:border-ink has-checked:bg-raised has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink motion-reduce:hover:translate-y-0"
+                >
+                  <input
+                    type="radio"
+                    name="opponent"
+                    value={option.value}
+                    aria-label={option.label}
+                    checked={active}
+                    onChange={() => setOpponent(option.value)}
+                    className="sr-only"
+                  />
+                  <span className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-medium text-ink">
+                      {option.label}
+                    </span>
+                    <span
+                      aria-hidden
+                      className={`size-2 shrink-0 rounded-full border transition-colors duration-150 ${
+                        active
+                          ? "border-ink bg-ink"
+                          : "border-line-strong bg-ground"
+                      }`}
+                    />
+                  </span>
+                  <span className="text-xs leading-snug text-ink-3">
+                    {OPPONENT_HINT[option.value]}
+                  </span>
+                </label>
+              );
+            })}
+          </div>
           {opponent === "invite" && (
-            <div className="flex flex-col gap-1.5">
+            <div className="mt-3 flex flex-col gap-1.5">
               <label htmlFor="invite" className="text-sm text-ink-2">
                 Wallet address to invite
               </label>
@@ -208,12 +300,12 @@ export function CreateMatch({ cards }: { cards: readonly OwnedCard[] }) {
               </p>
             </div>
           )}
-        </div>
+        </fieldset>
 
-        <div className="flex flex-col gap-4">
-          <p className="caps">3 · Terms</p>
-          <div className="grid gap-6 sm:grid-cols-2">
-            <Segmented
+        <div className="flex flex-col gap-3">
+          <p className="caps">03 · Terms</p>
+          <div className="grid gap-5 rounded-sm border border-line bg-raised p-4 sm:grid-cols-2">
+            <Chips
               legend="Price window"
               options={WINDOWS.map((w) => ({
                 value: String(w),
@@ -222,7 +314,7 @@ export function CreateMatch({ cards }: { cards: readonly OwnedCard[] }) {
               value={String(windowSecs)}
               onChange={(v) => setWindowSecs(Number(v))}
             />
-            <Segmented
+            <Chips
               legend="Stake per player, SOL"
               options={STAKES.map((s) => ({
                 value: s.toString(),
@@ -235,53 +327,65 @@ export function CreateMatch({ cards }: { cards: readonly OwnedCard[] }) {
                 houseMatch
                   ? "House matches are free."
                   : effectiveStake > 0n
-                    ? `Escrowed in the program vault; the winner takes ${formatSol(effectiveStake * 2n)}.`
+                    ? `Winner takes ${formatSol(effectiveStake * 2n)}.`
                     : "Rating only, nothing at stake."
               }
             />
           </div>
         </div>
 
-        <div className="flex flex-col gap-4 border-t border-line pt-6">
-          <p className="text-sm leading-relaxed text-ink-2">
-            Best of {RULES.rounds} against{" "}
-            <span className="text-ink">{opponentLabel}</span>,{" "}
-            <span className="figure whitespace-nowrap text-ink">
-              {windowSecs} s
-            </span>{" "}
-            price windows,{" "}
-            <span className="text-ink">
-              {effectiveStake > 0n
-                ? `${formatSol(effectiveStake)} each`
-                : "free"}
-            </span>
-            .{" "}
-            {validator ? (
-              <>
-                Runs on the{" "}
-                <span className="text-ink">{validator.v.label}</span> rollup
-                {validator.ms !== null && (
+        <div className="flex flex-col gap-4 border-t border-line pt-5">
+          <dl className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-ink-3">
+            <div className="flex items-baseline gap-1.5">
+              <dt>Best of</dt>
+              <dd className="text-ink-2">{RULES.rounds}</dd>
+            </div>
+            <div className="flex items-baseline gap-1.5">
+              <dt>Against</dt>
+              <dd className="text-ink-2">{opponentLabel}</dd>
+            </div>
+            <div className="flex items-baseline gap-1.5">
+              <dt>Window</dt>
+              <dd className="figure text-ink-2">{windowSecs} s</dd>
+            </div>
+            <div className="flex items-baseline gap-1.5">
+              <dt>Stake</dt>
+              <dd className="text-ink-2">
+                {effectiveStake > 0n
+                  ? `${formatSol(effectiveStake)} each`
+                  : "Free"}
+              </dd>
+            </div>
+            <div className="flex items-baseline gap-1.5">
+              <dt>Rollup</dt>
+              <dd className="text-ink-2">
+                {validator ? (
                   <>
-                    ,{" "}
-                    <span className="figure whitespace-nowrap text-ink">
-                      {validator.ms} ms
-                    </span>{" "}
-                    from you (the nearest)
+                    {validator.v.label}
+                    {validator.ms !== null && (
+                      <span className="figure"> · {validator.ms} ms</span>
+                    )}
                   </>
+                ) : noValidators ? (
+                  "—"
+                ) : (
+                  "Finding the nearest rollup…"
                 )}
-                .
-              </>
-            ) : (
-              <span className="text-ink-3">Finding the nearest rollup…</span>
-            )}
-          </p>
+              </dd>
+            </div>
+          </dl>
           {noValidators && (
             <p role="alert" className="text-sm leading-relaxed text-loss">
               No rollup validator is available for new matches.
             </p>
           )}
           <div>
-            <Button type="submit" size="lg" disabled={!ready || busy}>
+            <Button
+              type="submit"
+              size="lg"
+              className="w-full sm:w-auto sm:min-w-56"
+              disabled={!ready || busy}
+            >
               {busy
                 ? "Waiting for wallet…"
                 : loadout.length < RULES.loadoutSize
@@ -292,7 +396,7 @@ export function CreateMatch({ cards }: { cards: readonly OwnedCard[] }) {
           {signer && (
             <SigningNote
               payer={shortKey(signer.publicKey.toBase58())}
-              effect={`Creates the match${effectiveStake > 0n ? ` and escrows ${formatSol(effectiveStake)}` : ""}. Moves are then signed by a match-only session key: no more wallet pop-ups until settlement.`}
+              effect={`Creates the match${effectiveStake > 0n ? ` and escrows ${formatSol(effectiveStake)}` : ""}. Moves use a match-only session key: no wallet pop-ups until settlement.`}
             />
           )}
           <ErrorText error={error} />

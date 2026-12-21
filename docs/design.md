@@ -170,20 +170,26 @@ paragraphs — copy stays to a sentence per claim.
 
 ## Lobby
 
-The lobby is a desk, not a dashboard: no boxes, only named sections on hairlines.
+The lobby is a wide desk, not a dashboard. Once onboarded, the new-match builder takes
+the main column and the live lists sit in a side rail, so nothing leaves half the page
+empty.
 
-- **First visit.** Two numbered steps (connect, then claim), each with its reason, beside
-  the three Common cards the player is about to own. The guest wallet comes first because
-  it needs no install.
+- **First visit.** Two numbered steps (connect, then claim), each trimmed to a line,
+  beside the three Common cards dealt as a fanned hand. The guest wallet is one click
+  and needs no install.
 - **Record.** Rating, record, total PnL, cards and balance as a strip of figures between
   two rules. Only PnL is coloured.
 - **New match** reads top to bottom as the decisions it asks for: loadout, opponent,
-  terms. It ends in one sentence that restates the match ("Best of 3 against anyone,
-  20 s price windows, free. Runs on the Asia rollup, 103 ms from you"), then the ink
-  button and the signing note.
-- **Open seats** are ledger rows: stake, window, creator and their loadout in one line.
-  Joining shows the opponent's three cards first, since their loadout is public once
-  locked.
+  terms. The loadout shows three card-shaped slots above the grid; a picked card flies
+  from the grid into the next slot and flips face-up there (reduced motion shows it in
+  place), and the slot order is the round order. Opponent is three labelled tiles
+  (House bot, Anyone, Invite) with one-line hints; Invite reveals the wallet field.
+  Terms are tactile radio chips in a sunken tray. A compact ledger line restates the
+  match (best of three, opponent, window, stake, nearest rollup and latency), then the
+  ink button and the signing note.
+- **Open seats** in the rail show stake, window, creator and the opponent's three cards
+  as thumbnails. Joining opens a dialog with their cards first, since the loadout is
+  public once locked, and the same loadout picker.
 - **Your matches** say how each ended from the player's seat (`matchSummary`): Won and
   Lost in gain and loss with the total, and gold "To settle" for a finished match nobody
   has settled yet.

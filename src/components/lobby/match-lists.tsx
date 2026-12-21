@@ -50,11 +50,10 @@ export function OpenMatches({ cards }: { cards: readonly OwnedCard[] }) {
         )
       }
     >
-      {open.loading && <Reading label="Reading Solana…" />}
+      {open.loading && <Reading label="Reading open seats…" />}
       {!open.loading && visible.length === 0 && (
         <p className="text-sm leading-relaxed text-ink-3">
-          Nobody is waiting right now. Create a match and anyone can take the
-          seat{env.NEXT_PUBLIC_HOUSE_BOT ? ", or play the house bot" : ""}.
+          No open seats. Start a match and it lists here.
         </p>
       )}
       {visible.length > 0 && (
@@ -62,33 +61,51 @@ export function OpenMatches({ cards }: { cards: readonly OwnedCard[] }) {
           {visible.map((m) => (
             <li
               key={m.address.toBase58()}
-              className="flex items-center justify-between gap-4 border-b border-line py-3 first:pt-0"
+              className="flex flex-col gap-2.5 border-b border-line py-3.5 first:pt-0 last:border-b-0 last:pb-0"
             >
-              <div className="flex min-w-0 flex-col gap-1">
-                <p className="flex flex-wrap items-baseline gap-x-3 text-sm">
-                  <span className="figure text-ink">
-                    {formatSol(m.stakeLamports)}
-                  </span>
-                  <span className="figure text-ink-2">{m.windowSecs} s</span>
-                  <span className="figure text-ink-3">
-                    {shortKey(m.creator.toBase58())}
-                  </span>
-                  {!m.invited.equals(PublicKey.default) && (
-                    <span className="caps text-gold">Invited you</span>
-                  )}
-                </p>
-                <p className="truncate text-xs text-ink-3">
-                  {loadoutLine(m.loadouts[0])}
-                </p>
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex min-w-0 flex-col gap-1">
+                  <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
+                    <span className="figure text-ink">
+                      {formatSol(m.stakeLamports)}
+                    </span>
+                    <span className="figure text-ink-2">{m.windowSecs} s</span>
+                    <span className="text-ink-3">
+                      by{" "}
+                      <span className="figure">
+                        {shortKey(m.creator.toBase58())}
+                      </span>
+                    </span>
+                    {!m.invited.equals(PublicKey.default) && (
+                      <span className="caps text-gold">Invited you</span>
+                    )}
+                    <span className="sr-only">
+                      {loadoutLine(m.loadouts[0])}
+                    </span>
+                  </p>
+                  <ul aria-hidden className="flex items-center gap-1.5">
+                    {(m.loadouts[0] ?? []).map((c, i) => (
+                      <li key={i} className="w-7">
+                        <CardImage
+                          assetIndex={c.asset}
+                          rarityIndex={c.rarity}
+                          width={40}
+                          decorative
+                          className="w-full rounded-[4px] shadow-card"
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setJoining(m)}
+                  aria-label={`Join ${shortKey(m.creator.toBase58())}’s match`}
+                >
+                  Join
+                </Button>
               </div>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => setJoining(m)}
-                aria-label={`Join ${shortKey(m.creator.toBase58())}’s match`}
-              >
-                Join
-              </Button>
             </li>
           ))}
         </ul>
@@ -163,22 +180,15 @@ export function JoinDialog({
           <h2 id="join-title" className="font-serif text-3xl leading-tight">
             Take the seat
           </h2>
-          <p className="text-sm text-ink-2">
-            Best of {RULES.rounds},{" "}
-            <span className="figure whitespace-nowrap text-ink">
-              {match.windowSecs} s
-            </span>{" "}
-            windows,{" "}
+          <p className="text-sm leading-relaxed text-ink-2">
+            Best of {RULES.rounds} ·{" "}
+            <span className="figure text-ink">{match.windowSecs} s</span>{" "}
+            windows ·{" "}
             <span className="text-ink">
               {match.stakeLamports > 0n
                 ? `${formatSol(match.stakeLamports)} each`
                 : "free"}
             </span>
-            , against{" "}
-            <span className="figure text-ink">
-              {shortKey(match.creator.toBase58())}
-            </span>
-            .
           </p>
         </header>
         <section aria-labelledby="their-hand" className="flex flex-col gap-3">
@@ -222,7 +232,7 @@ export function JoinDialog({
           {signer && (
             <SigningNote
               payer={shortKey(signer.publicKey.toBase58())}
-              effect={`Joins${match.stakeLamports > 0n ? `, escrows ${formatSol(match.stakeLamports)}` : ""} and hands the match to a MagicBlock Ephemeral Rollup, in one transaction.`}
+              effect={`Joins${match.stakeLamports > 0n ? `, escrows ${formatSol(match.stakeLamports)}` : ""} and delegates the match to its rollup in one transaction.`}
             />
           )}
           <ErrorText error={error} />
@@ -252,6 +262,7 @@ export function MyMatches() {
       ),
     10_000,
   );
+  const reading = onChain.loading && localMatches.loading;
 
   const rows = useMemo(() => {
     const byKey = new Map<string, { view: MatchView; live: boolean }>();
@@ -285,10 +296,9 @@ export function MyMatches() {
 
   return (
     <Panel title="Your matches">
-      {rows.length === 0 && (
-        <p className="text-sm text-ink-3">
-          None yet. Your first match will appear here.
-        </p>
+      {reading && rows.length === 0 && <Reading label="Reading matches…" />}
+      {!reading && rows.length === 0 && (
+        <p className="text-sm text-ink-3">No matches yet.</p>
       )}
       {rows.length > 0 && (
         <ul className="flex flex-col">

@@ -53,6 +53,7 @@ vi.mock("./onboarding", () => ({
 vi.mock("./create-match", () => ({ CreateMatch: () => <p>Create match</p> }));
 vi.mock("./match-lists", () => ({
   OpenMatches: () => <p>Open matches</p>,
+  MyMatches: () => <p>Your matches</p>,
 }));
 
 const profile = (starterClaimed: number): ProfileView => ({
@@ -131,12 +132,16 @@ describe("Lobby", () => {
     expect(screen.getByText("Low balance")).toBeInTheDocument();
   });
 
-  it("offers open seats before the new match form", () => {
+  it("leads with the new match form, then the live side lists", () => {
     render(<Lobby />);
-    const seats = screen.getByText("Open matches");
     const create = screen.getByText("Create match");
+    const seats = screen.getByText("Open matches");
+    const mine = screen.getByText("Your matches");
     expect(
-      seats.compareDocumentPosition(create) & Node.DOCUMENT_POSITION_FOLLOWING,
+      create.compareDocumentPosition(seats) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      create.compareDocumentPosition(mine) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
   });
 });

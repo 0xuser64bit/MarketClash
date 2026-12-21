@@ -63,10 +63,7 @@ export function FaucetHint({ onFunded }: { onFunded: () => Promise<void> }) {
         </>
       }
     >
-      <p>
-        Devnet SOL is free test money with no value. Matches need a little for
-        fees and rent.
-      </p>
+      <p>Devnet SOL is free test money for fees and match rent.</p>
       <ErrorText error={error} />
     </Notice>
   );
@@ -123,86 +120,95 @@ export function Onboarding({
   return (
     <section
       aria-labelledby="claim-title"
-      className="grid items-center gap-12 lg:grid-cols-2"
+      className="overflow-hidden rounded-sm border border-line-strong bg-raised"
     >
-      <div className="flex flex-col items-start gap-6">
-        <p className="caps">Step 2 of 2</p>
-        <h2
-          id="claim-title"
-          className="font-serif text-3xl leading-tight sm:text-4xl"
-        >
-          Claim your starter deck
-        </h2>
-        <p className="max-w-lg leading-relaxed text-ink-2">
-          {hasProfile
-            ? "Finish claiming three Common cards"
-            : "One transaction creates your player profile and mints three Common cards"}
-          : SOL, BTC and ETH at {rarity(0).leverage}× leverage. They are
-          Token-2022 NFTs in your wallet. Win matches to mint rarer ones.
-        </p>
-        {short && (
-          <p className="text-sm text-ink-3">
-            Your wallet is nearly empty, so the button first asks the faucet for
-            free devnet SOL.
+      <div className="grid items-center gap-10 p-6 sm:p-10 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12">
+        <div className="flex flex-col items-start gap-6">
+          <p className="caps">Step 2 of 2</p>
+          <h2
+            id="claim-title"
+            className="font-serif text-4xl leading-[1.02] tracking-[-0.02em] sm:text-5xl"
+          >
+            Claim your starter deck
+          </h2>
+          <p className="max-w-md leading-relaxed text-ink-2">
+            {hasProfile
+              ? "Finish claiming your three starter Commons."
+              : `One signature creates your profile and mints three Commons: SOL, BTC and ETH at ${rarity(0).leverage}× leverage.`}{" "}
+            Win matches to mint rarer cards.
           </p>
-        )}
-        {balanceFailed && (
-          <p role="alert" className="text-sm leading-relaxed text-loss">
-            Could not read your balance. Try again to check it.
-          </p>
-        )}
-        <Button
-          size="lg"
-          onClick={() => {
-            if (balanceFailed) void onRefreshBalance?.();
-            else void run();
-          }}
-          disabled={busy !== null || (checkingBalance && !balanceFailed)}
-        >
-          {busy ??
-            (balanceFailed
-              ? "Try again"
-              : checkingBalance
-                ? "Checking balance…"
-                : hasProfile
-                  ? "Claim starter cards"
-                  : "Create profile & claim cards")}
-        </Button>
-        {signer && (
-          <SigningNote
-            payer={shortKey(signer.publicKey.toBase58())}
-            effect="Creates your profile and mints three cards in one transaction. You pay their account rent in devnet SOL."
-          />
-        )}
-        <ErrorText error={error} />
+          {short && (
+            <p className="text-sm text-ink-3">
+              Your wallet is nearly empty, so the button first asks the faucet
+              for free devnet SOL.
+            </p>
+          )}
+          {balanceFailed && (
+            <p role="alert" className="text-sm leading-relaxed text-loss">
+              Could not read your balance. Try again to check it.
+            </p>
+          )}
+          <Button
+            size="lg"
+            onClick={() => {
+              if (balanceFailed) void onRefreshBalance?.();
+              else void run();
+            }}
+            disabled={busy !== null || (checkingBalance && !balanceFailed)}
+          >
+            {busy ??
+              (balanceFailed
+                ? "Try again"
+                : checkingBalance
+                  ? "Checking balance…"
+                  : hasProfile
+                    ? "Claim starter cards"
+                    : "Create profile & claim cards")}
+          </Button>
+          {signer && (
+            <SigningNote
+              payer={shortKey(signer.publicKey.toBase58())}
+              effect="Creates your profile and mints three cards in one transaction."
+            />
+          )}
+          <ErrorText error={error} />
+        </div>
+        <div className="flex items-center justify-center py-2 lg:py-4">
+          <StarterDeck />
+        </div>
       </div>
-      <StarterDeck />
     </section>
   );
 }
 
-/** The three Common cards every new player claims, laid out like a dealt hand. */
+/** The three Common cards every new player claims, fanned like a dealt hand. */
 export function StarterDeck() {
   return (
     <ul
       aria-label="Starter deck"
-      className="mx-auto grid w-full max-w-md grid-cols-3 gap-4"
+      className="mx-auto grid w-full max-w-md grid-cols-3 items-end gap-2 sm:gap-4"
     >
       {[0, 1, 2].map((a, i) => (
         <li
           key={a}
-          className={`motion-safe:animate-deal ${i === 1 ? "-translate-y-4" : ""}`}
+          className={`motion-safe:animate-deal ${
+            i === 0 ? "-rotate-5" : i === 1 ? "z-10 -translate-y-5" : "rotate-5"
+          }`}
           style={{ animationDelay: `${80 + i * 100}ms` }}
         >
           <TiltCard>
             <CardImage
               assetIndex={a}
               rarityIndex={0}
-              width={140}
+              width={180}
+              preload={i === 1}
               className="w-full rounded-card shadow-card"
             />
           </TiltCard>
-          <p className="mt-3 text-center text-xs text-ink-3">{asset(a).name}</p>
+          <p className="mt-3 text-center text-xs text-ink-3">
+            {asset(a).name} ·{" "}
+            <span className="figure">{rarity(0).leverage}×</span>
+          </p>
         </li>
       ))}
     </ul>
