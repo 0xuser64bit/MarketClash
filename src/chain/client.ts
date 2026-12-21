@@ -664,6 +664,19 @@ export async function fetchProfile(
 /** A card the wallet holds, with the token account holding it. */
 export type OwnedCard = CardView & { readonly tokenAccount: PublicKey };
 
+/** The Card record for `mint`, or null when there is none (yet). */
+export async function fetchCard(
+  program: MarketClashProgram,
+  connection: Connection,
+  mint: PublicKey,
+): Promise<CardView | null> {
+  const address = cardPda(mint);
+  const info = await connection.getAccountInfo(address);
+  if (!info?.owner.equals(PROGRAM_ID)) return null;
+  const card = decodeCard(program, address, info.data);
+  return card.mint.equals(mint) ? card : null;
+}
+
 /** Cards a wallet holds: Token-2022 balances of 1 whose mint has a market_clash Card PDA. */
 export async function fetchOwnedCards(
   program: MarketClashProgram,

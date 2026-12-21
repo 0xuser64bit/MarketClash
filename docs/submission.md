@@ -60,8 +60,8 @@ Fairness:
    The always-on house bot joins within seconds.
 4. Each round, pick a card, **Long** or **Short**, then **Lock in move**. The reveal and
    the next round happen by themselves.
-5. After round 3 the match returns to Solana. The winner clicks **Claim reward card**,
-   and the new card shows up under **Collection**.
+5. After round 3 the winner can click **Claim reward card** at once: the claim goes out
+   the moment the match is back on Solana, and the minted card is revealed in place.
 6. The **Onchain proof** panel links every transaction, on Solana and on the ER, with its
    latency.
 

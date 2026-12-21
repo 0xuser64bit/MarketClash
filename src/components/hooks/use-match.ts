@@ -1,7 +1,7 @@
 "use client";
 
 import type { Connection, PublicKey } from "@solana/web3.js";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   type MatchLocation,
   type MatchView,
@@ -16,7 +16,7 @@ import {
   type ErValidator,
   validatorByIdentity,
 } from "@/chain/validators";
-import { serializeError } from "@/lib/errors";
+import { AppError, serializeError } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 import { useProgram } from "./use-chain";
 
@@ -44,7 +44,17 @@ export interface LiveMatch {
   readonly version: number;
   /** Reads the match again now, e.g. right after a settlement or claim confirms. */
   readonly refresh: () => Promise<void>;
+  /**
+   * Resolves with the Solana copy once the match is back there (at once if it already
+   * is), so an action can be pressed while a finished match is still returning.
+   */
+  readonly untilOnBase: () => Promise<MatchView>;
 }
+
+/** How often to look for a finished match's return to Solana (it takes about a second). */
+const RETURN_POLL_MS = 400;
+/** How long to wait for that return before giving up on an action. */
+const RETURN_TIMEOUT_MS = 45_000;
 
 /**
  * Follows a match wherever it lives: Solana while open or after settlement, its ER while
@@ -53,7 +63,9 @@ export interface LiveMatch {
 export function useMatch(address: PublicKey | null): LiveMatch {
   const program = useProgram();
   const [state, setState] = useState<
-    Omit<LiveMatch, "refresh"> & { readonly address: PublicKey | null }
+    Omit<LiveMatch, "refresh" | "untilOnBase"> & {
+      readonly address: PublicKey | null;
+    }
   >({
     address: null,
     match: null,
@@ -69,6 +81,7 @@ export function useMatch(address: PublicKey | null): LiveMatch {
     let cancelled = false;
     let unsubscribe: (() => void) | undefined;
     let erPoll: ReturnType<typeof setInterval> | undefined;
+    let returnPoll: ReturnType<typeof setInterval> | undefined;
     let following: string | undefined;
 
     const decode = (data: Buffer): MatchView | null => {
@@ -100,8 +113,8 @@ export function useMatch(address: PublicKey | null): LiveMatch {
         live,
         version: prev.address?.equals(address) === true ? prev.version + 1 : 1,
       }));
-      // A finished match is about to return to Solana; check now instead of waiting
-      // for the base poll so settlement and the claim button unlock immediately.
+      // A finished match is about to return to Solana (about a second); look often
+      // instead of waiting for the base poll, so the claim goes out the moment it lands.
       if (
         live &&
         location === "delegated" &&
@@ -109,6 +122,7 @@ export function useMatch(address: PublicKey | null): LiveMatch {
         (match.status === "finished" || match.status === "voided")
       ) {
         void checkBase();
+        returnPoll ??= setInterval(() => void checkBase(), RETURN_POLL_MS);
       }
     };
 
@@ -143,6 +157,8 @@ export function useMatch(address: PublicKey | null): LiveMatch {
     };
 
     const stopEr = () => {
+      if (returnPoll) clearInterval(returnPoll);
+      returnPoll = undefined;
       unsubscribe?.();
       unsubscribe = undefined;
       if (erPoll) clearInterval(erPoll);
@@ -200,6 +216,33 @@ export function useMatch(address: PublicKey | null): LiveMatch {
     };
   }, [address, program]);
 
+  const untilOnBase = useCallback(async (): Promise<MatchView> => {
+    if (!address) {
+      throw new AppError(
+        "TRANSACTION_FAILED",
+        "There is no match to wait for.",
+      );
+    }
+    const deadline = Date.now() + RETURN_TIMEOUT_MS;
+    for (;;) {
+      const located = await locateMatch(baseConnection(), address).catch(
+        quiet("Return check"),
+      );
+      if (located?.location === "base" && located.data) {
+        const match = decodeMatch(program, address, located.data);
+        void refreshRef.current();
+        return match;
+      }
+      if (Date.now() > deadline) {
+        throw new AppError(
+          "TRANSACTION_FAILED",
+          "The result has not reached Solana yet. Try again in a moment.",
+        );
+      }
+      await new Promise((r) => setTimeout(r, RETURN_POLL_MS));
+    }
+  }, [address, program]);
+
   if (!address) {
     return {
       match: null,
@@ -208,6 +251,7 @@ export function useMatch(address: PublicKey | null): LiveMatch {
       live: true,
       version: 0,
       refresh: () => Promise.resolve(),
+      untilOnBase,
     };
   }
   if (state.address?.equals(address) !== true) {
@@ -218,6 +262,7 @@ export function useMatch(address: PublicKey | null): LiveMatch {
       live: false,
       version: 0,
       refresh: () => Promise.resolve(),
+      untilOnBase,
     };
   }
   return {
@@ -227,6 +272,7 @@ export function useMatch(address: PublicKey | null): LiveMatch {
     live: state.live,
     version: state.version,
     refresh: () => refreshRef.current(),
+    untilOnBase,
   };
 }
 

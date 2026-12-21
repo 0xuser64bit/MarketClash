@@ -108,4 +108,31 @@ describe("useMatch", () => {
     await result.current.refresh();
     await waitFor(() => expect(result.current.match?.settled).toBe(true));
   });
+
+  it("waits for a finished match to land on Solana before resolving", async () => {
+    const address = Keypair.generate().publicKey;
+    let landed = false;
+    vi.mocked(locateMatch).mockImplementation(() =>
+      Promise.resolve(
+        landed
+          ? { location: "base", data: Buffer.from([1]) }
+          : { location: "delegated", data: null },
+      ),
+    );
+    vi.mocked(decodeMatch).mockImplementation(
+      (_program, a) => ({ ...fakeMatch(a), settled: false }) as MatchView,
+    );
+
+    const { result } = renderHook(() => useMatch(address));
+    let resolved: MatchView | null = null;
+    void result.current.untilOnBase().then((m) => {
+      resolved = m;
+    });
+    await new Promise((r) => setTimeout(r, 500));
+    expect(resolved).toBeNull();
+
+    landed = true;
+    await waitFor(() => expect(resolved).not.toBeNull());
+    expect(resolved!.address.equals(address)).toBe(true);
+  });
 });

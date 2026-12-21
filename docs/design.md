@@ -167,9 +167,11 @@ the proof.
   locked in by surprise.
 - **Waiting.** Who the seat is for, in one sentence.
 - **Result slip.** "You won" in serif on a raised slip, each seat's total in the ledger
-  with the viewer first, then settle, claim or play again. A winner's claim settles and
-  mints in one transaction; a gold callout presents the reward and keeps the claim
-  primary the moment the result is back on Solana.
+  with the viewer first, then settle, claim or play again. A winner's reward is a gold
+  rule around a sealed paper card, the odds as one bar split by printing grade, and the
+  claim as the one ink button. The claim is pressable as soon as the rollup shows the
+  win: it waits for the result to land on Solana, then settles and mints in one
+  transaction, and the minted card is dealt in place of the sealed one.
 - **Proof.** A dot for where the match lives (gain when on the rollup), its figures, the
   three explorer links with their keys, and every transaction this page sent with its
   time and link. A failure stays in the tape in loss red.
