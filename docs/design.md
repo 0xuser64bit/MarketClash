@@ -89,7 +89,7 @@ Three voices, all system fonts so builds stay offline (ADR 0002):
 | `Modal`         | `src/components/ui/modal.tsx`             | Native `<dialog>`, hairline border, `shadow-lift`             |
 | `SigningNote`   | `src/components/ui/signing-note.tsx`      | Cluster, fee payer and effect before every signature          |
 | `ErrorFallback` | `src/components/error-fallback.tsx`       | Digest only; reassures that onchain state is intact           |
-| `Wordmark`      | `src/components/site/wordmark.tsx`        | The mark and the serif name; the mark is `currentColor`       |
+| `Wordmark`      | `src/components/site/wordmark.tsx`        | Rising price-line M on a hairline tape, then the serif name   |
 | `NavLinks`      | `src/components/site/nav-links.tsx`       | `aria-current` on the section; wrap in `Suspense`             |
 | `Sparkline`     | `src/components/ui/sparkline.tsx`         | Real price data only; no axes; flat series sit mid-height     |
 | `CardImage`     | `src/components/cards/card-image.tsx`     | The printed card for a template, alt names grade and leverage |
