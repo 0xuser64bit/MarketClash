@@ -130,4 +130,13 @@ describe("Lobby", () => {
     expect(screen.getByText("Open matches")).toBeInTheDocument();
     expect(screen.getByText("Low balance")).toBeInTheDocument();
   });
+
+  it("offers open seats before the new match form", () => {
+    render(<Lobby />);
+    const seats = screen.getByText("Open matches");
+    const create = screen.getByText("Create match");
+    expect(
+      seats.compareDocumentPosition(create) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
 });

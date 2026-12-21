@@ -163,9 +163,9 @@ export function Lobby() {
       {balance.data !== undefined && balance.data < 0.02 * LAMPORTS_PER_SOL && (
         <FaucetHint onFunded={balance.refresh} />
       )}
-      <div className="grid grid-cols-1 gap-16 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-14">
-        <CreateMatch cards={cards.data ?? []} />
+      <div className="flex max-w-3xl flex-col gap-14">
         <OpenMatches cards={cards.data ?? []} />
+        <CreateMatch cards={cards.data ?? []} />
       </div>
     </div>
   );
