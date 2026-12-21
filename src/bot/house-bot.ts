@@ -77,19 +77,24 @@ import {
   chooseMove,
   commitDue,
   joinCandidates,
+  shouldAttemptJoin,
   shouldSettle,
   thinkSecs,
 } from "./strategy";
 
 const TICK_MS = 500;
-const SCAN_MS = 1_500;
+const SCAN_MS = 1_000;
 const PRICE_MS = 2_000;
 const UPKEEP_MS = 300_000;
 const CLOCK_SYNC_MS = 15_000;
 const CARDS_TTL_MS = 60_000;
 /** After a failed join, leave that match alone for this long. */
-const JOIN_BACKOFF_MS = 10_000;
-const MAX_ACTIVE_MATCHES = 6;
+const JOIN_BACKOFF_MS = 5_000;
+/**
+ * The bot plays many matches concurrently; a direct invitation is bounded only by
+ * this pool. Open seats are also limited to one per creator.
+ */
+const MAX_ACTIVE_MATCHES = 12;
 
 /** An RPC URL without its query string or credentials, for logs. */
 export function redactUrl(url: string): string {
@@ -152,6 +157,9 @@ export class HouseBot {
   private cardsPending: Promise<OwnedCard[]> | null = null;
   /** Creator of each match the bot is in, by match address. */
   private readonly opponents = new Map<string, string>();
+  /** Set while the loop runs, so a seat blocked on missing cards can wake upkeep. */
+  private nudgeUpkeep: (() => void) | null = null;
+  private upkeepAt = 0;
   private stopped = false;
 
   constructor(private readonly config: BotConfig) {
@@ -191,9 +199,24 @@ export class HouseBot {
         `The house bot only runs on devnet; ${redactUrl(this.config.rpcUrl)} serves genesis ${genesis}.`,
       );
     }
-    await this.upkeep();
     // Invitations arrive by websocket the moment they confirm; the scan below stays as
-    // the fallback for a dropped socket and for untaken open matches.
+    // the fallback for a dropped socket and for untaken open matches. Start listening
+    // first and run upkeep alongside: a slow balance read or faucet request must not
+    // keep a waiting player's invitation unheard.
+    let upkeeping = false;
+    const upkeepNow = () => {
+      if (upkeeping) return;
+      upkeeping = true;
+      this.upkeepAt = Date.now();
+      void this.upkeep()
+        .catch((err: unknown) =>
+          this.log.warn("Upkeep failed", { err: serializeError(err) }),
+        )
+        .finally(() => {
+          upkeeping = false;
+        });
+    };
+    this.nudgeUpkeep = upkeepNow;
     const unwatch = watchMatches(
       this.program,
       this.base,
@@ -212,13 +235,13 @@ export class HouseBot {
         }
       },
     );
+    upkeepNow();
     try {
       let lastScan = 0;
       let lastPrices = 0;
       let lastUpkeep = Date.now();
       let scanning = false;
       let sampling = false;
-      let upkeeping = false;
       while (!this.stopped) {
         const started = Date.now();
         // Lobby reads and price samples run alongside the match loop, never in front of
@@ -243,14 +266,7 @@ export class HouseBot {
         }
         if (started - lastUpkeep >= UPKEEP_MS && !upkeeping) {
           lastUpkeep = started;
-          upkeeping = true;
-          void this.upkeep()
-            .catch((err: unknown) =>
-              this.log.warn("Upkeep failed", { err: serializeError(err) }),
-            )
-            .finally(() => {
-              upkeeping = false;
-            });
+          upkeepNow();
         }
         await Promise.all(
           sessionMatchKeys(this.store).map((address) =>
@@ -268,6 +284,7 @@ export class HouseBot {
         );
       }
     } finally {
+      this.nudgeUpkeep = null;
       unwatch();
     }
     this.log.info("House bot stopped");
@@ -366,9 +383,17 @@ export class HouseBot {
       ...sessionMatchKeys(this.store).map((k) => k.toBase58()),
       ...this.joining,
     ]);
-    if (active.size >= MAX_ACTIVE_MATCHES) return;
-    if (this.busyWith(match.creator)) return;
-    if (loadSession(this.store, match.address)) return;
+    const gate = shouldAttemptJoin({
+      match,
+      bot: this.bot.publicKey,
+      nowSecs: now / 1000,
+      openAfterSecs: this.config.openAfterSecs,
+      maxActive: MAX_ACTIVE_MATCHES,
+      activeCount: active.size,
+      alreadySeated: loadSession(this.store, match.address) !== null,
+      creatorBusy: this.busyWith(match.creator),
+    });
+    if (!gate) return;
     if (now - (this.failedJoins.get(key) ?? 0) < JOIN_BACKOFF_MS) return;
     this.joining.add(key);
     // Claimed for the creator before any await, so a push and a scan cannot seat the
@@ -378,6 +403,8 @@ export class HouseBot {
       const cards = await this.botCards();
       if (cards.length < RULES.loadoutSize) {
         this.opponents.delete(key);
+        // A wallet still onboarding (or a fresh worker) gets another try soon.
+        if (now - this.upkeepAt > 5_000) this.nudgeUpkeep?.();
         return;
       }
       // The program checks the join, and the RPC preflight returns its logs on failure,

@@ -18,6 +18,7 @@ Production environment variables (Vercel project settings, or `vercel env add`):
 | ---------------------------- | ---------------------------------------------------------------------------------------------------- |
 | `NEXT_PUBLIC_SOLANA_CLUSTER` | `devnet` (the default)                                                                               |
 | `NEXT_PUBLIC_HOUSE_BOT`      | the house bot's address, `CYvKy977Fqw2rwNAGYUJkiNeJ3RyAxvTom3xaiNqxr54`                              |
+| `NEXT_PUBLIC_HOUSE_BOTS`     | optional comma-separated extra bot addresses; house matches pick one at random across the pool       |
 | `NEXT_PUBLIC_SOLANA_RPC_URL` | unset, so the MagicBlock devnet RPC is used ([ADR 0013](adr/0013-devnet-guest-wallet-and-faucet.md)) |
 
 Deploy from a clean checkout of `main` after `pnpm check` and `pnpm build` pass:
@@ -33,11 +34,11 @@ landing page's live ticker shows prices (it reads them from the ER).
 
 The VM runs other services, so the bot stays inside its own container and directories.
 
-| Path on the VM                   | Holds                                                   |
-| -------------------------------- | ------------------------------------------------------- |
-| `~/market-clash-bot/app/`        | build context, synced from the repository (no secrets)  |
-| `~/market-clash-bot/state/keys/` | the bot's devnet key file (mode 600, created on the VM) |
-| `~/market-clash-bot/state/data/` | session keys and move salts (mode 600)                  |
+| Path on the VM                   | Holds                                                  |
+| -------------------------------- | ------------------------------------------------------ |
+| `~/market-clash-bot/app/`        | build context, synced from the repository (no secrets) |
+| `~/market-clash-bot/state/keys/` | the bot's devnet key files (mode 600)                  |
+| `~/market-clash-bot/state/data/` | session keys and move salts (one `bot-N/` dir per key) |
 
 Deploy a commit (here `main`), so the image is exactly what was reviewed:
 
@@ -55,13 +56,21 @@ The first start on a new host also sets `HOUSE_BOT_CREATE=1`, which creates the 
 and logs its address. Start it again without that variable, so a missing file stops the
 bot instead of replacing its identity.
 
+To run a pool, list key files in `HOUSE_BOT_KEYPAIRS` (comma-separated, e.g.
+`/state/keys/bot-1.json,/state/keys/bot-2.json`). Each appears in the start log with its
+public key: put the addresses in Vercel as `NEXT_PUBLIC_HOUSE_BOT` (first) and
+`NEXT_PUBLIC_HOUSE_BOTS` (the rest). Each worker onboards and tops up from the faucet on
+its own; if the faucet rate-limits a fresh worker, send it a little devnet SOL. Run once
+with `HOUSE_BOT_CREATE=1` to mint missing key files, then restart without it.
+
 Checks:
 
-- `docker logs --tail 50 market-clash-house-bot` shows JSON lines: `Joined match`,
-  `Committed`, `Revealing`, `Settled`, `Claimed reward`.
+- `docker logs --tail 50 market-clash-house-bot` shows JSON lines per public key:
+  `Joined match`, `Committed`, `Revealing`, `Settled`, `Claimed reward`.
 - An "Anyone" match created on the site is joined within about 10 seconds, and a "house
   bot" match within about 2 seconds (the bot hears invitations over a websocket and
-  falls back to a lobby scan every 1.5 seconds). `Joined match` logs `waitedSecs`.
+  falls back to a lobby scan every second; a direct invitation is not held back by the
+  creator's other live match). `Joined match` logs `waitedSecs`.
 - The bot asks the faucet for SOL when its balance drops below 0.5 SOL. If the faucet is
   closed, send it devnet SOL from any funded wallet.
 

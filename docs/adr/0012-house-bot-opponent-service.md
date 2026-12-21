@@ -1,6 +1,6 @@
 # 0012. Run a house bot as an always-on devnet opponent
 
-- Status: Accepted
+- Status: Accepted (capacity and pool superseded by [0014](0014-house-bot-pool-and-invitation-priority.md))
 - Date: 2026-12-19
 
 ## Context

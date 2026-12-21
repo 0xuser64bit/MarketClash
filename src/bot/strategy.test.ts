@@ -10,6 +10,7 @@ import {
   commitDue,
   joinCandidates,
   mayJoin,
+  shouldAttemptJoin,
   shouldSettle,
   thinkSecs,
 } from "./strategy";
@@ -231,5 +232,59 @@ describe("PriceTracker", () => {
     expect(prices.momentumBp(0)).toBe(50);
     prices.record(0, 99_000n, 90_000);
     expect(prices.momentumBp(0)).toBeNull();
+  });
+});
+
+describe("shouldAttemptJoin", () => {
+  const bot = Keypair.generate().publicKey;
+  const other = Keypair.generate().publicKey;
+  const match = (overrides: Partial<MatchView> = {}) =>
+    ({
+      status: "open",
+      creator: other,
+      invited: bot,
+      stakeLamports: 0n,
+      createdAt: 1_000,
+      ...overrides,
+    }) as MatchView;
+  const base = {
+    match: match(),
+    bot,
+    nowSecs: 2_000,
+    openAfterSecs: 10,
+    maxActive: 12,
+    activeCount: 0,
+    alreadySeated: false,
+    creatorBusy: false,
+  };
+
+  it("takes a direct invitation even while a match with that creator is live", () => {
+    expect(shouldAttemptJoin({ ...base, creatorBusy: true })).toBe(true);
+  });
+
+  it("holds an untaken open seat back while that creator is already playing", () => {
+    expect(
+      shouldAttemptJoin({
+        ...base,
+        match: match({ invited: PublicKey.default }),
+        creatorBusy: true,
+      }),
+    ).toBe(false);
+    expect(
+      shouldAttemptJoin({
+        ...base,
+        match: match({ invited: PublicKey.default }),
+        creatorBusy: false,
+      }),
+    ).toBe(true);
+  });
+
+  it("respects the pool cap, existing seats and the match terms", () => {
+    expect(shouldAttemptJoin({ ...base, activeCount: 12 })).toBe(false);
+    expect(shouldAttemptJoin({ ...base, activeCount: 11 })).toBe(true);
+    expect(shouldAttemptJoin({ ...base, alreadySeated: true })).toBe(false);
+    expect(
+      shouldAttemptJoin({ ...base, match: match({ stakeLamports: 1n }) }),
+    ).toBe(false);
   });
 });

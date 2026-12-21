@@ -26,6 +26,7 @@ const flag = z
 
 const schema = z.object({
   HOUSE_BOT_KEYPAIR: path("~/.config/market-clash/house-bot.json"),
+  HOUSE_BOT_KEYPAIRS: z.string().optional(),
   HOUSE_BOT_CREATE: flag,
   HOUSE_BOT_DATA: path("~/.config/market-clash/house-bot-data"),
   HOUSE_BOT_RPC_URL: z
@@ -36,12 +37,21 @@ const schema = z.object({
   NEXT_PUBLIC_LOG_LEVEL: z.enum(LOG_LEVELS).default("info"),
 });
 
+export interface BotWorker {
+  /** Keypair file for this bot's wallet. */
+  readonly keypairPath: string;
+  /** Session keys and move salts for this bot, isolated per worker. */
+  readonly dataDir: string;
+}
+
 export interface BotConfig {
   /** Keypair file; created (mode 600) only when `createKeypair` is set. */
   readonly keypairPath: string;
   readonly createKeypair: boolean;
   /** Directory for session keys and move salts. */
   readonly dataDir: string;
+  /** Every configured bot wallet: one entry for a single bot, N for a pool. */
+  readonly workers: readonly BotWorker[];
   readonly rpcUrl: string;
   /** Seconds before the bot also takes an untaken free open match; 0 never. */
   readonly openAfterSecs: number;
@@ -64,10 +74,31 @@ export function parseBotConfig(
     throw new Error(`Invalid house bot configuration: ${problems}`);
   }
   const c = parsed.data;
+  const keypairPaths =
+    c.HOUSE_BOT_KEYPAIRS === undefined
+      ? [c.HOUSE_BOT_KEYPAIR]
+      : c.HOUSE_BOT_KEYPAIRS.split(",")
+          .map((p) => p.trim())
+          .filter(Boolean)
+          .map((p) => resolve(expandHome(p)));
+  const first = keypairPaths[0];
+  if (!first) {
+    throw new Error(
+      "Invalid house bot configuration: HOUSE_BOT_KEYPAIRS: needs at least one keypair path",
+    );
+  }
+  const workers: BotWorker[] = keypairPaths.map((keypairPath, i) => ({
+    keypairPath,
+    dataDir:
+      keypairPaths.length === 1
+        ? c.HOUSE_BOT_DATA
+        : join(c.HOUSE_BOT_DATA, `bot-${i + 1}`),
+  }));
   return {
-    keypairPath: c.HOUSE_BOT_KEYPAIR,
+    keypairPath: first,
     createKeypair: c.HOUSE_BOT_CREATE,
     dataDir: c.HOUSE_BOT_DATA,
+    workers,
     rpcUrl: c.HOUSE_BOT_RPC_URL,
     openAfterSecs: c.HOUSE_BOT_OPEN_AFTER,
     minBalanceSol: c.HOUSE_BOT_MIN_BALANCE,

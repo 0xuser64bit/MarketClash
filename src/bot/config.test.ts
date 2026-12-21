@@ -37,4 +37,32 @@ describe("parseBotConfig", () => {
       /HOUSE_BOT_RPC_URL/,
     );
   });
+
+  it("uses one keypair and data dir by default", () => {
+    const config = parseBotConfig({});
+    expect(config.workers).toHaveLength(1);
+    expect(config.workers[0]?.keypairPath).toBe(config.keypairPath);
+    expect(config.workers[0]?.dataDir).toBe(config.dataDir);
+  });
+
+  it("runs a comma-separated pool with one data dir per worker", () => {
+    const config = parseBotConfig({
+      HOUSE_BOT_KEYPAIRS: " ~/keys/bot-a.json , /state/keys/bot-b.json ",
+      HOUSE_BOT_DATA: "/state/data",
+    });
+    expect(config.workers).toHaveLength(2);
+    expect(config.workers[0]?.keypairPath).toBe(
+      join(homedir(), "keys/bot-a.json"),
+    );
+    expect(config.workers[0]?.dataDir).toBe("/state/data/bot-1");
+    expect(config.workers[1]?.keypairPath).toBe("/state/keys/bot-b.json");
+    expect(config.workers[1]?.dataDir).toBe("/state/data/bot-2");
+    expect(config.keypairPath).toBe(config.workers[0]?.keypairPath);
+  });
+
+  it("refuses an empty keypair list", () => {
+    expect(() => parseBotConfig({ HOUSE_BOT_KEYPAIRS: " , , " })).toThrow(
+      /HOUSE_BOT_KEYPAIRS/,
+    );
+  });
 });

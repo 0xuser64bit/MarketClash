@@ -178,6 +178,38 @@ export function joinCandidates(
     });
 }
 
+export interface JoinGate {
+  readonly match: MatchView;
+  readonly bot: PublicKey;
+  readonly nowSecs: number;
+  readonly openAfterSecs: number;
+  readonly maxActive: number;
+  readonly activeCount: number;
+  readonly alreadySeated: boolean;
+  /** The bot already has another unfinished match with this creator. */
+  readonly creatorBusy: boolean;
+}
+
+/**
+ * Whether the bot should try to take a seat now. A direct invitation is never held
+ * back because the bot is already playing this creator's other match; only untaken
+ * open seats are bounded one per creator, and everything shares the global cap.
+ */
+export function shouldAttemptJoin({
+  match,
+  bot,
+  nowSecs,
+  openAfterSecs,
+  maxActive,
+  activeCount,
+  alreadySeated,
+  creatorBusy,
+}: JoinGate): boolean {
+  if (alreadySeated || activeCount >= maxActive) return false;
+  if (!mayJoin(match, bot, nowSecs, openAfterSecs)) return false;
+  return match.invited.equals(bot) || !creatorBusy;
+}
+
 interface Sample {
   readonly at: number;
   readonly price: bigint;
