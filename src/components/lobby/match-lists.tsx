@@ -61,10 +61,23 @@ export function OpenMatches({ cards }: { cards: readonly OwnedCard[] }) {
           {visible.map((m) => (
             <li
               key={m.address.toBase58()}
-              className="flex flex-col gap-2.5 border-b border-line py-3.5 first:pt-0 last:border-b-0 last:pb-0"
+              className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-line py-4 first:pt-0 last:border-b-0 last:pb-0"
             >
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex min-w-0 flex-col gap-1">
+              <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-2">
+                <ul aria-hidden className="flex items-center gap-1.5">
+                  {(m.loadouts[0] ?? []).map((c, i) => (
+                    <li key={i} className="w-8">
+                      <CardImage
+                        assetIndex={c.asset}
+                        rarityIndex={c.rarity}
+                        width={44}
+                        decorative
+                        className="w-full rounded-[4px] shadow-card"
+                      />
+                    </li>
+                  ))}
+                </ul>
+                <div className="flex min-w-0 flex-col gap-0.5">
                   <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
                     <span className="figure text-ink">
                       {formatSol(m.stakeLamports)}
@@ -79,33 +92,20 @@ export function OpenMatches({ cards }: { cards: readonly OwnedCard[] }) {
                     {!m.invited.equals(PublicKey.default) && (
                       <span className="caps text-gold">Invited you</span>
                     )}
-                    <span className="sr-only">
-                      {loadoutLine(m.loadouts[0])}
-                    </span>
                   </p>
-                  <ul aria-hidden className="flex items-center gap-1.5">
-                    {(m.loadouts[0] ?? []).map((c, i) => (
-                      <li key={i} className="w-7">
-                        <CardImage
-                          assetIndex={c.asset}
-                          rarityIndex={c.rarity}
-                          width={40}
-                          decorative
-                          className="w-full rounded-[4px] shadow-card"
-                        />
-                      </li>
-                    ))}
-                  </ul>
+                  <p className="truncate text-xs text-ink-3">
+                    {loadoutLine(m.loadouts[0])}
+                  </p>
                 </div>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => setJoining(m)}
-                  aria-label={`Join ${shortKey(m.creator.toBase58())}’s match`}
-                >
-                  Join
-                </Button>
               </div>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setJoining(m)}
+                aria-label={`Join ${shortKey(m.creator.toBase58())}’s match`}
+              >
+                Join
+              </Button>
             </li>
           ))}
         </ul>

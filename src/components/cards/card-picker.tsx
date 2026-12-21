@@ -189,7 +189,7 @@ export function CardPicker({
         </div>
       </div>
 
-      <ul className="grid grid-cols-3 gap-x-4 gap-y-6 px-2 sm:grid-cols-4 sm:gap-x-5 lg:grid-cols-5">
+      <ul className="grid grid-cols-3 gap-x-4 gap-y-6 px-2 sm:grid-cols-4 sm:gap-x-5 md:grid-cols-5 lg:grid-cols-6">
         {cards.map((card) => {
           const mint = card.mint.toBase58();
           const order = selected.indexOf(mint);

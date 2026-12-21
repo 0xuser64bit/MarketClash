@@ -170,9 +170,9 @@ paragraphs — copy stays to a sentence per claim.
 
 ## Lobby
 
-The lobby is a wide desk, not a dashboard. Once onboarded, the new-match builder takes
-the main column and the live lists sit in a side rail, so nothing leaves half the page
-empty.
+The lobby is a full-width desk, not a dashboard: open seats first, then the new-match
+builder spanning the page. Your matches live on the profile page so the lobby stays on
+the next match.
 
 - **First visit.** Two numbered steps (connect, then claim), each trimmed to a line,
   beside the three Common cards dealt as a fanned hand. The guest wallet is one click
@@ -187,12 +187,13 @@ empty.
   Terms are tactile radio chips in a sunken tray. A compact ledger line restates the
   match (best of three, opponent, window, stake, nearest rollup and latency), then the
   ink button and the signing note.
-- **Open seats** in the rail show stake, window, creator and the opponent's three cards
-  as thumbnails. Joining opens a dialog with their cards first, since the loadout is
-  public once locked, and the same loadout picker.
-- **Your matches** say how each ended from the player's seat (`matchSummary`): Won and
-  Lost in gain and loss with the total, and gold "To settle" for a finished match nobody
-  has settled yet.
+- **Open seats** span the page above the builder: each row shows the creator's three
+  cards as thumbnails, stake, window, creator and their loadout in one line, with Join
+  at the end. Joining opens a dialog with their cards first, since the loadout is public
+  once locked, and the same loadout picker.
+- **Your matches** live on the profile page, where they say how each ended from the
+  player's seat (`matchSummary`): Won and Lost in gain and loss with the total, and gold
+  "To settle" for a finished match nobody has settled yet.
 
 ## Match room
 

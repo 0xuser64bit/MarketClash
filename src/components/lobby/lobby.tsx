@@ -19,7 +19,7 @@ import { WalletButton } from "@/components/wallet/wallet-button";
 import { HAS_HOUSE_BOT } from "@/lib/house-bots";
 import { RULES } from "@/lib/rules";
 import { CreateMatch } from "./create-match";
-import { MyMatches, OpenMatches } from "./match-lists";
+import { OpenMatches } from "./match-lists";
 import { FaucetHint, Onboarding, StarterDeck } from "./onboarding";
 
 const HOUSE_BOT = HAS_HOUSE_BOT;
@@ -165,7 +165,7 @@ export function Lobby() {
 
   const p = profile.data;
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-10">
       {p && (
         <RecordStrip
           profile={p}
@@ -176,13 +176,8 @@ export function Lobby() {
       {balance.data !== undefined && balance.data < 0.02 * LAMPORTS_PER_SOL && (
         <FaucetHint onFunded={balance.refresh} />
       )}
-      <div className="grid items-start gap-12 lg:grid-cols-[minmax(0,1.32fr)_minmax(0,0.88fr)] lg:gap-12 xl:gap-16">
-        <CreateMatch cards={cards.data ?? []} />
-        <div className="flex min-w-0 flex-col gap-10">
-          <OpenMatches cards={cards.data ?? []} />
-          <MyMatches />
-        </div>
-      </div>
+      <OpenMatches cards={cards.data ?? []} />
+      <CreateMatch cards={cards.data ?? []} />
     </div>
   );
 }
