@@ -1,0 +1,250 @@
+/* The grade fan: four cards in coverflow on a perspective stage, the chosen one
+   forward and lit, the others stepping back and dimming. On small screens the fan
+   becomes a row of four specimen cards. */
+
+.fan {
+  position: relative;
+  height: 26rem;
+  perspective: 1400px;
+  transform-style: preserve-3d;
+  perspective-origin: 50% 45%;
+}
+
+.fan::before {
+  content: "";
+  position: absolute;
+  inset: 14% 6% 6%;
+  border-radius: 999px;
+  background: radial-gradient(
+    closest-side,
+    rgb(24 22 19 / 0.08),
+    transparent 74%
+  );
+  pointer-events: none;
+}
+
+.cardBtn {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 40%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  transform-style: preserve-3d;
+  transition:
+    transform 480ms cubic-bezier(0.23, 1, 0.32, 1),
+    opacity 320ms ease-out;
+  will-change: transform;
+}
+
+.tabs {
+  display: flex;
+  justify-content: center;
+  gap: 0.25rem;
+  border-top: 1px solid var(--color-line);
+  padding-top: 0.75rem;
+}
+
+.tab {
+  position: relative;
+  padding: 0.35rem 0.65rem;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: none;
+  font-size: 0.8125rem;
+  color: var(--color-ink-3);
+  cursor: pointer;
+  transition:
+    color 160ms ease-out,
+    background-color 160ms ease-out;
+}
+
+.tab:hover {
+  color: var(--color-ink);
+  background: var(--color-raised);
+}
+
+.tabActive {
+  color: var(--color-ink);
+}
+
+.tabActive::after {
+  content: "";
+  position: absolute;
+  right: 0.65rem;
+  bottom: 0;
+  left: 0.65rem;
+  height: 2px;
+  background: var(--color-ink);
+}
+
+.cardFace {
+  display: block;
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 320ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.cardFace img {
+  box-shadow:
+    0 0 0 1px rgb(24 22 19 / 0.08),
+    0 30px 46px -24px rgb(24 22 19 / 0.55),
+    0 8px 16px -10px rgb(24 22 19 / 0.35);
+}
+
+.active .cardFace {
+  transform: translateZ(24px);
+}
+
+.active .cardFace img {
+  box-shadow:
+    0 0 0 1px rgb(24 22 19 / 0.12),
+    0 42px 64px -26px rgb(24 22 19 / 0.62),
+    0 12px 22px -12px rgb(24 22 19 / 0.4);
+}
+
+/* A faint foil sweep across the active card. */
+.active .cardFace::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-card);
+  background: linear-gradient(
+    118deg,
+    transparent 30%,
+    rgb(255 255 255 / 0.22) 46%,
+    transparent 58%
+  );
+  pointer-events: none;
+}
+
+.ledger {
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+}
+
+.ledgerHead {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--color-line-strong);
+}
+
+.gradeName {
+  margin-top: 0.3rem;
+  font-family: var(--font-serif);
+  font-size: clamp(2rem, 3.2vw, 2.75rem);
+  line-height: 1;
+  letter-spacing: -0.015em;
+}
+
+.assetName {
+  font-size: 0.8125rem;
+  color: var(--color-ink-3);
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 1.25rem 1.5rem;
+  align-items: end;
+}
+
+.leadStat {
+  grid-row: span 2;
+}
+
+.leadStat dt,
+.stat dt {
+  margin-bottom: 0.45rem;
+}
+
+.leverage {
+  font-size: clamp(4rem, 8vw, 6.5rem);
+  font-variant-numeric: tabular-nums;
+  line-height: 0.82;
+  letter-spacing: -0.045em;
+  color: var(--color-ink);
+}
+
+.stat {
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.odds {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.oddsOn {
+  opacity: 1;
+  transition: opacity 260ms ease-out;
+}
+
+.oddsOff {
+  opacity: 0.24;
+  transition: opacity 260ms ease-out;
+}
+
+@media (max-width: 639px) {
+  .fan {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.5rem;
+    height: auto;
+    perspective: none;
+  }
+
+  .fan::before {
+    display: none;
+  }
+
+  .cardBtn {
+    position: relative;
+    top: auto;
+    left: auto;
+    width: auto;
+    transform: none !important;
+    opacity: 1 !important;
+  }
+
+  .cardBtn,
+  .cardFace {
+    cursor: default;
+  }
+
+  .cardFace,
+  .active .cardFace {
+    transform: none;
+  }
+
+  .cardBtn:not(.active) .cardFace {
+    opacity: 0.62;
+  }
+
+  .active .cardFace {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+    border-radius: var(--radius-card);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cardBtn,
+  .cardFace,
+  .oddsOn,
+  .oddsOff {
+    transition: none;
+  }
+
+  .active .cardFace {
+    transform: none;
+  }
+}

@@ -28,19 +28,20 @@ This page is the reference for every screen. Tokens live in `src/app/globals.css
 
 ### Colour
 
-| Token                    | Value                 | Use                                         |
-| ------------------------ | --------------------- | ------------------------------------------- |
-| `sunken`                 | `#f3f1ec`             | Wells: the arena, inputs                    |
-| `ground`                 | `#ffffff`             | The page                                    |
-| `raised`                 | `#fbfaf8`             | Notices, dialogs, hover fills               |
-| `line`, `line-strong`    | `#e7e3db`, `#c9c3b7`  | Hairlines; borders of things you act on     |
-| `ink`, `ink-2`, `ink-3`  | `#181613` → `#756f65` | Text, strongest first (all pass WCAG AA)    |
-| `paper`, `paper-bright`  | `#f1eadb`, `#faf5eb`  | Cards and their printed surface             |
-| `paper-ink`              | `#1b1915`             | Text on paper                               |
-| `action`, `action-hover` | `#181613`, `#2d2923`  | The primary action and its hover            |
-| `action-ink`             | `#ffffff`             | Text on the primary action                  |
-| `gain`, `loss`           | `#147a4a`, `#c0392b`  | Long and gain, short and loss               |
-| `gold`                   | `#9a6b16`             | Legendary, and warnings that need attention |
+| Token                                       | Value                           | Use                                                  |
+| ------------------------------------------- | ------------------------------- | ---------------------------------------------------- |
+| `sunken`                                    | `#f3f1ec`                       | Wells: the arena, inputs                             |
+| `ground`                                    | `#ffffff`                       | The page                                             |
+| `raised`                                    | `#fbfaf8`                       | Notices, dialogs, hover fills                        |
+| `line`, `line-strong`                       | `#e7e3db`, `#c9c3b7`            | Hairlines; borders of things you act on              |
+| `ink`, `ink-2`, `ink-3`                     | `#181613` → `#756f65`           | Text, strongest first (all pass WCAG AA)             |
+| `paper`, `paper-bright`                     | `#f1eadb`, `#faf5eb`            | Cards and their printed surface                      |
+| `paper-ink`                                 | `#1b1915`                       | Text on paper                                        |
+| `action`, `action-hover`                    | `#181613`, `#2d2923`            | The primary action and its hover                     |
+| `action-ink`                                | `#ffffff`                       | Text on the primary action                           |
+| `gain`, `loss`                              | `#147a4a`, `#c0392b`            | Long and gain, short and loss                        |
+| `gold`                                      | `#9a6b16`                       | Legendary, and warnings that need attention          |
+| `gain-bright`, `loss-bright`, `gold-bright` | `#4ade9a`, `#ff7a6b`, `#e8c374` | The same money inks lifted for text on the ink stage |
 
 These are the only named colours (shadows and the dialog scrim are black at low alpha):
 `globals.css` switches Tailwind's default palette off
@@ -76,9 +77,10 @@ Three voices, all system fonts so builds stay offline (ADR 0002):
   `rounded-card` (10 px) only for cards.
 - Shadow: a soft `shadow-card` under cards and the result slip, which sit on the desk;
   `shadow-lift` under dialogs and menus. Nothing else casts a shadow.
-- `animate-deal`: a card dealt onto the desk (560 ms, once). `animate-reward-pop`: the
-  result rising with a soft overshoot (640 ms, once), and `animate-halo`: one gold ring
-  blooming behind a freshly minted reward card.
+- `animate-deal`: a card dealt onto the desk (560 ms, once). `animate-card-flip-in`:
+  a card landing face-up after a 3D flip (loadout slots, reward reveals).
+  `animate-reward-pop`: the result rising with a soft overshoot (640 ms, once), and
+  `animate-halo`: one gold ring blooming behind a freshly minted reward card.
 - Celebration: at the final whistle the room sees weather — printed-paper confetti for
   a win, a sparse ticker drizzle for a loss, nothing for a draw or a void. The pieces
   are derived from the match address, so every screen sees the same sky; it plays once,
@@ -142,21 +144,29 @@ Three voices, all system fonts so builds stay offline (ADR 0002):
 
 ## Landing
 
-The landing page argues with evidence, in the order a new player needs it. Each section
-puts its heading and claim in a narrow left column and the evidence on the right
-(`Section`).
+The landing is the one place the desk turns over: the opening and proof bands sit on
+ink, the round and card sections on paper. It argues with things you can play instead of
+paragraphs — copy stays to a sentence per claim.
 
-1. **Hero.** One sentence of structure ("Two players. Three calls. One live market."),
-   what a card is, one ink button, and a hand of three real cards, because a player
-   brings exactly three.
+1. **Hero.** Huge serif thesis ("Two players. Three calls. One live market.") on an ink
+   stage with a faint market grid, a drawn price trace and a hand of three real cards
+   (SOL Legendary, BTC Epic, ETH Rare) fanned in preserve-3d. The deck follows a mouse
+   pointer a few degrees and each card lifts on hover; reduced motion keeps the fan
+   still. One inverse paper button, one quiet link, three facts.
 2. **Tape.** Live oracle prices with the last 30 seconds as a sparkline, read from the
-   rollup every second. Cells are separated by hairlines, not boxed.
-3. **The round.** A timing diagram of commit, price window and reveal.
-4. **The score.** Two worked positions on the same move, computed by `positionPnlCents`,
-   so the page cannot disagree with the program: a long doubled by Bull Run and a short
-   stopped out. Only money is coloured; a price row stays neutral.
-5. **The cards.** One asset in all four grades with leverage, stop-loss and reward odds.
-6. **The proof.** What the program decides, and live counters from its config account.
+   rollup every second. Six cells on a hairline grid under the hero.
+3. **Round demo.** A real worked round: pick one of three cards, call long or short, lock
+   it in. The move seals face-down, the price line draws, the VRF market event arrives
+   and the card flips back stamped LONG/SHORT beside a PnL computed by
+   `positionPnlCents` (the program's own rules). Reduced motion jumps straight to the
+   scored state.
+4. **Cards.** One asset in all four printing grades, fanned in 3D coverflow. Hover, tap
+   or the grade buttons bring a card forward; the ledger beside it shows that grade's
+   leverage, stop-loss and reward odds.
+5. **Proof.** On ink, three receipts from the program (sealed commitments, VRF rolls,
+   settlement on Solana) and live counters read from its config account.
+6. **Close.** A giant serif "Three free cards are waiting." with the starter hand dealt
+   off the bottom edge and the one ink action.
 
 ## Lobby
 

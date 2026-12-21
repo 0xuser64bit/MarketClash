@@ -20,7 +20,13 @@ describe("Button", () => {
   });
 
   it("gives every variant a pressed state, the only press feedback on touch", () => {
-    for (const variant of ["primary", "secondary", "quiet", "danger"] as const)
+    for (const variant of [
+      "primary",
+      "inverse",
+      "secondary",
+      "quiet",
+      "danger",
+    ] as const)
       expect(buttonClass(variant)).toMatch(/\bactive:bg-/);
   });
 

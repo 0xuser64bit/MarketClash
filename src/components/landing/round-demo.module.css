@@ -1,0 +1,529 @@
+/* The demo's dark arena: a printed card in a pool of ink light, a price line drawing
+   behind it, and the score landing in the readout underneath. */
+
+.terminal {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 1.25rem 1.5rem 1.4rem;
+  overflow: hidden;
+  background:
+    radial-gradient(
+      34rem 22rem at 50% 30%,
+      rgb(241 234 219 / 0.09),
+      transparent 68%
+    ),
+    radial-gradient(
+      22rem 18rem at 80% 100%,
+      rgb(20 122 74 / 0.14),
+      transparent 70%
+    ),
+    var(--color-ink);
+  color: var(--color-paper);
+}
+
+.terminal::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgb(241 234 219 / 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(241 234 219 / 0.035) 1px, transparent 1px);
+  background-size: 2.75rem 2.75rem;
+  mask-image: radial-gradient(70% 64% at 50% 42%, black, transparent 85%);
+  pointer-events: none;
+}
+
+.terminalTop {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.terminalLabel {
+  font-size: 0.6875rem;
+  font-weight: 500;
+  line-height: 1rem;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: rgb(241 234 219 / 0.55);
+}
+
+.steps {
+  display: flex;
+  gap: 0.9rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.6875rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgb(241 234 219 / 0.38);
+}
+
+.step {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  transition: color 200ms ease-out;
+}
+
+.stepMark {
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 999px;
+  border: 1px solid rgb(241 234 219 / 0.3);
+  transition:
+    background-color 200ms ease-out,
+    border-color 200ms ease-out;
+}
+
+.stepDone {
+  color: rgb(241 234 219 / 0.62);
+}
+
+.stepDone .stepMark {
+  border-color: transparent;
+  background: rgb(241 234 219 / 0.55);
+}
+
+.stepNow {
+  color: var(--color-paper);
+}
+
+.stepNow .stepMark {
+  border-color: transparent;
+  background: var(--color-gain-bright);
+}
+
+.arena {
+  position: relative;
+  display: grid;
+  flex: 1;
+  place-items: center;
+  min-height: 23rem;
+  margin-top: 0.25rem;
+}
+
+.chart {
+  position: absolute;
+  inset: 1rem 0 1.75rem;
+  width: 100%;
+  height: calc(100% - 2.75rem);
+  overflow: visible;
+}
+
+.chartGrid line {
+  stroke: rgb(241 234 219 / 0.07);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.chartBase {
+  stroke: rgb(241 234 219 / 0.22);
+  stroke-width: 1;
+  stroke-dasharray: 3 5;
+  vector-effect: non-scaling-stroke;
+}
+
+.watermark {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -52%;
+  font-family: var(--font-serif);
+  font-size: clamp(6rem, 13vw, 10rem);
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: rgb(241 234 219 / 0.045);
+  pointer-events: none;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.chartLine {
+  fill: none;
+  stroke-width: 2.25;
+  vector-effect: non-scaling-stroke;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: draw 1450ms cubic-bezier(0.23, 1, 0.32, 1) 40ms forwards;
+}
+
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.cardStage {
+  position: relative;
+  z-index: 2;
+  perspective: 1100px;
+}
+
+.cardWrap {
+  position: relative;
+  width: 13rem;
+  transform-style: preserve-3d;
+}
+
+.cardSlam {
+  animation: card-slam 720ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+@keyframes card-slam {
+  0% {
+    transform: translateY(-1.4rem) scale(1.16) rotateX(8deg);
+  }
+  56% {
+    transform: translateY(0.35rem) scale(0.975) rotateX(-2deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+.flipper {
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 540ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.flipped {
+  transform: rotateY(180deg);
+}
+
+.faceFront,
+.faceBack {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.faceFront {
+  position: relative;
+  border-radius: var(--radius-card);
+  box-shadow: 0 34px 54px -22px rgb(0 0 0 / 0.8);
+}
+
+.faceFront img {
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.2),
+    0 34px 54px -22px rgb(0 0 0 / 0.78);
+}
+
+.faceBack {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  border: 1px solid rgb(232 195 116 / 0.5);
+  border-radius: var(--radius-card);
+  background-color: #1b1915;
+  background-image:
+    repeating-linear-gradient(
+      45deg,
+      rgb(232 195 116 / 0.07) 0 1px,
+      transparent 1px 9px
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      rgb(232 195 116 / 0.07) 0 1px,
+      transparent 1px 9px
+    );
+  box-shadow: 0 34px 54px -22px rgb(0 0 0 / 0.8);
+  transform: rotateY(180deg);
+}
+
+.backRule {
+  position: absolute;
+  inset: 0.45rem;
+  border: 1px solid rgb(232 195 116 / 0.32);
+  border-radius: 7px;
+}
+
+.backLabel {
+  font-size: 0.5625rem;
+  font-weight: 600;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: var(--color-gold-bright);
+}
+
+.stamp {
+  position: absolute;
+  top: 52%;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  padding: 0.35rem 0.9rem 0.4rem;
+  border: 2px solid currentColor;
+  border-radius: var(--radius-sm);
+  background: rgb(24 22 19 / 0.84);
+  font-family: var(--font-serif);
+  font-size: 1.4rem;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  translate: -50% -50%;
+  rotate: -7deg;
+  animation: stamp-in 420ms cubic-bezier(0.23, 1, 0.32, 1) 160ms both;
+  backdrop-filter: blur(4px);
+}
+
+.stamp small {
+  font-family: var(--font-mono);
+  font-size: 0.5625rem;
+  letter-spacing: 0.08em;
+  opacity: 0.85;
+}
+
+.stampGain {
+  color: var(--color-gain-bright);
+}
+
+.stampLoss {
+  color: var(--color-loss-bright);
+}
+
+@keyframes stamp-in {
+  from {
+    opacity: 0;
+    scale: 1.7;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+.burst {
+  position: absolute;
+  inset: -18%;
+  border: 1.5px solid rgb(232 195 116 / 0.8);
+  border-radius: 1rem;
+  box-shadow: 0 0 0 0.6rem rgb(232 195 116 / 0.08);
+  pointer-events: none;
+  animation: burst 760ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+@keyframes burst {
+  from {
+    opacity: 0.9;
+    scale: 0.72;
+  }
+  to {
+    opacity: 0;
+    scale: 1.46;
+  }
+}
+
+.orbit {
+  position: absolute;
+  inset: -11%;
+  border: 1px dashed rgb(232 195 116 / 0.55);
+  border-radius: 15px;
+  pointer-events: none;
+  animation: orbit 1000ms cubic-bezier(0.23, 1, 0.32, 1) infinite;
+}
+
+@keyframes orbit {
+  0% {
+    opacity: 0.25;
+    scale: 0.97;
+  }
+  50% {
+    opacity: 0.7;
+    scale: 1.02;
+  }
+  100% {
+    opacity: 0.25;
+    scale: 0.97;
+  }
+}
+
+.hash {
+  position: absolute;
+  right: 0;
+  bottom: 0.25rem;
+  left: 0;
+  z-index: 2;
+  margin: 0;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.01em;
+  color: rgb(241 234 219 / 0.42);
+}
+
+.hash span {
+  color: rgb(241 234 219 / 0.78);
+}
+
+.readout {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr 1fr;
+  gap: 0.6rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid rgb(241 234 219 / 0.12);
+}
+
+.readoutCell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.32rem;
+  min-width: 0;
+}
+
+.eventName {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  font-family: var(--font-serif);
+  font-size: 1.05rem;
+  line-height: 1.15;
+  color: var(--color-gold-bright);
+}
+
+.eventShown {
+  animation: event-in 360ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+.eventPending {
+  color: rgb(241 234 219 / 0.28);
+}
+
+@keyframes event-in {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.eventEffect {
+  font-family: var(--font-sans);
+  font-size: 0.6875rem;
+  line-height: 1.35;
+  color: rgb(241 234 219 / 0.5);
+}
+
+.move {
+  font-family: var(--font-mono);
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+  color: var(--color-paper);
+  transition: opacity 280ms ease-out;
+}
+
+.pnlCell {
+  text-align: right;
+}
+
+.pnl {
+  font-family: var(--font-mono);
+  font-size: clamp(1.45rem, 2.6vw, 2.05rem);
+  font-variant-numeric: tabular-nums slashed-zero;
+  line-height: 1;
+}
+
+.pnlGain {
+  color: var(--color-gain-bright);
+  animation: pnl-pop 460ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+.pnlLoss {
+  color: var(--color-loss-bright);
+  animation: pnl-pop 460ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+.pnlPending {
+  color: rgb(241 234 219 / 0.28);
+}
+
+@keyframes pnl-pop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (max-width: 639px) {
+  .terminal {
+    padding: 1rem 1rem 1.25rem;
+  }
+
+  .arena {
+    min-height: 19rem;
+  }
+
+  .cardWrap {
+    width: 10rem;
+  }
+
+  .readout {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .readoutCell:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .eventName {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.15rem 0.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chartLine,
+  .cardSlam,
+  .stamp,
+  .burst,
+  .orbit,
+  .pnlGain,
+  .pnlLoss,
+  .eventShown {
+    animation: none;
+  }
+
+  .chartLine {
+    stroke-dashoffset: 0;
+  }
+
+  .burst,
+  .orbit {
+    display: none;
+  }
+
+  .flipper,
+  .steps .step,
+  .move {
+    transition: none;
+  }
+}

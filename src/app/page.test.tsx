@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import HomePage from "./page";
 
@@ -18,40 +18,64 @@ describe("HomePage", () => {
       }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "Play on devnet" }),
+      screen.getByRole("link", { name: /Play on devnet/ }),
+    ).toHaveAttribute("href", "/play");
+    expect(
+      screen.getByRole("link", { name: /Claim your starter deck/ }),
     ).toHaveAttribute("href", "/play");
   });
 
-  it("walks through a round, the score, the cards and the proof", () => {
+  it("walks through a round, the cards and the proof", () => {
     render(<HomePage />);
-    for (const name of [
-      "Call it, watch it, see it scored.",
-      "PnL is price move times leverage.",
-      "Rarer cards hit harder and stop out sooner.",
-      "Decided onchain, not by this page.",
+    expect(
+      screen.getByRole("heading", {
+        level: 2,
+        name: /Call it\. Watch it\. See it scored\./,
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", {
+        level: 2,
+        name: "Rarer cards hit harder, and stop out sooner.",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", {
+        level: 2,
+        name: /Decided by the program, not by this page\./,
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it("shows every printing grade and updates the ledger when one is chosen", () => {
+    const { container } = render(<HomePage />);
+    const cards = screen.getByRole("region", {
+      name: "Rarer cards hit harder, and stop out sooner.",
+    });
+    for (const path of [
+      "sol-common.svg",
+      "sol-rare.svg",
+      "sol-epic.svg",
+      "sol-legendary.svg",
     ])
-      expect(
-        screen.getByRole("heading", { level: 2, name }),
-      ).toBeInTheDocument();
+      expect(cards.querySelector(`img[src="/cards/${path}"]`)).not.toBeNull();
+
+    expect(within(cards).getByText("50×")).toBeInTheDocument();
+
+    fireEvent.click(within(cards).getByRole("button", { name: "Common" }));
+    expect(within(cards).getByText("20×")).toBeInTheDocument();
+    expect(within(cards).getByText("$400")).toBeInTheDocument();
+    expect(within(cards).getByText("50%")).toBeInTheDocument();
+    expect(container.querySelectorAll("img").length).toBeGreaterThan(3);
   });
 
-  it("scores its worked examples with the program's rules", () => {
+  it("offers a real worked round on the program's rules", () => {
     render(<HomePage />);
-    const long = screen.getByRole("article", { name: "Round 1 example" });
-    // +0.42% × 40× on $10,000 = +$1,680, doubled by Bull Run.
-    expect(within(long).getByText("+$1,680.00")).toBeInTheDocument();
-    expect(within(long).getByText("+$3,360.00")).toBeInTheDocument();
-    const short = screen.getByRole("article", { name: "Round 2 example" });
-    // −0.42% × 20× = −$840, stopped out at the Common stop-loss.
-    expect(within(short).getByText("−$840.00")).toBeInTheDocument();
-    expect(within(short).getByText("−$400.00")).toBeInTheDocument();
-  });
-
-  it("shows every grade of a card with its stats", () => {
-    render(<HomePage />);
-    for (const name of ["Common", "Rare", "Epic", "Legendary"])
-      expect(
-        screen.getByRole("img", { name: new RegExp(`^SOL ${name} card`) }),
-      ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /^SOL Epic, 40× leverage$/ }),
+    ).toHaveAttribute("aria-pressed", "true");
+    expect(
+      screen.getByRole("button", { name: "Lock in SOL long" }),
+    ).toBeEnabled();
   });
 });

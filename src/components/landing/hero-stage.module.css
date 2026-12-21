@@ -1,0 +1,266 @@
+/* The hero's card table: a drawn price tape, a warm pool of light and a fan of three
+   printed cards in preserve-3d. Pointer movement sets --rx/--ry on the stage. */
+
+.stage {
+  --rx: 0deg;
+  --ry: 0deg;
+  --px: 0;
+  --py: 0;
+  position: relative;
+  width: 100%;
+  max-width: 36rem;
+  height: 29rem;
+  margin-inline: auto;
+  perspective: 1500px;
+  isolation: isolate;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.trace {
+  position: absolute;
+  inset: auto 0 2% 0;
+  z-index: -1;
+  width: 100%;
+  height: 84%;
+  overflow: visible;
+}
+
+.ledger line {
+  stroke: rgb(241 234 219 / 0.08);
+  stroke-width: 1;
+  stroke-dasharray: 2 6;
+  vector-effect: non-scaling-stroke;
+}
+
+.tracePath,
+.tracePathGhost {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: trace-draw 1600ms cubic-bezier(0.23, 1, 0.32, 1) 220ms forwards;
+}
+
+.tracePath {
+  stroke: var(--color-gain-bright);
+  stroke-width: 2;
+  opacity: 0.5;
+}
+
+.tracePathGhost {
+  stroke: var(--color-gold-bright);
+  stroke-width: 1.25;
+  opacity: 0.22;
+  animation-delay: 380ms;
+}
+
+.traceDot {
+  fill: var(--color-gain-bright);
+  opacity: 0;
+  animation: trace-dot 500ms cubic-bezier(0.23, 1, 0.32, 1) 1250ms forwards;
+}
+
+@keyframes trace-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes trace-dot {
+  to {
+    opacity: 0.85;
+  }
+}
+
+.halo {
+  position: absolute;
+  inset: 14% 8% 8%;
+  z-index: -1;
+  border-radius: 999px;
+  background: radial-gradient(
+    closest-side,
+    rgb(241 234 219 / 0.13),
+    rgb(241 234 219 / 0.04) 48%,
+    transparent 72%
+  );
+  filter: blur(8px);
+}
+
+.deck {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--rx)) rotateY(var(--ry));
+  transition: transform 320ms cubic-bezier(0.23, 1, 0.32, 1);
+  will-change: transform;
+}
+
+.slot {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 47%;
+  transform-style: preserve-3d;
+}
+
+.left {
+  transform: translate(-98%, -48%) translateZ(-60px) rotateY(24deg)
+    rotateZ(-10deg);
+}
+
+.right {
+  transform: translate(-2%, -46%) translateZ(-60px) rotateY(-24deg)
+    rotateZ(9deg);
+}
+
+.center {
+  z-index: 2;
+  transform: translate(-50%, -56%) translateZ(76px);
+}
+
+.face {
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 280ms cubic-bezier(0.23, 1, 0.32, 1);
+  animation: deal-up 780ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+.center .face {
+  animation-delay: 60ms;
+}
+
+.left .face {
+  animation-delay: 170ms;
+}
+
+.right .face {
+  animation-delay: 260ms;
+}
+
+.slot:hover .face {
+  transform: translateZ(42px) scale(1.035);
+}
+
+.face img {
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.25),
+    0 34px 54px -22px rgb(0 0 0 / 0.72),
+    0 10px 18px -10px rgb(0 0 0 / 0.55);
+}
+
+@keyframes deal-up {
+  from {
+    opacity: 0;
+    translate: 0 4.5rem;
+    scale: 0.9;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+.chip {
+  position: absolute;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid rgb(241 234 219 / 0.16);
+  border-radius: var(--radius-sm);
+  background: rgb(20 18 15 / 0.74);
+  box-shadow: 0 20px 40px -20px rgb(0 0 0 / 0.75);
+  backdrop-filter: blur(14px);
+  transform: translate(calc(var(--px) * -16px), calc(var(--py) * -12px));
+  transition: transform 320ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.chipKicker {
+  font-size: 0.625rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgb(241 234 219 / 0.5);
+}
+
+.chipLong {
+  bottom: 5%;
+  left: -1%;
+}
+
+.chipValue {
+  font-family: var(--font-mono);
+  font-size: 1.0625rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-gain-bright);
+}
+
+.chipEvent {
+  top: 5%;
+  right: -1%;
+  text-align: right;
+}
+
+.chipEventValue {
+  font-family: var(--font-serif);
+  font-size: 1rem;
+  color: var(--color-gold-bright);
+}
+
+@media (max-width: 639px) {
+  .stage {
+    height: 23rem;
+    max-width: 23rem;
+  }
+
+  .slot {
+    width: 48%;
+  }
+
+  .chip {
+    padding: 0.4rem 0.55rem;
+  }
+
+  .chipEvent {
+    top: 2%;
+    right: 2%;
+  }
+
+  .chipLong {
+    bottom: 2%;
+    left: 2%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tracePath,
+  .tracePathGhost {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+
+  .traceDot {
+    animation: none;
+    opacity: 0.85;
+  }
+
+  .deck,
+  .chip {
+    transform: none;
+    transition: none;
+  }
+
+  .face {
+    animation: none;
+    transition: none;
+  }
+
+  .slot:hover .face {
+    transform: none;
+  }
+}

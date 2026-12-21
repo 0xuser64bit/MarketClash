@@ -1,0 +1,72 @@
+/* The opening stage. Everything here is the dark side of the desk: ink ground, paper
+   type, bright money inks and a faint engraved grid. */
+
+.hero {
+  background:
+    radial-gradient(
+      52rem 34rem at 82% 12%,
+      rgb(143 98 16 / 0.2),
+      transparent 64%
+    ),
+    radial-gradient(
+      40rem 30rem at 64% 100%,
+      rgb(20 122 74 / 0.12),
+      transparent 68%
+    ),
+    radial-gradient(
+      30rem 30rem at 8% 0%,
+      rgb(107 75 201 / 0.13),
+      transparent 70%
+    ),
+    var(--color-ink);
+}
+
+.grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgb(241 234 219 / 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(241 234 219 / 0.045) 1px, transparent 1px);
+  background-size: 4.5rem 4.5rem;
+  mask-image: radial-gradient(78% 76% at 60% 42%, black 10%, transparent 78%);
+  pointer-events: none;
+}
+
+.liveDot {
+  box-shadow: 0 0 0 0 rgb(74 222 154 / 0.5);
+  animation: live-pulse 2.4s cubic-bezier(0.23, 1, 0.32, 1) infinite;
+}
+
+@keyframes live-pulse {
+  0%,
+  55% {
+    box-shadow: 0 0 0 0 rgb(74 222 154 / 0.45);
+  }
+  100% {
+    box-shadow: 0 0 0 0.42rem rgb(74 222 154 / 0);
+  }
+}
+
+.title {
+  font-family: var(--font-serif);
+  font-size: clamp(3rem, 5.55vw, 5.25rem);
+  line-height: 0.94;
+  letter-spacing: -0.032em;
+  text-wrap: balance;
+}
+
+.lastLine {
+  text-shadow: 0 0 3rem rgb(74 222 154 / 0.18);
+}
+
+@media (max-width: 639px) {
+  .title {
+    font-size: clamp(2.65rem, 12.4vw, 3.8rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .liveDot {
+    animation: none;
+  }
+}
