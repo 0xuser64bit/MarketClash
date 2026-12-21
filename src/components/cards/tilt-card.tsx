@@ -8,9 +8,10 @@ const TILT_DEG = 10;
 
 /**
  * A card you can almost pick up: it tips towards the pointer on a preserve-3d
- * stage, with a soft sheen that follows the light, and settles back when the
- * pointer leaves. The transform is written straight to the node — no re-render
- * per mouse move — and reduced motion flattens the whole effect in CSS.
+ * stage, its printed edge catches the light, and a soft sheen follows the pointer
+ * across laminated stock. It settles back when the pointer leaves. The transform is
+ * written straight to the node — no re-render per mouse move — and reduced motion
+ * flattens the whole effect in CSS.
  */
 export function TiltCard({
   children,
@@ -26,15 +27,17 @@ export function TiltCard({
   const tip = (event: React.PointerEvent) => {
     const el = card.current;
     const glow = sheen.current;
-    if (!el || !stage.current) return;
-    const box = stage.current.getBoundingClientRect();
+    const host = stage.current;
+    if (!el || !host) return;
+    const box = host.getBoundingClientRect();
     if (box.width === 0 || box.height === 0) return;
     // Pointer position within the card, -0.5 to 0.5 on each axis.
     const px = (event.clientX - box.left) / box.width - 0.5;
     const py = (event.clientY - box.top) / box.height - 0.5;
     el.style.transform = `rotateY(${px * TILT_DEG * 2}deg) rotateX(${
       -py * TILT_DEG * 2
-    }deg) translateY(-2px)`;
+    }deg) translateY(-2px) translateZ(10px)`;
+    host.dataset.tilting = "true";
     if (glow) {
       glow.style.setProperty("--gx", `${(px + 0.5) * 100}%`);
       glow.style.setProperty("--gy", `${(py + 0.5) * 100}%`);
@@ -43,6 +46,7 @@ export function TiltCard({
 
   const settle = () => {
     if (card.current) card.current.style.transform = "";
+    if (stage.current) delete stage.current.dataset.tilting;
   };
 
   return (
@@ -53,6 +57,7 @@ export function TiltCard({
       className={`${styles.stage} ${className}`}
       onPointerMove={tip}
       onPointerLeave={settle}
+      onPointerCancel={settle}
     >
       <div ref={card} className={styles.card}>
         {children}
