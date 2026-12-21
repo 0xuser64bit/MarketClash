@@ -70,7 +70,7 @@
 }
 
 .line {
-  animation-name: draw-line;
+  animation-name: draw;
   animation-duration: 1050ms;
   animation-timing-function: cubic-bezier(0.5, 0.02, 0.2, 1);
   animation-delay: 180ms;
@@ -129,15 +129,6 @@
 }
 
 @keyframes draw {
-  from {
-    stroke-dashoffset: 1;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-@keyframes draw-line {
   from {
     stroke-dashoffset: 1;
   }
