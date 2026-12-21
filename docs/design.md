@@ -224,13 +224,15 @@ cannot read CSS, so `DESK` in the scene repeats the tokens; keep the two in step
 - **Type.** The same three voices as the page: serif for the round and the result, sans
   for instructions, mono for names, money and seconds. Nothing is set below 12 canvas
   pixels, and the running totals and the seconds left are set at 36 or more.
-- **Cards** are the printed cards in small: paper, the asset's ink in the cartouche, and
-  the frame by printing grade (a second rule from Rare, heavier at Epic, foil at
-  Legendary). A face-down card shows a foil lattice and nothing to read. Played cards
-  fade; the picked card lifts, with an ink ring around it. A pickable card swells
-  towards the pointer. When a move locks in, the played card spins edge-on and pops
-  back stamped: the cartouche inks gain green or loss red and LONG or SHORT takes it
-  in place of the symbol, with a ring in the side's colour.
+- **Cards** are the real printed cards, loaded from `public/cards` as textures (headless
+  tests fall back to the procedural card). A face-down card shows dark stock with a foil
+  lattice and monogram, and nothing to read. Played cards fade to 62%. A pickable card
+  swells towards the pointer; the picked card lifts inside an ink ring. When a move
+  locks in, the card leaps to the centre of the arena, grows to twice its size and flips
+  front-back-front-back inside an orbiting side-coloured ring with gold ticks, then
+  slams back into its slot face-up with a short camera shake, a stamp pop and an impact
+  ring. Reduced motion (and headless) stamps it in place. A card that comes into play at
+  reveal pulses with a ring in its round's money colour.
 - **Time** is a rule under the header that shortens as the phase runs out, turning loss
   red in its last quarter, with the seconds in mono.
 - **Chart.** Hairlines, a dashed zero line like a ledger's, each asset in its colour and

@@ -5,7 +5,7 @@ import {
   type ArenaIntent,
   type ArenaState,
 } from "./arena-state";
-import { ArenaScene } from "./scenes/arena-scene";
+import { ARENA_READY_EVENT, ArenaScene } from "./scenes/arena-scene";
 
 /**
  * The only entry point into the Phaser runtime.
@@ -64,8 +64,22 @@ export function createGame({
     ...(renderer === "headless" && { audio: { noAudio: true } }),
   });
 
+  // Ready means the arena finished preloading its card faces and laid out the scene:
+  // the host reveals the canvas only once there is a complete board to show.
   const ready = new Promise<void>((resolve) => {
-    game.events.once(Phaser.Core.Events.READY, () => resolve());
+    let booted = false;
+    let sceneReady = false;
+    const check = () => {
+      if (booted && sceneReady) resolve();
+    };
+    game.events.once(Phaser.Core.Events.READY, () => {
+      booted = true;
+      check();
+    });
+    game.events.once(ARENA_READY_EVENT, () => {
+      sceneReady = true;
+      check();
+    });
   });
 
   let destroyed: Promise<void> | undefined;

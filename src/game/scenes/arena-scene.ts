@@ -1,5 +1,6 @@
 import Phaser from "phaser";
-import { formatPnl } from "@/lib/rules";
+import { cardImagePath } from "@/lib/card-art";
+import { ASSETS, RARITIES, formatPnl } from "@/lib/rules";
 import {
   ARENA_STATE_KEY,
   type ArenaCard,
@@ -9,9 +10,24 @@ import {
 } from "@/game/arena-state";
 
 export const ARENA_SCENE_KEY = "Arena";
+/** Fired when preload finished and the arena is laid out; the host waits for it. */
+export const ARENA_READY_EVENT = "arena-ready";
 
 const W = 1024;
 const MARGIN = 32;
+/** Where the lock-in flourish centres the card before slamming it home. */
+const SLAM_CENTER = { x: W / 2, y: 352 };
+
+/** Texture key for a printed card in the arena, or null for an unknown symbol. */
+export function cardTextureKey(symbol: string, grade: number): string | null {
+  const assetIndex = ASSETS.findIndex((a) => a.symbol === symbol);
+  if (assetIndex < 0) return null;
+  const rarityIndex = Math.min(
+    RARITIES.length - 1,
+    Math.max(0, Math.round(grade)),
+  );
+  return `card-${assetIndex}-${rarityIndex}`;
+}
 
 /**
  * The site's design tokens (src/app/globals.css), for a canvas that cannot read CSS. The
@@ -104,24 +120,30 @@ export function countdownFraction(
   return Math.min(1, Math.max(0, deadlineMs - now) / (phaseSecs * 1000));
 }
 
-/**
- * One card slot: the card printed small, as a certificate on paper (the same layout as
- * the full card art), or its back when face-down. Optionally clickable.
- */
 class CardSlot {
   readonly container: Phaser.GameObjects.Container;
   private readonly frame: Phaser.GameObjects.Graphics;
+  private readonly art: Phaser.GameObjects.Image;
+  private readonly back: Phaser.GameObjects.Graphics;
+  private readonly backMark: Phaser.GameObjects.Text;
+  private readonly overlay: Phaser.GameObjects.Graphics;
+  private readonly stampBack: Phaser.GameObjects.Graphics;
   private readonly symbol: Phaser.GameObjects.Text;
   private readonly leverage: Phaser.GameObjects.Text;
   private readonly grade: Phaser.GameObjects.Text;
   private readonly stamp: Phaser.GameObjects.Text;
+  private readonly baseX: number;
   private readonly baseY: number;
   private lifted = false;
   /** The side this card is stamped with (0 long, 1 short), or null. */
   private stamped: number | null = null;
-  private readonly hit: Phaser.GameObjects.Rectangle | null = null;
-  /** Whether a click picks this card: set by render from the state. */
   private pickable = false;
+  private hasCard = false;
+  private hidden = false;
+  private hasArt = false;
+  private showBack = false;
+  private slamming = false;
+  private readonly hit: Phaser.GameObjects.Rectangle | null = null;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -131,8 +153,15 @@ class CardSlot {
     private readonly h: number,
     onSelect?: () => void,
   ) {
-    this.baseY = y;
+    // The outer container is centred on the card so scale and rotation pivot on
+    // its middle; the card itself is drawn in 0..w / 0..h inside it.
+    this.baseX = x + w / 2;
+    this.baseY = y + h / 2;
     this.frame = scene.add.graphics();
+    this.art = scene.add
+      .image(0, 0, "__DEFAULT")
+      .setOrigin(0)
+      .setVisible(false);
     this.symbol = text(
       scene,
       w / 2,
@@ -170,12 +199,32 @@ class CardSlot {
       "sans",
       TEXT.paperMuted,
     ).setOrigin(0.5);
+    this.back = scene.add.graphics().setVisible(false);
+    this.drawBackPlate(this.back, w, h, Math.round(w * 0.08));
+    this.backMark = text(
+      scene,
+      w / 2,
+      h * 0.47,
+      Math.round(h * 0.24),
+      "serif",
+      "#a9802a",
+      "bold",
+    )
+      .setOrigin(0.5)
+      .setVisible(false);
+    this.overlay = scene.add.graphics();
+    this.stampBack = scene.add.graphics();
     const children: Phaser.GameObjects.GameObject[] = [
       this.frame,
+      this.art,
       this.symbol,
-      this.stamp,
       this.leverage,
       this.grade,
+      this.back,
+      this.backMark,
+      this.overlay,
+      this.stampBack,
+      this.stamp,
     ];
     if (onSelect) {
       const hit = scene.add.rectangle(w / 2, h / 2, w, h, 0xffffff, 0.001);
@@ -185,7 +234,7 @@ class CardSlot {
       });
       // A pickable card swells towards the pointer, like a card you can pick up.
       hit.on(Phaser.Input.Events.GAMEOBJECT_POINTER_OVER, () => {
-        if (!this.pickable || this.stamped !== null) return;
+        if (!this.pickable || this.stamped !== null || this.slamming) return;
         this.scene.tweens.killTweensOf(this.container);
         this.scene.tweens.add({
           targets: this.container,
@@ -196,7 +245,7 @@ class CardSlot {
         });
       });
       hit.on(Phaser.Input.Events.GAMEOBJECT_POINTER_OUT, () => {
-        if (this.stamped !== null) return;
+        if (this.stamped !== null || this.slamming) return;
         this.scene.tweens.killTweensOf(this.container);
         this.scene.tweens.add({
           targets: this.container,
@@ -209,7 +258,30 @@ class CardSlot {
       children.push(hit);
       this.hit = hit;
     }
-    this.container = scene.add.container(x, y, children);
+    const face = scene.add.container(-w / 2, -h / 2, children);
+    this.container = scene.add.container(this.baseX, this.baseY, [face]);
+  }
+
+  /** Motion is skipped in headless tests and when the user prefers reduced motion. */
+  private motionOff(): boolean {
+    if (this.scene.game.config.renderType === Phaser.HEADLESS) return true;
+    return (
+      typeof window !== "undefined" &&
+      Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)
+    );
+  }
+
+  /** Shows whichever face is current: printed card, card back, or blank slot. */
+  private applyFace(): void {
+    const back = this.hasCard && (this.hidden || this.showBack);
+    this.back.setVisible(back);
+    this.backMark.setVisible(back);
+    this.art.setVisible(
+      this.hasArt && this.hasCard && !this.hidden && !this.showBack,
+    );
+    const stamp = this.stamped !== null && !back && !this.slamming;
+    this.stampBack.setVisible(stamp);
+    this.stamp.setVisible(stamp);
   }
 
   render(
@@ -218,40 +290,60 @@ class CardSlot {
     selectable: boolean,
     bid: number | null = null,
   ): void {
-    // A fresh lock-in slams the card edge-on and it pops back stamped; a new round
-    // (or no move yet) quietly lifts the stamp.
-    if (bid !== this.stamped) {
-      this.stamped = bid;
-      this.scene.tweens.killTweensOf(this.container);
-      this.container.setScale(1);
-      if (bid !== null) this.flip();
-    }
-
     const g = this.frame;
+    const o = this.overlay;
+    const sb = this.stampBack;
     const { w, h } = this;
     const r = Math.round(w * 0.08);
-    const stamped = this.stamped !== null;
+    const bidChanged = bid !== this.stamped;
+    if (bidChanged) {
+      this.stamped = bid;
+      this.scene.tweens.killTweensOf(this.container);
+      this.slamming = false;
+      this.showBack = false;
+      this.container
+        .setScale(1)
+        .setAngle(0)
+        .setDepth(0)
+        .setPosition(this.baseX, this.lifted ? this.baseY - 12 : this.baseY);
+    }
+
+    g.clear();
+    o.clear();
+    sb.clear();
+    this.art.setVisible(false);
+    this.symbol.setVisible(false);
+    this.leverage.setVisible(false);
+    this.grade.setVisible(false);
+    this.stamp.setVisible(false);
+    this.stampBack.setVisible(false);
     this.pickable = Boolean(card && selectable && !card.used && !card.hidden);
     if (this.hit?.input)
       this.hit.input.cursor = this.pickable ? "pointer" : false;
-    g.clear();
-    this.stamp.setVisible(false);
-    this.symbol.setVisible(true);
-    this.container.setAlpha(card?.used && !selected ? 0.45 : 1);
+    this.container.setAlpha(card?.used && !selected ? 0.62 : 1);
+
     if (!card) {
+      this.hasCard = false;
+      this.hidden = false;
+      this.hasArt = false;
       g.lineStyle(1, DESK.line, 1);
       g.strokeRoundedRect(0, 0, w, h, r);
       this.write("", "", "");
-      return;
-    }
-    if (card.hidden) {
-      this.drawBack(r);
-      this.write("", "", "");
+      this.applyFace();
       return;
     }
 
-    // A locked bid inks the cartouche in the side's colour: gain for long, loss
-    // for short.
+    this.hasCard = true;
+    this.hidden = Boolean(card.hidden);
+    if (card.hidden) {
+      this.hasArt = false;
+      this.write("", "", "");
+      this.applyFace();
+      return;
+    }
+
+    const key = cardTextureKey(card.symbol, card.grade);
+    this.hasArt = Boolean(key && this.scene.textures.exists(key));
     const bidInk =
       this.stamped === 0
         ? DESK.gain
@@ -259,8 +351,64 @@ class CardSlot {
           ? DESK.loss
           : card.ink;
 
-    // Paper, its edge, and the printed frame: one rule for Common, a second for Rare, a
-    // heavier frame for Epic and foil for Legendary, as on the full card.
+    if (this.hasArt && key) {
+      // The real printed card: art, paper and engraving straight from the SVG.
+      this.art.setTexture(key).setPosition(0, 0).setDisplaySize(w, h);
+      this.write("", "", "");
+      if (this.stamped !== null) {
+        const pw = w * 0.66;
+        const ph = h * 0.2;
+        sb.fillStyle(bidInk, 0.95);
+        sb.fillRoundedRect(w / 2 - pw / 2, h * 0.4 - ph / 2, pw, ph, 7);
+        sb.lineStyle(1, DESK.paper, 0.4);
+        sb.strokeRoundedRect(w / 2 - pw / 2, h * 0.4 - ph / 2, pw, ph, 7);
+        this.stamp.setFontSize(Math.round(h * 0.145));
+        this.stamp.setText(this.stamped === 0 ? "LONG" : "SHORT");
+      }
+    } else {
+      // Fallback when the renderer has no textures (headless tests): draw the card.
+      this.drawFallbackCard(g, card, bidInk, r);
+      this.symbol.setVisible(this.stamped === null);
+      this.leverage.setVisible(true);
+      this.grade.setVisible(true);
+      if (this.stamped !== null) {
+        this.stamp.setFontSize(Math.round(h * 0.14));
+        this.stamp.setText(this.stamped === 0 ? "LONG" : "SHORT");
+      }
+    }
+
+    if (selected) {
+      o.lineStyle(3, DESK.ink, 1);
+      o.strokeRoundedRect(-7, -7, w + 14, h + 14, r + 5);
+    } else if (selectable && !card.used) {
+      o.lineStyle(1, DESK.lineStrong, 1);
+      o.strokeRoundedRect(-6, -6, w + 12, h + 12, r + 4);
+    }
+
+    if (selected !== this.lifted) {
+      this.lifted = selected;
+      if (!this.slamming && !(bidChanged && bid !== null)) {
+        this.scene.tweens.add({
+          targets: this.container,
+          y: selected ? this.baseY - 12 : this.baseY,
+          duration: 160,
+          ease: "Sine.easeOut",
+        });
+      }
+    }
+
+    this.applyFace();
+    if (bidChanged && bid !== null) this.slamLockIn();
+  }
+
+  /** Draws the procedural card used when SVG textures are unavailable. */
+  private drawFallbackCard(
+    g: Phaser.GameObjects.Graphics,
+    card: ArenaCard,
+    bidInk: number,
+    r: number,
+  ): void {
+    const { w, h } = this;
     g.fillStyle(DESK.paper, 1);
     g.fillRoundedRect(0, 0, w, h, r);
     g.lineStyle(1, DESK.paperEdge, 1);
@@ -282,8 +430,6 @@ class CardSlot {
         r / 3,
       );
     }
-
-    // The engraved rosette behind the cartouche, then the cartouche in the asset's ink.
     const cx = w / 2;
     const cy = h * 0.4;
     g.lineStyle(1, card.ink, 0.28);
@@ -293,58 +439,211 @@ class CardSlot {
     g.fillEllipse(cx, cy, w * 0.68, h * 0.26);
     g.lineStyle(1, DESK.paper, 0.6);
     g.strokeEllipse(cx, cy, w * 0.6, h * 0.21);
-
-    // A rule above the ledger line, as on the full card.
     g.lineStyle(1, DESK.paperInk, 0.25);
     g.lineBetween(inset + 6, h * 0.6, w - inset - 6, h * 0.6);
-
+    if (this.stamped !== null) {
+      g.lineStyle(2.5, bidInk, 0.9);
+      g.strokeRoundedRect(-4, -4, w + 8, h + 8, r + 4);
+    }
     this.write(
       card.symbol,
       `${card.leverage}×`,
       (card.used ? "Played" : card.rarity).toUpperCase(),
     );
-    if (stamped) {
-      this.symbol.setVisible(false);
-      this.stamp.setText(this.stamped === 0 ? "LONG" : "SHORT");
-      this.stamp.setVisible(true);
-      g.lineStyle(2.5, bidInk, 0.9);
-      g.strokeRoundedRect(-4, -4, w + 8, h + 8, r + 4);
-    }
+  }
 
-    if (selected) {
-      g.lineStyle(3, DESK.ink, 1);
-      g.strokeRoundedRect(-7, -7, w + 14, h + 14, r + 5);
-    } else if (selectable && !card.used) {
-      g.lineStyle(1, DESK.lineStrong, 1);
-      g.strokeRoundedRect(-6, -6, w + 12, h + 12, r + 4);
-    }
+  /**
+   * The lock-in flourish: the card leaps off the desk, grows to twice its size,
+   * flips front-back-front-back inside orbiting rings above the board, then slams
+   * back into its slot face-up stamped with the side — a poker-table reveal.
+   */
+  private slamLockIn(): void {
+    if (this.motionOff()) return;
+    const scene = this.scene;
+    const c = this.container;
+    const restY = this.lifted ? this.baseY - 12 : this.baseY;
+    const accent = this.stamped === 0 ? DESK.gain : DESK.loss;
+    this.slamming = true;
+    this.showBack = false;
+    this.applyFace();
 
-    if (selected !== this.lifted) {
-      this.lifted = selected;
-      this.scene.tweens.add({
+    const fx = scene.add
+      .graphics({ x: SLAM_CENTER.x, y: SLAM_CENTER.y })
+      .setDepth(29)
+      .setAlpha(0);
+    fx.lineStyle(2, accent, 0.85);
+    fx.strokeCircle(0, 0, 112);
+    fx.lineStyle(1, DESK.foil, 0.65);
+    fx.strokeCircle(0, 0, 134);
+    for (let i = 0; i < 18; i += 1) {
+      const a = (i / 18) * Math.PI * 2;
+      fx.lineBetween(
+        Math.cos(a) * 138,
+        Math.sin(a) * 138,
+        Math.cos(a) * 154,
+        Math.sin(a) * 154,
+      );
+    }
+    scene.tweens.add({
+      targets: fx,
+      alpha: { from: 0, to: 0.95 },
+      scale: { from: 0.5, to: 1.06 },
+      angle: { from: -28, to: 18 },
+      duration: 460,
+      ease: "Cubic.easeOut",
+      yoyo: true,
+      hold: 540,
+      onComplete: () => fx.destroy(),
+    });
+
+    c.setDepth(30);
+    const half = 95;
+    const flipTo = (back: boolean) => () => {
+      this.showBack = back;
+      this.applyFace();
+    };
+    scene.tweens.chain({
+      targets: c,
+      tweens: [
+        {
+          x: SLAM_CENTER.x,
+          y: SLAM_CENTER.y,
+          scale: 2.15,
+          duration: 250,
+          ease: "Back.easeOut",
+        },
+        {
+          scaleX: 0,
+          duration: half,
+          ease: "Sine.easeIn",
+          onComplete: flipTo(true),
+        },
+        { scaleX: 1, duration: half, ease: "Sine.easeOut" },
+        {
+          scaleX: 0,
+          duration: half,
+          ease: "Sine.easeIn",
+          onComplete: flipTo(false),
+        },
+        { scaleX: 1, duration: half, ease: "Sine.easeOut" },
+        {
+          scaleX: 0,
+          duration: half,
+          ease: "Sine.easeIn",
+          onComplete: flipTo(true),
+        },
+        { scaleX: 1, duration: half, ease: "Sine.easeOut" },
+        {
+          scaleX: 0,
+          duration: 70,
+          ease: "Sine.easeIn",
+          onComplete: flipTo(false),
+        },
+        {
+          x: this.baseX,
+          y: restY,
+          scaleX: 1,
+          scaleY: 1,
+          duration: 170,
+          ease: "Quart.easeIn",
+        },
+      ],
+      onComplete: () => {
+        this.slamming = false;
+        this.showBack = false;
+        c.setScale(1).setAngle(0).setDepth(0).setPosition(this.baseX, restY);
+        this.applyFace();
+        this.impact(accent, restY);
+      },
+    });
+  }
+
+  /** The landing: stamp pops on, a side-coloured ring escapes, the desk shakes a hair. */
+  private impact(accent: number, restY: number): void {
+    const scene = this.scene;
+    const c = this.container;
+    if (this.stamped !== null) {
+      this.stamp.setScale(1.7).setAlpha(0.2);
+      scene.tweens.add({
+        targets: this.stamp,
+        scale: 1,
+        alpha: 1,
+        duration: 230,
+        ease: "Back.easeOut",
+      });
+    }
+    const ring = scene.add.graphics({ x: this.baseX, y: restY }).setDepth(31);
+    ring.lineStyle(3, accent, 0.9);
+    ring.strokeRoundedRect(
+      -this.w / 2 - 8,
+      -this.h / 2 - 8,
+      this.w + 16,
+      this.h + 16,
+      14,
+    );
+    ring.setScale(1.15).setAlpha(0.95);
+    scene.tweens.add({
+      targets: ring,
+      scale: 1.42,
+      alpha: 0,
+      duration: 380,
+      ease: "Cubic.easeOut",
+      onComplete: () => ring.destroy(),
+    });
+    scene.cameras.main.shake(90, 0.0035);
+    c.setScale(1.05);
+    scene.tweens.add({
+      targets: c,
+      scale: 1,
+      duration: 190,
+      ease: "Back.easeOut",
+    });
+  }
+
+  /** A pulse around a card that just came into play at reveal. */
+  revealPop(win: boolean, positive: boolean): void {
+    if (this.motionOff() || this.slamming || this.hidden || !this.hasCard)
+      return;
+    const scene = this.scene;
+    const accent = positive ? DESK.gain : DESK.loss;
+    const ring = scene.add
+      .graphics({ x: this.baseX, y: this.baseY })
+      .setDepth(8);
+    ring.lineStyle(2.5, accent, 0.85);
+    ring.strokeRoundedRect(
+      -this.w / 2 - 6,
+      -this.h / 2 + (this.lifted ? 12 : 0) - 6,
+      this.w + 12,
+      this.h + 12,
+      12,
+    );
+    ring.setScale(0.9).setAlpha(0.9);
+    scene.tweens.add({
+      targets: ring,
+      scale: 1.3,
+      alpha: 0,
+      duration: 600,
+      ease: "Cubic.easeOut",
+      onComplete: () => ring.destroy(),
+    });
+    if (win) {
+      scene.tweens.add({
         targets: this.container,
-        y: selected ? this.baseY - 12 : this.baseY,
-        duration: 160,
-        ease: "Sine.easeOut",
+        scale: 1.08,
+        duration: 220,
+        ease: "Back.easeOut",
+        yoyo: true,
       });
     }
   }
 
-  /** The lock-in flourish: edge-on like a card spinning on the desk, back with a bounce. */
-  private flip(): void {
-    this.scene.tweens.chain({
-      targets: this.container,
-      tweens: [
-        { scaleX: 0, scaleY: 1.08, duration: 140, ease: "Sine.easeIn" },
-        { scaleX: 1, scaleY: 1, duration: 300, ease: "Back.easeOut" },
-      ],
-    });
-  }
-
-  /** The card's back: dark stock with a foil frame and a lattice, nothing to read. */
-  private drawBack(r: number): void {
-    const g = this.frame;
-    const { w, h } = this;
+  /** The card's back: dark stock with a foil frame, a lattice and the monogram. */
+  private drawBackPlate(
+    g: Phaser.GameObjects.Graphics,
+    w: number,
+    h: number,
+    r: number,
+  ): void {
     g.fillStyle(DESK.paperInk, 1);
     g.fillRoundedRect(0, 0, w, h, r);
     g.lineStyle(1, DESK.foil, 0.8);
@@ -404,11 +703,30 @@ export class ArenaScene extends Phaser.Scene {
   private bannerSubtitle!: Phaser.GameObjects.Text;
   private shownResults = 0;
   private hasRendered = false;
+  private readonly usedCards: [boolean[], boolean[]] = [
+    [false, false, false],
+    [false, false, false],
+  ];
 
   constructor(
     private readonly onIntent: (intent: ArenaIntent) => void = () => {},
   ) {
     super(ARENA_SCENE_KEY);
+  }
+
+  /** Loads the printed card faces so the arena shows the real engraved cards. */
+  preload(): void {
+    if (this.game.config.renderType === Phaser.HEADLESS) return;
+    for (const a of ASSETS) {
+      for (const r of RARITIES) {
+        const key = cardTextureKey(a.symbol, r.index);
+        if (key)
+          this.load.svg(key, cardImagePath(a.index, r.index), {
+            width: 400,
+            height: 560,
+          });
+      }
+    }
   }
 
   create(): void {
@@ -513,6 +831,7 @@ export class ArenaScene extends Phaser.Scene {
     const initial = this.registry.get(ARENA_STATE_KEY) as
       ArenaState | undefined;
     if (initial) this.apply(initial);
+    this.game.events.emit(ARENA_READY_EVENT);
   }
 
   override update(): void {
@@ -584,22 +903,35 @@ export class ArenaScene extends Phaser.Scene {
     setText(this.eventName, state.event?.name ?? "");
     setText(this.eventEffect, state.event?.effect ?? "");
 
-    state.seats.forEach((seat, i) =>
-      this.renderSeat(this.seats[i], seat, state),
-    );
+    // Only results that arrive while the arena is open float up; a reload starts quiet.
+    if (!this.hasRendered) this.shownResults = state.results.length;
+    this.hasRendered = true;
+    const freshResults = state.results.slice(this.shownResults);
+    state.seats.forEach((seat, i) => {
+      this.renderSeat(this.seats[i], seat, state);
+      const previous = this.usedCards[i] ?? [false, false, false];
+      this.usedCards[i] = previous;
+      seat.cards.forEach((card, j) => {
+        if (
+          freshResults.length > 0 &&
+          card.used &&
+          !previous[j] &&
+          !card.hidden
+        ) {
+          const result = freshResults[freshResults.length - 1];
+          const pnl = result?.pnlCents[i] ?? 0;
+          this.seats[i]?.cards[j]?.revealPop(pnl >= 0, pnl > 0);
+        }
+        previous[j] = card.used;
+      });
+    });
     this.drawChart(state);
 
     this.banner.setVisible(state.banner !== null);
     setText(this.bannerTitle, state.banner?.title ?? "");
     setText(this.bannerSubtitle, state.banner?.subtitle ?? "");
 
-    // Only results that arrive while the arena is open float up; a reload starts quiet.
-    if (!this.hasRendered) this.shownResults = state.results.length;
-    this.hasRendered = true;
-    if (state.results.length > this.shownResults) {
-      for (const result of state.results.slice(this.shownResults))
-        this.floatResult(result.pnlCents);
-    }
+    for (const result of freshResults) this.floatResult(result.pnlCents);
     this.shownResults = state.results.length;
   }
 

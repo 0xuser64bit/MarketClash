@@ -4,7 +4,11 @@ import Phaser from "phaser";
 import { afterEach, describe, expect, it } from "vitest";
 import type { ArenaIntent, ArenaState } from "@/game/arena-state";
 import { createGame, type GameHandle } from "@/game/create-game";
-import { ARENA_SCENE_KEY, countdownFraction } from "./arena-scene";
+import {
+  ARENA_SCENE_KEY,
+  cardTextureKey,
+  countdownFraction,
+} from "./arena-scene";
 
 let handles: GameHandle[] = [];
 
@@ -160,6 +164,13 @@ describe("ArenaScene", () => {
     handle.setState(arenaState({}));
     expect(visibleTexts(scene)).not.toContain("SHORT");
     expect(visibleTexts(scene).filter((t) => t === "SOL")).toHaveLength(6);
+  });
+  it("maps a card's symbol and printing grade to its printed texture key", () => {
+    expect(cardTextureKey("SOL", 0)).toBe("card-0-0");
+    expect(cardTextureKey("BTC", 2)).toBe("card-1-2");
+    expect(cardTextureKey("JUP", 3)).toBe("card-5-3");
+    expect(cardTextureKey("BONK", 9)).toBe("card-3-3");
+    expect(cardTextureKey("NOPE", 0)).toBeNull();
   });
 });
 
