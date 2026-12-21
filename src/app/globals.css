@@ -67,6 +67,35 @@
       transform: translateY(28px);
     }
   }
+
+  /* The result taking the stage: a rise with a soft overshoot, once. */
+  --animate-reward-pop: reward-pop 640ms var(--ease-out) both;
+  @keyframes reward-pop {
+    from {
+      opacity: 0;
+      transform: translateY(26px) scale(0.97);
+    }
+    60% {
+      transform: translateY(-3px) scale(1.005);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  /* A gold ring blooming once behind a freshly minted reward card. */
+  --animate-halo: halo 900ms var(--ease-out) 120ms both;
+  @keyframes halo {
+    from {
+      opacity: 0.55;
+      transform: scale(0.72);
+    }
+    to {
+      opacity: 0;
+      transform: scale(1.38);
+    }
+  }
 }
 
 /* The page column: one width and one gutter for every screen. */

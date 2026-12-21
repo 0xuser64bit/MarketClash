@@ -494,6 +494,33 @@ describe("MatchRoom", () => {
     ).toBeNull();
   });
 
+  it("rains confetti for the winner and drizzle for the loser", () => {
+    const match = fakeMatch({ status: "finished", phase: "done", round: 2 });
+    const player = match.players[0];
+    mocks.publicKey = player;
+    mocks.live = {
+      match: { ...match, winner: 0, settled: true, rewardClaimed: true },
+      location: "base",
+      validator: null,
+      live: true,
+      version: 1,
+    };
+    const { rerender } = render(
+      <MatchRoom address={match.address.toBase58()} />,
+    );
+    expect(screen.getByTestId("celebration").children.length).toBe(72);
+
+    mocks.live = {
+      match: { ...match, winner: 1, settled: true, rewardClaimed: true },
+      location: "base",
+      validator: null,
+      live: true,
+      version: 2,
+    };
+    rerender(<MatchRoom address={match.address.toBase58()} />);
+    expect(screen.getByTestId("celebration").children.length).toBe(42);
+  });
+
   it("claims alone when the opponent settled a moment earlier", async () => {
     const match = fakeMatch({ status: "finished", phase: "done", round: 2 });
     const player = match.players[0];

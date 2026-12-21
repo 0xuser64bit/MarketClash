@@ -50,12 +50,18 @@ export function RewardClaim({
     >
       <div className="flex items-center gap-5">
         {minted ? (
-          <CardImage
-            assetIndex={minted.asset}
-            rarityIndex={minted.rarity}
-            width={112}
-            className="w-28 shrink-0 animate-deal rounded-card shadow-card"
-          />
+          <span className="relative w-28 shrink-0">
+            <span
+              aria-hidden
+              className="absolute -inset-2 animate-halo rounded-[14px] border-2 border-gold"
+            />
+            <CardImage
+              assetIndex={minted.asset}
+              rarityIndex={minted.rarity}
+              width={112}
+              className="w-full animate-reward-pop rounded-card shadow-card"
+            />
+          </span>
         ) : (
           <SealedCard />
         )}

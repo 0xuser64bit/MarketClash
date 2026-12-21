@@ -1,0 +1,52 @@
+/* The final-whistle weather: scraps of printed paper for a win, ticker ticks for a
+   loss, falling over the whole room once. Fixed so it drifts over arena and slip
+   alike; it never intercepts a click and never speaks to assistive technology. */
+
+.field {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.scrap,
+.tick {
+  position: absolute;
+  top: -3%;
+  display: block;
+  border-radius: 1px;
+  animation-name: fall;
+  animation-timing-function: cubic-bezier(0.35, 0.3, 0.6, 1);
+  animation-fill-mode: both;
+}
+
+.scrap {
+  box-shadow: 0 0 0 0.5px rgb(24 22 19 / 0.08);
+}
+
+.tick {
+  opacity: 0.8;
+}
+
+@keyframes fall {
+  to {
+    transform: translate3d(var(--drift), 108vh, 0) rotate(var(--spin));
+  }
+}
+
+.fade {
+  animation: field-out 700ms ease-out both;
+}
+
+@keyframes field-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .field {
+    display: none;
+  }
+}

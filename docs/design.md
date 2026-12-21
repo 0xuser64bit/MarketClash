@@ -76,7 +76,13 @@ Three voices, all system fonts so builds stay offline (ADR 0002):
   `rounded-card` (10 px) only for cards.
 - Shadow: a soft `shadow-card` under cards and the result slip, which sit on the desk;
   `shadow-lift` under dialogs and menus. Nothing else casts a shadow.
-- `animate-deal`: a card dealt onto the desk (560 ms, once). The only entrance animation.
+- `animate-deal`: a card dealt onto the desk (560 ms, once). `animate-reward-pop`: the
+  result rising with a soft overshoot (640 ms, once), and `animate-halo`: one gold ring
+  blooming behind a freshly minted reward card.
+- Celebration: at the final whistle the room sees weather — printed-paper confetti for
+  a win, a sparse ticker drizzle for a loss, nothing for a draw or a void. The pieces
+  are derived from the match address, so every screen sees the same sky; it plays once,
+  fades and unmounts, and reduced motion skips it entirely.
 - Loading: the `Loader` plots the mark itself. A hairline tape draws in, the price line
   traces the M with a live nib, then a short ink pulse keeps quoting along the finished
   line. The loader is only the mark: no visible copy, with status text kept for screen
@@ -113,7 +119,8 @@ Three voices, all system fonts so builds stay offline (ADR 0002):
 | `Panel`         | `src/components/lobby/panel.tsx`          | A named section: serif heading on a hairline, never a box                                               |
 | `CardPicker`    | `src/components/cards/card-picker.tsx`    | Checkboxes drawn as cards; picks lift, ring and number                                                  |
 | `MoveBar`       | `src/components/match/move-bar.tsx`       | The rail under the arena: the side, and a button that restates the order; cards are picked in the arena |
-| `ResultSlip`    | `src/components/match/result-slip.tsx`    | Serif result, each seat's total as a ledger line                                                        |
+| `ResultSlip`    | `src/components/match/result-slip.tsx`    | Serif result, each seat's total as a ledger line; pops in with `animate-reward-pop`                     |
+| `Celebration`   | `src/components/match/celebration.tsx`    | Confetti for a win, ticker drizzle for a loss; deterministic per match, once, reduced-motion off        |
 | `ProofPanel`    | `src/components/match/proof-panel.tsx`    | Where the match lives, and every transaction as a tape; its own page at `/match/[address]/proof`        |
 
 ## Layout and shell
