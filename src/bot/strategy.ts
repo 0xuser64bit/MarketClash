@@ -106,6 +106,26 @@ export function mayJoin(
   );
 }
 
+/**
+ * The open matches the bot should join, in the order it should try them: direct
+ * invitations first so a player waiting in a house match is never queued behind the
+ * open lobby, then the oldest open seats first.
+ */
+export function joinCandidates(
+  matches: readonly MatchView[],
+  bot: PublicKey,
+  nowSecs: number,
+  openAfterSecs: number,
+): MatchView[] {
+  return matches
+    .filter((match) => mayJoin(match, bot, nowSecs, openAfterSecs))
+    .sort((a, b) => {
+      const invitedA = a.invited.equals(bot) ? 0 : 1;
+      const invitedB = b.invited.equals(bot) ? 0 : 1;
+      return invitedA - invitedB || a.createdAt - b.createdAt;
+    });
+}
+
 interface Sample {
   readonly at: number;
   readonly price: bigint;

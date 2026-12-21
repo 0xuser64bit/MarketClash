@@ -28,6 +28,7 @@ import {
 } from "@/chain/autopilot";
 import {
   type MatchView,
+  type OwnedCard,
   claimRewardIx,
   commitMoveIx,
   decodeMatch,
@@ -69,15 +70,21 @@ import { type Logger, createLogger } from "@/lib/logger";
 import { ASSETS, DIRECTION_LONG, RULES } from "@/lib/rules";
 import type { BotConfig } from "./config";
 import { FileStore } from "./file-store";
-import { PriceTracker, chooseLoadout, chooseMove, mayJoin } from "./strategy";
+import {
+  PriceTracker,
+  chooseLoadout,
+  chooseMove,
+  joinCandidates,
+} from "./strategy";
 
 const TICK_MS = 750;
-const SCAN_MS = 3_000;
+const SCAN_MS = 1_500;
 const PRICE_MS = 2_000;
 const UPKEEP_MS = 300_000;
 const CLOCK_SYNC_MS = 15_000;
+const CARDS_TTL_MS = 60_000;
 /** After a failed join, leave that match alone for this long. */
-const JOIN_BACKOFF_MS = 30_000;
+const JOIN_BACKOFF_MS = 10_000;
 const MAX_ACTIVE_MATCHES = 6;
 
 /** An RPC URL without its query string or credentials, for logs. */
@@ -133,6 +140,9 @@ export class HouseBot {
   private readonly ers = new Map<string, ErState>();
   private readonly failedJoins = new Map<string, number>();
   private readonly thinkSecs = new Map<string, number>();
+  private cards: { readonly cards: OwnedCard[]; readonly at: number } | null =
+    null;
+  private cardsPending: Promise<OwnedCard[]> | null = null;
   /** Creator of each match the bot is in, by match address. */
   private readonly opponents = new Map<string, string>();
   private stopped = false;
@@ -177,23 +187,41 @@ export class HouseBot {
     let lastScan = 0;
     let lastPrices = 0;
     let lastUpkeep = Date.now();
+    let scanning = false;
+    let sampling = false;
+    let upkeeping = false;
     while (!this.stopped) {
       const started = Date.now();
-      if (started - lastPrices >= PRICE_MS) {
+      // Lobby reads and price samples run alongside the match loop, never in front of
+      // it: a slow RPC on one must not delay joining a waiting player or a reveal.
+      if (started - lastPrices >= PRICE_MS && !sampling) {
         lastPrices = started;
-        await this.samplePrices();
+        sampling = true;
+        void this.samplePrices().finally(() => {
+          sampling = false;
+        });
       }
-      if (started - lastScan >= SCAN_MS) {
+      if (started - lastScan >= SCAN_MS && !scanning) {
         lastScan = started;
-        await this.scan().catch((err: unknown) =>
-          this.log.warn("Lobby scan failed", { err: serializeError(err) }),
-        );
+        scanning = true;
+        void this.scan()
+          .catch((err: unknown) =>
+            this.log.warn("Lobby scan failed", { err: serializeError(err) }),
+          )
+          .finally(() => {
+            scanning = false;
+          });
       }
-      if (started - lastUpkeep >= UPKEEP_MS) {
+      if (started - lastUpkeep >= UPKEEP_MS && !upkeeping) {
         lastUpkeep = started;
-        await this.upkeep().catch((err: unknown) =>
-          this.log.warn("Upkeep failed", { err: serializeError(err) }),
-        );
+        upkeeping = true;
+        void this.upkeep()
+          .catch((err: unknown) =>
+            this.log.warn("Upkeep failed", { err: serializeError(err) }),
+          )
+          .finally(() => {
+            upkeeping = false;
+          });
       }
       await Promise.all(
         sessionMatchKeys(this.store).map((address) =>
@@ -228,11 +256,7 @@ export class HouseBot {
       this.base,
       this.bot.publicKey,
     );
-    const cards = await fetchOwnedCards(
-      this.program,
-      this.base,
-      this.bot.publicKey,
-    );
+    const cards = await this.botCards(true);
     if (!profile || missingStarters(profile).length > 0) {
       const signature = await onboard(
         this.program,
@@ -240,12 +264,35 @@ export class HouseBot {
         this.base,
         profile,
       );
+      this.cards = null;
       this.log.info("Onboarded", { signature });
     } else if (cards.length < RULES.loadoutSize) {
       this.log.warn("Starter cards are claimed but not all are visible yet", {
         cards: cards.length,
       });
     }
+  }
+
+  /** The bot's cards, cached briefly so a lobby scan does not wait on extra RPC reads. */
+  private async botCards(force = false): Promise<OwnedCard[]> {
+    if (!force && this.cards && Date.now() - this.cards.at < CARDS_TTL_MS) {
+      return this.cards.cards;
+    }
+    if (!this.cardsPending) {
+      this.cardsPending = fetchOwnedCards(
+        this.program,
+        this.base,
+        this.bot.publicKey,
+      )
+        .then((cards) => {
+          this.cards = { cards, at: Date.now() };
+          return cards;
+        })
+        .finally(() => {
+          this.cardsPending = null;
+        });
+    }
+    return this.cardsPending;
   }
 
   private async samplePrices(): Promise<void> {
@@ -267,29 +314,22 @@ export class HouseBot {
     const now = Date.now();
     const active = sessionMatchKeys(this.store).length;
     let joined = 0;
-    for (const match of open) {
+    for (const match of joinCandidates(
+      open,
+      this.bot.publicKey,
+      now / 1000,
+      this.config.openAfterSecs,
+    )) {
       const key = match.address.toBase58();
       // A bounded load keeps every match the bot plays on time, and one match per
       // creator stops a single wallet from tying the bot up.
       if (active + joined >= MAX_ACTIVE_MATCHES) break;
       if (this.busyWith(match.creator)) continue;
-      if (
-        !mayJoin(
-          match,
-          this.bot.publicKey,
-          now / 1000,
-          this.config.openAfterSecs,
-        )
-      )
-        continue;
       if (loadSession(this.store, match.address)) continue;
       if (now - (this.failedJoins.get(key) ?? 0) < JOIN_BACKOFF_MS) continue;
       try {
-        const cards = await fetchOwnedCards(
-          this.program,
-          this.base,
-          this.bot.publicKey,
-        );
+        const cards = await this.botCards();
+        if (cards.length < RULES.loadoutSize) continue;
         const signature = await joinMatch(
           this.program,
           this.base,
@@ -426,6 +466,7 @@ export class HouseBot {
         ],
         { signers: [mint] },
       );
+      this.cards = null;
       this.log.info("Claimed reward", { match: key, signature });
       return;
     }

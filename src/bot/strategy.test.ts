@@ -3,7 +3,13 @@ import { describe, expect, it } from "vitest";
 import { Keypair, PublicKey } from "@solana/web3.js";
 import type { MatchView } from "@/chain/client";
 import { DIRECTION_LONG, DIRECTION_SHORT } from "@/lib/rules";
-import { PriceTracker, chooseLoadout, chooseMove, mayJoin } from "./strategy";
+import {
+  PriceTracker,
+  chooseLoadout,
+  chooseMove,
+  joinCandidates,
+  mayJoin,
+} from "./strategy";
 
 const loadout = [
   { asset: 0, rarity: 0 }, // SOL 20x
@@ -110,6 +116,38 @@ describe("mayJoin", () => {
     expect(mayJoin(open({ invited: other }), bot, 9_999, 45)).toBe(false);
     expect(mayJoin(open({ creator: bot }), bot, 9_999, 45)).toBe(false);
     expect(mayJoin(open({ status: "ready" }), bot, 9_999, 45)).toBe(false);
+  });
+});
+
+describe("joinCandidates", () => {
+  const bot = Keypair.generate().publicKey;
+  const other = Keypair.generate().publicKey;
+  const open = (createdAt: number, overrides: Partial<MatchView> = {}) =>
+    ({
+      status: "open",
+      creator: other,
+      invited: PublicKey.default,
+      stakeLamports: 0n,
+      createdAt,
+      ...overrides,
+    }) as MatchView;
+
+  it("puts invitations before open seats, then the oldest open seat first", () => {
+    const openNew = open(2_000);
+    const openOld = open(1_000);
+    const invited = open(3_000, { invited: bot });
+    expect(joinCandidates([openNew, openOld, invited], bot, 3_000, 45)).toEqual(
+      [invited, openOld, openNew],
+    );
+  });
+
+  it("drops matches the bot may not join", () => {
+    const staked = open(1_000, { invited: bot, stakeLamports: 1n });
+    const recent = open(2_980);
+    const otherInvite = open(1_000, { invited: other });
+    expect(
+      joinCandidates([staked, recent, otherInvite], bot, 3_000, 45),
+    ).toEqual([]);
   });
 });
 
