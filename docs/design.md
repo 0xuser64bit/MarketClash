@@ -180,24 +180,29 @@ The lobby is a desk, not a dashboard: no boxes, only named sections on hairlines
 
 ## Match room
 
-The arena takes the left; the right column holds only what the player can do now, then
-the proof.
+The room is one column around the arena: the arena at full width, and under it, at the
+same width, only what the player can do now. The proof lives on its own page.
 
-- **Header.** The match number in serif and its terms, with the way back to the lobby.
-- **Move ticket.** The round as an order ticket: three printed cards (played ones faded),
-  a side picker where Long takes the gain colour and Short the loss colour, and one
-  ink button that restates the order ("Lock in JUP short at 50×") so nothing is
-  locked in by surprise.
+- **Header.** The match number in serif and its terms, the way back to the lobby, and a
+  quiet link to the onchain proof.
+- **Move rail.** The card is picked in the arena and nowhere else. Under it, the rail
+  asks only for the side — Long takes the gain colour, Short the loss colour — and one
+  ink button restates the order ("Lock in JUP short at 50×") so nothing is locked in by
+  surprise. The loadout is mirrored as screen-reader radios, so the canvas is never the
+  only way to choose.
 - **Waiting.** Who the seat is for, in one sentence.
-- **Result slip.** "You won" in serif on a raised slip, each seat's total in the ledger
-  with the viewer first, then settle, claim or play again. A winner's reward is a gold
-  rule around a sealed paper card, the odds as one bar split by printing grade, and the
-  claim as the one ink button. The claim is pressable as soon as the rollup shows the
-  win: it waits for the result to land on Solana, then settles and mints in one
-  transaction, and the minted card is dealt in place of the sealed one.
-- **Proof.** A dot for where the match lives (gain when on the rollup), its figures, the
-  three explorer links with their keys, and every transaction this page sent with its
-  time and link. A failure stays in the tape in loss red.
+- **Result.** At the whistle the room sees weather (Celebration): paper confetti for a
+  win, a ticker drizzle for a loss, then the slip rises with `animate-reward-pop` —
+  "You won" in serif, each seat's total in the ledger with the viewer first, then
+  settle, claim or play again. A winner's reward is a gold rule around a sealed paper
+  card, the odds as one bar split by printing grade, and the claim as the one ink
+  button. The claim is pressable as soon as the rollup shows the win: it waits for the
+  result to land on Solana, then settles and mints in one transaction, and the minted
+  card pops in place of the sealed one behind one gold halo.
+- **Proof** has its own page (`/match/[address]/proof`): a dot for where the match
+  lives (gain when on the rollup), its figures, the three explorer links with their
+  keys, and every transaction this browser sent with its time and link. A failure stays
+  in the tape in loss red.
 - **Dead ends** (a bad address, a cancelled match) say what happened and offer one way
   back.
 
