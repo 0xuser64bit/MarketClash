@@ -21,7 +21,7 @@ const SIDES = [
     mark: "▲",
     label: "Long",
     hint: "Wins if the price rises",
-    checked: "has-checked:border-gain has-checked:bg-gain/10",
+    checked: "has-checked:border-gain has-checked:bg-gain/8",
     text: "group-has-checked:text-gain",
   },
   {
@@ -29,7 +29,7 @@ const SIDES = [
     mark: "▼",
     label: "Short",
     hint: "Wins if the price falls",
-    checked: "has-checked:border-loss has-checked:bg-loss/10",
+    checked: "has-checked:border-loss has-checked:bg-loss/8",
     text: "group-has-checked:text-loss",
   },
 ] as const;
@@ -40,10 +40,10 @@ export function describeMove(card: TicketCard, direction: Direction): string {
 }
 
 /**
- * The move rail under the arena. The card is picked in the arena itself — the one
- * place to choose — so the rail only asks for the side and locks the order in,
- * restating it on the button as an order ticket would. The loadout is mirrored as
- * screen-reader radios so the canvas is never the only way to choose a card.
+ * The order ticket beside the arena. The card is picked on the board itself — the
+ * one place to choose — so the ticket only asks for the side and rests the whole
+ * order on the button. The loadout is mirrored as screen-reader radios so the
+ * canvas is never the only way to choose.
  */
 export function MoveBar({
   round,
@@ -77,15 +77,26 @@ export function MoveBar({
   return (
     <section
       aria-labelledby={`${id}-title`}
-      className="flex flex-col gap-5 border-y border-line py-5"
+      className="flex flex-col gap-5 rounded-sm border border-line-strong bg-ground p-5 shadow-card"
     >
-      <header className="flex items-baseline justify-between gap-3">
-        <h2 id={`${id}-title`} className="font-serif text-2xl leading-tight">
-          Round {round + 1} of {rounds}
-        </h2>
+      <header className="flex items-end justify-between gap-3 border-b border-line pb-4">
+        <div className="flex flex-col gap-1">
+          <p className="caps">Your move</p>
+          <h2 id={`${id}-title`} className="font-serif text-2xl leading-tight">
+            Round {round + 1} of {rounds}
+          </h2>
+        </div>
         {secondsLeft !== null && (
-          <p className="text-sm text-ink-3">
-            <span className="figure text-ink">{secondsLeft} s</span> to commit
+          <p className="flex shrink-0 flex-col items-end gap-0.5">
+            <span
+              className={`figure text-2xl leading-none tabular-nums ${
+                secondsLeft <= 5 ? "text-loss" : "text-ink"
+              }`}
+            >
+              {secondsLeft}
+              <span className="text-sm text-ink-3"> s</span>
+            </span>
+            <span className="caps">to commit</span>
           </p>
         )}
       </header>
@@ -113,42 +124,43 @@ export function MoveBar({
         })}
       </fieldset>
 
-      <div className="grid items-end gap-4 sm:grid-cols-[minmax(0,1fr)_auto]">
-        <fieldset className="min-w-0">
-          <legend className="caps mb-2">
-            {chosen
-              ? `${asset(chosen.asset).symbol} ${rarity(chosen.rarity).leverage}× · call the side`
-              : "Pick a card in the arena, then the side"}
-          </legend>
-          <div className="grid grid-cols-2">
-            {SIDES.map((side) => (
-              <label
-                key={side.value}
-                className={`group relative -ml-px flex h-16 cursor-pointer flex-col items-center justify-center gap-0.5 border border-line-strong transition-colors select-none first:ml-0 first:rounded-l-sm last:rounded-r-sm hover:bg-raised has-checked:z-10 has-focus-visible:z-20 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink ${side.checked}`}
-              >
-                <input
-                  type="radio"
-                  name={`${id}-side`}
-                  className="sr-only"
-                  checked={direction === side.value}
-                  onChange={() => onDirection(side.value)}
-                  aria-label={side.label}
-                  aria-describedby={`${id}-${side.label}`}
-                />
-                <span className={`font-medium text-ink ${side.text}`}>
-                  <span aria-hidden>{side.mark} </span>
-                  {side.label}
-                </span>
-                <span id={`${id}-${side.label}`} className="text-xs text-ink-3">
-                  {side.hint}
-                </span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
+      <fieldset className="min-w-0">
+        <legend className="caps mb-2.5">
+          {chosen
+            ? `${asset(chosen.asset).symbol} ${rarity(chosen.rarity).leverage}× · call the side`
+            : "Pick a card on the board, then the side"}
+        </legend>
+        <div className="grid grid-cols-2 gap-2">
+          {SIDES.map((side) => (
+            <label
+              key={side.value}
+              className={`group relative flex h-16 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-sm border border-line-strong transition-[background-color,border-color] duration-150 ease-out select-none hover:bg-raised has-checked:z-10 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink ${side.checked}`}
+            >
+              <input
+                type="radio"
+                name={`${id}-side`}
+                className="sr-only"
+                checked={direction === side.value}
+                onChange={() => onDirection(side.value)}
+                aria-label={side.label}
+                aria-describedby={`${id}-${side.label}`}
+              />
+              <span className={`font-medium text-ink ${side.text}`}>
+                <span aria-hidden>{side.mark} </span>
+                {side.label}
+              </span>
+              <span id={`${id}-${side.label}`} className="text-xs text-ink-3">
+                {side.hint}
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      <div className="flex flex-col gap-2.5">
         <Button
           size="lg"
-          className="w-full sm:w-72"
+          className="w-full"
           onClick={onLockIn}
           disabled={order === null || busy}
         >
@@ -158,12 +170,10 @@ export function MoveBar({
               ? `Lock in ${order}`
               : "Pick a card and a side"}
         </Button>
+        <p className="text-xs text-ink-3">
+          Sealed until the price window closes. No wallet pop-up.
+        </p>
       </div>
-      <p className="text-xs leading-relaxed text-ink-3">
-        Your move stays sealed by a hash commitment until the price window
-        closes, then reveals itself. This match’s session key signs it on the
-        Ephemeral Rollup: no wallet pop-up, no fee.
-      </p>
     </section>
   );
 }

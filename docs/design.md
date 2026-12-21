@@ -190,17 +190,22 @@ The lobby is a desk, not a dashboard: no boxes, only named sections on hairlines
 
 ## Match room
 
-The room is one column around the arena: the arena at full width, and under it, at the
-same width, only what the player can do now. The proof lives on its own page.
+The room is a wide desk: the arena on the left and one ticket rail on the right, so the
+board never takes the whole page and the edge is never dead space. On phones the rail
+drops below the arena. The proof lives on its own page.
 
-- **Header.** The match number in serif and its terms, the way back to the lobby, and a
-  quiet link to the onchain proof.
-- **Move rail.** The card is picked in the arena and nowhere else. Under it, the rail
-  asks only for the side — Long takes the gain colour, Short the loss colour — and one
-  ink button restates the order ("Lock in JUP short at 50×") so nothing is locked in by
-  surprise. The loadout is mirrored as screen-reader radios, so the canvas is never the
-  only way to choose.
-- **Waiting.** Who the seat is for, in one sentence.
+- **Header.** The match number in serif, a live/final status tag, the way back to the
+  lobby, the terms in one line, and a quiet link to the proof.
+- **Move ticket.** The card is picked in the arena and nowhere else. The rail asks only
+  for the side — Long takes the gain colour, Short the loss colour — and one ink button
+  restates the order ("Lock in JUP short at 50×") so nothing is locked in by surprise.
+  The loadout is mirrored as screen-reader radios, so the canvas is never the only way
+  to choose. A single line notes that the move is sealed until the window closes.
+- **Phase ticket.** While a move is locked, the window is open or the reveal is running
+  (or for a spectator), the rail carries the phase, its large countdown and one
+  sentence — no duplicated event or move copy.
+- **Waiting.** A small fan of dark card backs, one sentence on who the seat is for, and
+  Join when the viewer can take it.
 - **Result.** At the whistle the room sees weather (Celebration): paper confetti for a
   win, a ticker drizzle for a loss, then the slip rises with `animate-reward-pop` —
   "You won" in serif, each seat's total in the ledger with the viewer first, then
