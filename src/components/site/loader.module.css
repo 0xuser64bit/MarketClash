@@ -1,0 +1,211 @@
+/* The loader is the mark plotting itself: the tape is laid, the price line draws the
+   M with a live nib, then a short ink pulse keeps quoting along the finished line. */
+
+.inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  color: var(--color-ink-3);
+}
+
+.inline.sm {
+  gap: 0.5rem;
+}
+
+.stacked {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--color-ink-3);
+  text-align: center;
+}
+
+.caption {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4375rem;
+}
+
+.label {
+  color: var(--color-ink-3);
+  font-size: 1rem;
+  line-height: 1.5rem;
+}
+
+.inline.sm .label {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.stacked .label {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.compact {
+  display: block;
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.inline.sm .compact {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.wide {
+  display: block;
+  width: min(15rem, calc(100vw - 4rem));
+  height: auto;
+}
+
+.tapeLine,
+.line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: draw 420ms cubic-bezier(0.22, 0.7, 0.2, 1) both;
+}
+
+.line {
+  animation-name: draw-line;
+  animation-duration: 1050ms;
+  animation-timing-function: cubic-bezier(0.5, 0.02, 0.2, 1);
+  animation-delay: 180ms;
+}
+
+.compact .line {
+  animation-duration: 900ms;
+  animation-delay: 140ms;
+}
+
+.tapeEnds,
+.tapeCenter,
+.tapeRuler {
+  opacity: 0;
+  animation: tick-in 280ms ease-out both;
+}
+
+.tapeEnds {
+  --tick-opacity: 0.55;
+  animation-delay: 130ms;
+}
+
+.tapeCenter {
+  --tick-opacity: 0.38;
+  animation-delay: 160ms;
+}
+
+.tapeRuler {
+  --tick-opacity: 0.15;
+  animation-delay: 190ms;
+}
+
+.nib {
+  stroke-dasharray: 0.001 1;
+  stroke-dashoffset: 1;
+  opacity: 0;
+  animation: nib-run 1050ms cubic-bezier(0.5, 0.02, 0.2, 1) 180ms both;
+}
+
+.compact .nib {
+  animation-duration: 900ms;
+  animation-delay: 140ms;
+}
+
+.pulse {
+  stroke-dasharray: 0.12 0.88;
+  stroke-dashoffset: 1;
+  opacity: 0;
+  animation: pulse-run 1500ms cubic-bezier(0.4, 0.05, 0.3, 1) 1900ms infinite
+    both;
+}
+
+.compact .pulse {
+  animation-duration: 1350ms;
+  animation-delay: 1700ms;
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes draw-line {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes tick-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: var(--tick-opacity, 0.55);
+  }
+}
+
+@keyframes nib-run {
+  0% {
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+  5% {
+    opacity: 1;
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+
+@keyframes pulse-run {
+  0% {
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+  8% {
+    opacity: 0.9;
+  }
+  82% {
+    opacity: 0.9;
+  }
+  100% {
+    stroke-dashoffset: 0.13;
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tapeLine,
+  .line {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+
+  .tapeEnds,
+  .tapeCenter,
+  .tapeRuler {
+    animation: none;
+    opacity: var(--tick-opacity, 0.55);
+  }
+
+  .nib,
+  .pulse {
+    display: none;
+    animation: none;
+  }
+}
