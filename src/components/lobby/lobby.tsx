@@ -1,36 +1,28 @@
 "use client";
 
-import { useConnection, useWallet } from "@solana/wallet-adapter-react";
+import { useWallet } from "@solana/wallet-adapter-react";
 import { LAMPORTS_PER_SOL, type PublicKey } from "@solana/web3.js";
 import { fetchOwnedCards } from "@/chain/client";
 import { baseConnection } from "@/chain/connections";
 import { missingStarters } from "@/chain/onboarding";
 import {
+  useBalance,
   useOwnedCards,
   useProfile,
   useProgram,
 } from "@/components/hooks/use-chain";
-import { usePoll } from "@/components/hooks/use-poll";
 import { Loader } from "@/components/site/loader";
+import { RecordStrip } from "@/components/profile/record-strip";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { WalletButton } from "@/components/wallet/wallet-button";
 import { env } from "@/env";
-import { RULES, formatPnl } from "@/lib/rules";
+import { RULES } from "@/lib/rules";
 import { CreateMatch } from "./create-match";
-import { MyMatches, OpenMatches } from "./match-lists";
+import { OpenMatches } from "./match-lists";
 import { FaucetHint, Onboarding, StarterDeck } from "./onboarding";
 
 const HOUSE_BOT = env.NEXT_PUBLIC_HOUSE_BOT;
-
-function useBalance(owner: PublicKey | null) {
-  const { connection } = useConnection();
-  return usePoll(
-    owner ? `balance:${owner.toBase58()}` : null,
-    () => connection.getBalance(owner as PublicKey),
-    15_000,
-  );
-}
 
 async function waitForCards(
   program: ReturnType<typeof useProgram>,
@@ -162,54 +154,18 @@ export function Lobby() {
   return (
     <div className="flex flex-col gap-12">
       {p && (
-        <section aria-labelledby="record-title">
-          <h2 id="record-title" className="sr-only">
-            Your record
-          </h2>
-          <dl className="grid grid-cols-2 gap-px border-y border-line bg-line sm:grid-cols-5">
-            {(
-              [
-                ["Rating", String(p.rating), "text-ink"],
-                ["Record", `${p.wins}W ${p.losses}L ${p.draws}D`, "text-ink"],
-                [
-                  "Total PnL",
-                  formatPnl(p.totalPnlCents),
-                  p.totalPnlCents > 0
-                    ? "text-gain"
-                    : p.totalPnlCents < 0
-                      ? "text-loss"
-                      : "text-ink",
-                ],
-                ["Cards", String(cards.data?.length ?? 0), "text-ink"],
-                [
-                  "Balance",
-                  balance.data === undefined
-                    ? "…"
-                    : `${(balance.data / LAMPORTS_PER_SOL).toFixed(3)} SOL`,
-                  "text-ink",
-                ],
-              ] as const
-            ).map(([label, value, tone]) => (
-              <div
-                key={label}
-                className="flex flex-col gap-1 bg-ground py-4 pl-4 odd:pl-0 last:col-span-2 sm:odd:pl-4 sm:first:pl-0 sm:last:col-span-1"
-              >
-                <dt className="caps">{label}</dt>
-                <dd className={`figure text-xl ${tone}`}>{value}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
+        <RecordStrip
+          profile={p}
+          cards={cards.data?.length ?? 0}
+          balance={balance.data}
+        />
       )}
       {balance.data !== undefined && balance.data < 0.02 * LAMPORTS_PER_SOL && (
         <FaucetHint onFunded={balance.refresh} />
       )}
       <div className="grid grid-cols-1 gap-16 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-14">
         <CreateMatch cards={cards.data ?? []} />
-        <div className="flex flex-col gap-14">
-          <OpenMatches cards={cards.data ?? []} />
-          <MyMatches />
-        </div>
+        <OpenMatches cards={cards.data ?? []} />
       </div>
     </div>
   );

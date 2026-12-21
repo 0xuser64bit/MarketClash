@@ -1,8 +1,8 @@
 /** The site's sections, shared by the header (client) and the footer (server). */
 export const NAV = [
   { href: "/play", label: "Play" },
-  { href: "/collection", label: "Collection" },
   { href: "/leaderboard", label: "Leaderboard" },
+  { href: "/profile", label: "Profile" },
 ] as const;
 
 /** A match is played from the lobby, so the match room counts as Play. */

@@ -555,8 +555,8 @@ export function MatchRoom({ address }: { address: string }) {
       >
         Play again
       </Link>
-      <Link href="/collection" className={buttonClass("quiet", "no-underline")}>
-        Collection
+      <Link href="/profile" className={buttonClass("quiet", "no-underline")}>
+        Profile
       </Link>
     </div>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { useWallet } from "@solana/wallet-adapter-react";
+import { useConnection, useWallet } from "@solana/wallet-adapter-react";
 import type { PublicKey, Transaction } from "@solana/web3.js";
 import { useMemo } from "react";
 import {
@@ -54,6 +54,16 @@ export function userMessage(error: unknown): string {
 export function useConfig() {
   const p = useProgram();
   return usePoll("config", () => fetchConfig(p, baseConnection()), 30_000);
+}
+
+/** The wallet's SOL balance, polled slowly; undefined until the first answer. */
+export function useBalance(owner: PublicKey | null) {
+  const { connection } = useConnection();
+  return usePoll(
+    owner ? `balance:${owner.toBase58()}` : null,
+    () => connection.getBalance(owner as PublicKey),
+    15_000,
+  );
 }
 
 export function useProfile(owner: PublicKey | null) {

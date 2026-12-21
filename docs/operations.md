@@ -26,7 +26,7 @@ Deploy from a clean checkout of `main` after `pnpm check` and `pnpm build` pass:
 vercel deploy --prod
 ```
 
-Then check that `/`, `/play`, `/collection` and `/leaderboard` render, and that the
+Then check that `/`, `/play`, `/leaderboard` and `/profile` render, and that the
 landing page's live ticker shows prices (it reads them from the ER).
 
 ## House bot (VM)

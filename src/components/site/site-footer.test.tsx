@@ -12,7 +12,7 @@ describe("SiteFooter", () => {
       within(nav)
         .getAllByRole("link")
         .map((link) => link.getAttribute("href")),
-    ).toEqual(["/play", "/collection", "/leaderboard"]);
+    ).toEqual(["/play", "/leaderboard", "/profile"]);
     const program = screen.getByTitle(PROGRAM_ID.toBase58());
     expect(program.getAttribute("href")).toContain(PROGRAM_ID.toBase58());
     expect(screen.getByRole("link", { name: "GitHub ↗" })).toHaveAttribute(

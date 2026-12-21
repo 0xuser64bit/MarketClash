@@ -39,9 +39,7 @@ vi.mock("@/components/hooks/use-chain", () => ({
   useProgram: () => ({}),
   useProfile: () => hooks.profile,
   useOwnedCards: () => hooks.cards,
-}));
-vi.mock("@/components/hooks/use-poll", () => ({
-  usePoll: () => hooks.balance,
+  useBalance: () => hooks.balance,
 }));
 // The children have their own chain reads; this test covers which screen the lobby shows.
 vi.mock("@/components/wallet/wallet-button", () => ({
@@ -55,7 +53,6 @@ vi.mock("./onboarding", () => ({
 vi.mock("./create-match", () => ({ CreateMatch: () => <p>Create match</p> }));
 vi.mock("./match-lists", () => ({
   OpenMatches: () => <p>Open matches</p>,
-  MyMatches: () => <p>My matches</p>,
 }));
 
 const profile = (starterClaimed: number): ProfileView => ({

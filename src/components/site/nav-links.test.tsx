@@ -6,10 +6,10 @@ import { NavList } from "./nav-links";
 describe("activeHref", () => {
   it.each([
     ["/play", "/play"],
-    ["/collection", "/collection"],
+    ["/profile", "/profile"],
     ["/leaderboard", "/leaderboard"],
     ["/match/4nNJFrkYV8o1G5kxsFwd6kyqJoVi4Aex878jHGCMq92w", "/play"],
-    ["/collection/", "/collection"],
+    ["/profile/", "/profile"],
     ["/playground", null],
     ["/", null],
     [null, null],
@@ -20,8 +20,8 @@ describe("activeHref", () => {
 
 describe("NavList", () => {
   it("marks only the current section as the current page", () => {
-    render(<NavList pathname="/collection" layout="bar" />);
-    expect(screen.getByRole("link", { name: "Collection" })).toHaveAttribute(
+    render(<NavList pathname="/profile" layout="bar" />);
+    expect(screen.getByRole("link", { name: "Profile" })).toHaveAttribute(
       "aria-current",
       "page",
     );
