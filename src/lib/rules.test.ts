@@ -137,23 +137,38 @@ describe("formatting", () => {
 });
 
 describe("asset colours", () => {
-  const luminance = (hex: string) => {
+  const linear = (hex: string) => {
     const [r, g, b] = (hex.slice(1).match(/../g) ?? []).map(
       (c) => Number.parseInt(c, 16) / 255,
     ) as [number, number, number];
+    return [r, g, b].map((v) =>
+      v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4,
+    ) as [number, number, number];
+  };
+  const luminance = (hex: string) => {
+    const [r, g, b] = linear(hex);
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
   };
+  const contrast = (a: string, b: string) => {
+    const [light, dark] = [luminance(a), luminance(b)].sort(
+      (x, y) => y - x,
+    ) as [number, number];
+    return (light + 0.05) / (dark + 0.05);
+  };
 
-  it("pairs a light desk colour with a darker printing ink of each asset", () => {
+  it("keeps each asset readable on the white desk and its printing ink darker", () => {
     for (const a of ASSETS) {
+      expect(a.color).toMatch(/^#[0-9a-f]{6}$/);
       expect(a.ink).toMatch(/^#[0-9a-f]{6}$/);
-      expect(luminance(a.ink)).toBeLessThan(luminance(a.color) - 0.2);
+      expect(luminance(a.ink)).toBeLessThan(luminance(a.color));
+      expect(contrast(a.color, "#ffffff")).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(a.ink, "#f1eadb")).toBeGreaterThanOrEqual(4.5);
     }
     expect(new Set(ASSETS.map((a) => a.color)).size).toBe(ASSETS.length);
   });
 
-  it("ranks rarities by ink brightness", () => {
+  it("ranks rarities from muted ink to full black", () => {
     const steps = RARITIES.slice(0, 3).map((r) => luminance(r.color));
-    expect(steps).toEqual([...steps].sort((x, y) => x - y));
+    expect(steps).toEqual([...steps].sort((x, y) => y - x));
   });
 });

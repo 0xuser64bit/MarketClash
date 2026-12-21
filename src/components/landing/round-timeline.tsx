@@ -12,7 +12,7 @@ const PHASES = [
     title: "Price window",
     time: `${RULES.minWindowSecs} to ${RULES.maxWindowSecs} s, set by the creator`,
     body: "The program snapshots the oracle price of every card in play, then both of you watch the line move.",
-    rule: "bg-paper",
+    rule: "bg-ink",
   },
   {
     title: "Reveal",

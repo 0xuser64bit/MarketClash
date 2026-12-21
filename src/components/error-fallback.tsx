@@ -43,7 +43,7 @@ export function ErrorFallback({ error, retry, boundary }: ErrorFallbackProps) {
       <button
         type="button"
         onClick={retry}
-        className="inline-flex h-10 items-center rounded-sm bg-paper px-4 text-sm font-medium text-paper-ink transition-colors hover:bg-paper-bright"
+        className="inline-flex h-10 items-center rounded-sm bg-action px-4 text-sm font-medium text-action-ink transition-colors hover:bg-action-hover"
       >
         Try again
       </button>

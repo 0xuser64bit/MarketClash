@@ -3,36 +3,41 @@
 /*
  * Market Clash design tokens (docs/design.md).
  *
- * The interface is a dark trading desk; the cards are printed paper on it. Colour is
+ * The interface is a white trading desk; the cards are printed paper on it. Colour is
  * kept for money (gain, loss), for each asset's ink, and for legendary gold. Everything
- * else is ink on graphite, separated by hairlines rather than boxes.
+ * else is ink on white, separated by hairlines rather than boxes.
  */
 @theme {
   /* Only these colours exist: Tailwind's default palette is switched off, so a stray
      violet or emerald cannot creep back in. */
   --color-*: initial;
 
-  /* Desk: warm graphite, darkest first. */
-  --color-sunken: #0c0b0a;
-  --color-ground: #11100e;
-  --color-raised: #191815;
-  --color-line: #2c2a26;
-  --color-line-strong: #423f38;
+  /* Desk: warm whites, lightest first. */
+  --color-ground: #ffffff;
+  --color-raised: #fbfaf8;
+  --color-sunken: #f3f1ec;
+  --color-line: #e7e3db;
+  --color-line-strong: #c9c3b7;
 
   /* Text on the desk, strongest first. */
-  --color-ink: #ece5d8;
-  --color-ink-2: #b3ac9e;
-  --color-ink-3: #8a8478;
+  --color-ink: #181613;
+  --color-ink-2: #4d4840;
+  --color-ink-3: #6f695f;
 
-  /* Paper: the cards and primary actions. */
-  --color-paper: #efe8da;
+  /* Paper: the cards and their printing ink. */
+  --color-paper: #f1eadb;
   --color-paper-bright: #faf5eb;
   --color-paper-ink: #1b1915;
 
+  /* Primary action: solid ink on the white desk. */
+  --color-action: #181613;
+  --color-action-hover: #2d2923;
+  --color-action-ink: #ffffff;
+
   /* Money. Long and gain share green, short and loss share red. */
-  --color-gain: #4cc38a;
-  --color-loss: #f0604f;
-  --color-gold: #d4af5a;
+  --color-gain: #147a4a;
+  --color-loss: #c0392b;
+  --color-gold: #8f6210;
 
   --font-sans:
     system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
@@ -47,8 +52,10 @@
   --radius-sm: 4px;
   --radius-card: 10px;
 
-  --shadow-lift: 0 1px 0 rgb(0 0 0 / 0.35), 0 18px 40px -16px rgb(0 0 0 / 0.7);
-  --shadow-card: 0 1px 1px rgb(0 0 0 / 0.4), 0 10px 24px -10px rgb(0 0 0 / 0.8);
+  --shadow-lift:
+    0 1px 2px rgb(24 22 19 / 0.06), 0 18px 40px -18px rgb(24 22 19 / 0.28);
+  --shadow-card:
+    0 1px 2px rgb(24 22 19 / 0.08), 0 14px 30px -14px rgb(24 22 19 / 0.3);
 
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
 
@@ -92,7 +99,7 @@
 
 @layer base {
   :root {
-    color-scheme: dark;
+    color-scheme: light;
     background: var(--color-ground);
     color: var(--color-ink);
     scrollbar-color: var(--color-line-strong) var(--color-ground);
@@ -128,12 +135,12 @@
   }
 
   ::selection {
-    background: var(--color-paper);
-    color: var(--color-paper-ink);
+    background: var(--color-action);
+    color: var(--color-action-ink);
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-paper);
+    outline: 2px solid var(--color-ink);
     outline-offset: 2px;
   }
 
@@ -143,7 +150,7 @@
   }
 
   dialog::backdrop {
-    background: rgb(8 7 6 / 0.78);
+    background: rgb(24 22 19 / 0.38);
   }
 
   @media (prefers-reduced-motion: reduce) {

@@ -1,9 +1,9 @@
 # Design
 
 Market Clash is a duel on a live market: two players, three hidden calls, one price line,
-a result anyone can verify. The interface should feel like a well-kept trading desk with
-printed cards on it. It should be quiet, exact and fast, and the money should be the only
-loud thing.
+a result anyone can verify. The interface should feel like a well-kept white trading desk
+with printed cards on it. It should be quiet, exact and fast, and the money should be the
+only loud thing.
 
 This page is the reference for every screen. Tokens live in `src/app/globals.css`.
 
@@ -11,11 +11,11 @@ This page is the reference for every screen. Tokens live in `src/app/globals.css
 
 1. **Colour is money.** Green means long or gain, red means short or loss, and nothing
    else uses them. Each asset has one ink colour for its cards and its chart line. Gold
-   marks Legendary. Every other surface is ink on graphite.
+   marks Legendary. Every other surface is ink on white.
 2. **Rules, not boxes.** Sections are separated by hairlines and space. A border means
    "this is one object you act on" (a form, a dialog, a card), not decoration.
 3. **Paper is precious.** Cards are the only printed objects on the desk, and the
-   primary action of a screen is printed on the same paper. One paper button per view.
+   primary action of a screen is a solid ink button. One ink button per view.
 4. **Figures are tape.** Prices, PnL, timers, ratings, addresses and hashes are set in
    the monospace face with tabular digits, so columns line up and numbers do not jitter.
 5. **Say what happens.** Copy names the effect ("Creates the match and escrows 0.05 SOL"),
@@ -28,17 +28,19 @@ This page is the reference for every screen. Tokens live in `src/app/globals.css
 
 ### Colour
 
-| Token                   | Value                 | Use                                          |
-| ----------------------- | --------------------- | -------------------------------------------- |
-| `sunken`                | `#0c0b0a`             | Wells: the arena, code, text on gain or loss |
-| `ground`                | `#11100e`             | The page                                     |
-| `raised`                | `#191815`             | Inputs, dialogs, hover fills                 |
-| `line`, `line-strong`   | `#2c2a26`, `#423f38`  | Hairlines; borders of things you act on      |
-| `ink`, `ink-2`, `ink-3` | `#ece5d8` → `#8a8478` | Text, strongest first (all pass WCAG AA)     |
-| `paper`, `paper-bright` | `#efe8da`, `#faf5eb`  | Cards and the primary action                 |
-| `paper-ink`             | `#1b1915`             | Text on paper                                |
-| `gain`, `loss`          | `#4cc38a`, `#f0604f`  | Long and gain, short and loss                |
-| `gold`                  | `#d4af5a`             | Legendary, and warnings that need attention  |
+| Token                    | Value                 | Use                                         |
+| ------------------------ | --------------------- | ------------------------------------------- |
+| `sunken`                 | `#f3f1ec`             | Wells: the arena, inputs                    |
+| `ground`                 | `#ffffff`             | The page                                    |
+| `raised`                 | `#fbfaf8`             | Notices, dialogs, hover fills               |
+| `line`, `line-strong`    | `#e7e3db`, `#c9c3b7`  | Hairlines; borders of things you act on     |
+| `ink`, `ink-2`, `ink-3`  | `#181613` → `#756f65` | Text, strongest first (all pass WCAG AA)    |
+| `paper`, `paper-bright`  | `#f1eadb`, `#faf5eb`  | Cards and their printed surface             |
+| `paper-ink`              | `#1b1915`             | Text on paper                               |
+| `action`, `action-hover` | `#181613`, `#2d2923`  | The primary action and its hover            |
+| `action-ink`             | `#ffffff`             | Text on the primary action                  |
+| `gain`, `loss`           | `#147a4a`, `#c0392b`  | Long and gain, short and loss               |
+| `gold`                   | `#9a6b16`             | Legendary, and warnings that need attention |
 
 These are the only named colours (shadows and the dialog scrim are black at low alpha):
 `globals.css` switches Tailwind's default palette off
@@ -72,18 +74,18 @@ Three voices, all system fonts so builds stay offline (ADR 0002):
 
 - Radius: `rounded-xs` (2 px) for marks, `rounded-sm` (4 px) for controls and dialogs,
   `rounded-card` (10 px) only for cards.
-- Shadow: `shadow-card` under cards, which sit on the desk; `shadow-lift` under dialogs
-  and menus. Nothing else casts a shadow.
+- Shadow: a soft `shadow-card` under cards and the result slip, which sit on the desk;
+  `shadow-lift` under dialogs and menus. Nothing else casts a shadow.
 - `animate-deal`: a card dealt onto the desk (560 ms, once). The only entrance animation.
 - Easing: `ease-out`, redefined as `cubic-bezier(0.2, 0.7, 0.2, 1)` (Tailwind's default is
   flatter), 150 ms for state changes.
-- Focus: a 2 px paper outline, offset 2 px, on every focusable element.
+- Focus: a 2 px ink outline, offset 2 px, on every focusable element.
 
 ## Components
 
 | Component       | File                                      | Notes                                                         |
 | --------------- | ----------------------------------------- | ------------------------------------------------------------- |
-| `Button`        | `src/components/ui/button.tsx`            | `primary` (paper), `secondary`, `quiet`, `danger`             |
+| `Button`        | `src/components/ui/button.tsx`            | `primary` (solid ink), `secondary`, `quiet`, `danger`         |
 | `Modal`         | `src/components/ui/modal.tsx`             | Native `<dialog>`, hairline border, `shadow-lift`             |
 | `SigningNote`   | `src/components/ui/signing-note.tsx`      | Cluster, fee payer and effect before every signature          |
 | `ErrorFallback` | `src/components/error-fallback.tsx`       | Digest only; reassures that onchain state is intact           |
@@ -108,7 +110,7 @@ Three voices, all system fonts so builds stay offline (ADR 0002):
   sections with the current one underlined at the header's rule, a gold `Devnet` label and
   the wallet. On small screens the sections become a tab row under the header.
 - **Wallet.** Disconnected, it is a `secondary` button in the header so the page keeps its
-  one paper button; the picker leads with the guest wallet's one-line explanation.
+  one ink button; the picker leads with the guest wallet's one-line explanation.
   Connected, it is the key in monospace with a menu (copy, explorer, disconnect) that
   closes on Escape or a click outside.
 - **Footer.** What this is and where it runs: the program address, the MagicBlock pieces
@@ -122,7 +124,7 @@ puts its heading and claim in a narrow left column and the evidence on the right
 (`Section`).
 
 1. **Hero.** One sentence of structure ("Two players. Three calls. One live market."),
-   what a card is, one paper button, and a hand of three real cards, because a player
+   what a card is, one ink button, and a hand of three real cards, because a player
    brings exactly three.
 2. **Tape.** Live oracle prices with the last 30 seconds as a sparkline, read from the
    rollup every second. Cells are separated by hairlines, not boxed.
@@ -144,7 +146,7 @@ The lobby is a desk, not a dashboard: no boxes, only named sections on hairlines
   two rules. Only PnL is coloured.
 - **New match** reads top to bottom as the decisions it asks for: loadout, opponent,
   terms. It ends in one sentence that restates the match ("Best of 3 against anyone,
-  20 s price windows, free. Runs on the Asia rollup, 103 ms from you"), then the paper
+  20 s price windows, free. Runs on the Asia rollup, 103 ms from you"), then the ink
   button and the signing note.
 - **Open seats** are ledger rows: stake, window, creator and their loadout in one line.
   Joining shows the opponent's three cards first, since their loadout is public once
@@ -161,11 +163,13 @@ the proof.
 - **Header.** The match number in serif and its terms, with the way back to the lobby.
 - **Move ticket.** The round as an order ticket: three printed cards (played ones faded),
   a side picker where Long takes the gain colour and Short the loss colour, and one
-  paper button that restates the order ("Lock in JUP short at 50×") so nothing is
+  ink button that restates the order ("Lock in JUP short at 50×") so nothing is
   locked in by surprise.
 - **Waiting.** Who the seat is for, in one sentence.
-- **Result slip.** "You won" in serif, each seat's total in the ledger with the viewer
-  first, then settle, claim or play again. Settling is the paper action until it is done.
+- **Result slip.** "You won" in serif on a raised slip, each seat's total in the ledger
+  with the viewer first, then settle, claim or play again. A winner's claim settles and
+  mints in one transaction; a gold callout presents the reward and keeps the claim
+  primary the moment the result is back on Solana.
 - **Proof.** A dot for where the match lives (gain when on the rollup), its figures, the
   three explorer links with their keys, and every transaction this page sent with its
   time and link. A failure stays in the tape in loss red.
@@ -221,5 +225,5 @@ draws each template as an engraved certificate; `pnpm cards:generate` writes the
 
 Rarity adds engraving, never a new hue: Common is one rule and one rosette layer; Rare
 adds an inner rule and a second layer; Epic adds a reeded band and a third; Legendary
-prints its frame and a fourth layer in gold foil. On the desk, each asset uses its lighter
+prints its frame and a fourth layer in gold foil. On the desk, each asset uses its darker
 `AssetInfo.color` (chart lines, tickers), and rarity labels run from `ink-3` to `gold`.

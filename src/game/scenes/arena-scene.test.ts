@@ -158,11 +158,11 @@ function arenaState(
   const { usedCard, ...rest } = overrides;
   const card = (used: boolean) => ({
     symbol: "SOL",
-    color: 0xa48bea,
-    ink: 0x56399a,
+    color: 0x6b4bc9,
+    ink: 0x452b8f,
     grade: 0,
     rarity: "Common",
-    rarityColor: 0x8a8478,
+    rarityColor: 0x6f6a60,
     leverage: 20,
     used,
   });

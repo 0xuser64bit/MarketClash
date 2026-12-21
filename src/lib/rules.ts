@@ -14,7 +14,7 @@ export interface AssetInfo {
   readonly lazerId: number;
   /** Price = raw * 10^exponent. */
   readonly exponent: number;
-  /** The asset's colour on the dark desk: chart lines, tickers, labels. */
+  /** The asset's colour on the light desk: chart lines, tickers, labels. */
   readonly color: string;
   /** The same hue as a printing ink: the card's engraving on paper. */
   readonly ink: string;
@@ -28,8 +28,8 @@ export const ASSETS: readonly AssetInfo[] = [
     feed: "ENYwebBThHzmzwPLAQvCucUTsjyfBSZdD9ViXksS4jPu",
     lazerId: 6,
     exponent: -8,
-    color: "#a48bea",
-    ink: "#56399a",
+    color: "#6b4bc9",
+    ink: "#452b8f",
   },
   {
     index: 1,
@@ -38,8 +38,8 @@ export const ASSETS: readonly AssetInfo[] = [
     feed: "71wtTRDY8Gxgw56bXFt2oc6qeAbTxzStdNiC425Z51sr",
     lazerId: 1,
     exponent: -8,
-    color: "#f0a04b",
-    ink: "#9a5113",
+    color: "#a8550a",
+    ink: "#7a3d07",
   },
   {
     index: 2,
@@ -48,8 +48,8 @@ export const ASSETS: readonly AssetInfo[] = [
     feed: "5vaYr1hpv8yrSpu8w3K95x22byYxUJCCNCSYJtqVWPvG",
     lazerId: 2,
     exponent: -8,
-    color: "#9fb2c9",
-    ink: "#3b5270",
+    color: "#466280",
+    ink: "#2f455e",
   },
   {
     index: 3,
@@ -58,8 +58,8 @@ export const ASSETS: readonly AssetInfo[] = [
     feed: "4WWpu2fva3uZjmZS95fezYFfoydmYi3PU7ApnqG9cYss",
     lazerId: 9,
     exponent: -10,
-    color: "#e3c452",
-    ink: "#7d6210",
+    color: "#7d6400",
+    ink: "#5c4900",
   },
   {
     index: 4,
@@ -68,8 +68,8 @@ export const ASSETS: readonly AssetInfo[] = [
     feed: "Cy6KSY9DCcJ5HiKL3H4ir6XiSC1PczCCJj7LEe9Y8A7x",
     lazerId: 10,
     exponent: -8,
-    color: "#de8fc2",
-    ink: "#8a346c",
+    color: "#a03a7c",
+    ink: "#78295b",
   },
   {
     index: 5,
@@ -78,8 +78,8 @@ export const ASSETS: readonly AssetInfo[] = [
     feed: "G2kZYbT2e2qig54RH8FY6G5ihq1QsxTZsNVuAZMV7AW2",
     lazerId: 92,
     exponent: -8,
-    color: "#5bbfd6",
-    ink: "#176a7d",
+    color: "#0f6b7e",
+    ink: "#0a4c5a",
   },
 ];
 
@@ -88,7 +88,7 @@ export interface RarityInfo {
   readonly name: "Common" | "Rare" | "Epic" | "Legendary";
   readonly leverage: number;
   readonly stopLossCents: number;
-  /** Rarity is a printing grade, not a hue: brighter ink, then gold for Legendary. */
+  /** Rarity is a printing grade, not a hue: stronger ink, then gold for Legendary. */
   readonly color: string;
 }
 
@@ -98,28 +98,28 @@ export const RARITIES: readonly RarityInfo[] = [
     name: "Common",
     leverage: 20,
     stopLossCents: 40_000,
-    color: "#8a8478",
+    color: "#6f6a60",
   },
   {
     index: 1,
     name: "Rare",
     leverage: 30,
     stopLossCents: 35_000,
-    color: "#b3ac9e",
+    color: "#4e4942",
   },
   {
     index: 2,
     name: "Epic",
     leverage: 40,
     stopLossCents: 30_000,
-    color: "#ece5d8",
+    color: "#1b1915",
   },
   {
     index: 3,
     name: "Legendary",
     leverage: 50,
     stopLossCents: 25_000,
-    color: "#d4af5a",
+    color: "#8f6210",
   },
 ];
 

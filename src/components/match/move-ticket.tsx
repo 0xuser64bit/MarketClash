@@ -97,7 +97,7 @@ export function MoveTicket({
             return (
               <label
                 key={i}
-                className={`relative block rounded-card transition-[translate,opacity] duration-150 ease-out has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-paper ${
+                className={`relative block rounded-card transition-[translate,opacity] duration-150 ease-out has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-ink ${
                   used
                     ? "cursor-not-allowed opacity-35"
                     : picked
@@ -144,7 +144,7 @@ export function MoveTicket({
           {SIDES.map((side) => (
             <label
               key={side.value}
-              className={`group relative -ml-px flex h-16 cursor-pointer flex-col items-center justify-center gap-0.5 border border-line-strong transition-colors select-none first:ml-0 first:rounded-l-sm last:rounded-r-sm hover:bg-raised has-checked:z-10 has-focus-visible:z-20 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-paper ${side.checked}`}
+              className={`group relative -ml-px flex h-16 cursor-pointer flex-col items-center justify-center gap-0.5 border border-line-strong transition-colors select-none first:ml-0 first:rounded-l-sm last:rounded-r-sm hover:bg-raised has-checked:z-10 has-focus-visible:z-20 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink ${side.checked}`}
             >
               <input
                 type="radio"

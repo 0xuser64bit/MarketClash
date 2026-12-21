@@ -99,7 +99,7 @@ describe("toArenaState", () => {
     // Cards carry the asset's printing ink and their grade for the card face.
     expect(state.seats[1].cards[1]).toMatchObject({
       symbol: "BONK",
-      ink: 0x7d6210,
+      ink: 0x5c4900,
       grade: 2,
       rarity: "Epic",
     });

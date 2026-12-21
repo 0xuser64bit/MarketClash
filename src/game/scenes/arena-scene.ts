@@ -19,15 +19,15 @@ const MARGIN = 32;
  * for money, asset inks and the Legendary grade.
  */
 export const DESK = {
-  sunken: 0x0c0b0a,
-  raised: 0x191815,
-  line: 0x2c2a26,
-  lineStrong: 0x423f38,
-  ink: 0xece5d8,
-  ink2: 0xb3ac9e,
-  gain: 0x4cc38a,
-  loss: 0xf0604f,
-  gold: 0xd4af5a,
+  sunken: 0xf3f1ec,
+  raised: 0xfbfaf8,
+  line: 0xe7e3db,
+  lineStrong: 0xc9c3b7,
+  ink: 0x181613,
+  ink2: 0x4d4840,
+  gain: 0x147a4a,
+  loss: 0xc0392b,
+  gold: 0x8f6210,
   /** Card paper, as printed by src/lib/card-art.ts. */
   paper: 0xf1eadb,
   paperEdge: 0xd6cbb3,
@@ -36,12 +36,12 @@ export const DESK = {
 } as const;
 
 const TEXT = {
-  ink: "#ece5d8",
-  ink2: "#b3ac9e",
-  ink3: "#8a8478",
-  gain: "#4cc38a",
-  loss: "#f0604f",
-  gold: "#d4af5a",
+  ink: "#181613",
+  ink2: "#4d4840",
+  ink3: "#6f695f",
+  gain: "#147a4a",
+  loss: "#c0392b",
+  gold: "#8f6210",
   paper: "#f1eadb",
   paperInk: "#1b1915",
   paperMuted: "#6d665a",

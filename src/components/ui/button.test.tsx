@@ -3,11 +3,11 @@ import { describe, expect, it } from "vitest";
 import { Button, buttonClass } from "./button";
 
 describe("Button", () => {
-  it("is a paper primary button of the default size unless told otherwise", () => {
+  it("is a solid ink primary button of the default size unless told otherwise", () => {
     render(<Button>Create match</Button>);
     const button = screen.getByRole("button", { name: "Create match" });
     expect(button).toHaveAttribute("type", "button");
-    expect(button.className).toContain("bg-paper");
+    expect(button.className).toContain("bg-action");
     expect(button.className).toContain("h-10");
   });
 

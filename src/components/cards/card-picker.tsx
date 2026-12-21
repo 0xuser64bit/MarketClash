@@ -40,7 +40,7 @@ export function CardPicker({
               <label
                 className={`group relative block cursor-pointer rounded-card transition-[translate,opacity] duration-150 ease-out ${
                   picked ? "-translate-y-1.5" : "hover:-translate-y-0.5"
-                } ${blocked ? "cursor-not-allowed opacity-40 hover:translate-y-0" : ""} has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-paper`}
+                } ${blocked ? "cursor-not-allowed opacity-40 hover:translate-y-0" : ""} has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-ink`}
               >
                 <input
                   type="checkbox"
@@ -66,7 +66,7 @@ export function CardPicker({
                   {picked && (
                     <span
                       aria-hidden
-                      className="figure absolute -top-2.5 -left-2.5 z-20 grid size-6 place-items-center rounded-full bg-ink text-xs font-semibold text-sunken"
+                      className="figure absolute -top-2.5 -left-2.5 z-20 grid size-6 place-items-center rounded-full bg-ink text-xs font-semibold text-ground"
                     >
                       {order + 1}
                     </span>
