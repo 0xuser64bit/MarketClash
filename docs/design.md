@@ -120,11 +120,11 @@ Three voices, all system fonts so builds stay offline (ADR 0002):
 | `Segmented`     | `src/components/ui/segmented.tsx`         | A few options, all visible: a radio group of joined segments                                                               |
 | `Notice`        | `src/components/ui/notice.tsx`            | A state to act on, on a coloured left rule; errors are alerts                                                              |
 | `Panel`         | `src/components/lobby/panel.tsx`          | A named section: serif heading on a hairline, never a box                                                                  |
-| `CardPicker`    | `src/components/cards/card-picker.tsx`    | Checkboxes drawn as cards; picks lift, ring and number                                                                     |
-| `MoveBar`       | `src/components/match/move-bar.tsx`       | The rail under the arena: the side, and a button that restates the order; cards are picked in the arena                    |
+| `CardPicker`    | `src/components/cards/card-picker.tsx`    | Checkboxes drawn as cards; picks fly into three slots and flip face-up there; grid cards lift, ring and number             |
+| `MoveBar`       | `src/components/match/move-bar.tsx`       | The order ticket beside the arena: the side, and a button that restates the order; cards are picked on the board           |
 | `ResultSlip`    | `src/components/match/result-slip.tsx`    | Serif result, each seat's total as a ledger line; pops in with `animate-reward-pop`                                        |
 | `Celebration`   | `src/components/match/celebration.tsx`    | Confetti for a win, ticker drizzle for a loss; deterministic per match, once, reduced-motion off                           |
-| `ProofPanel`    | `src/components/match/proof-panel.tsx`    | Where the match lives, and every transaction as a tape; its own page at `/match/[address]/proof`                           |
+| `ProofPanel`    | `src/components/match/proof-panel.tsx`    | Where the match lives and every transaction this browser sent, as two receipts; its own page at `/match/[address]/proof`   |
 
 ## Layout and shell
 
