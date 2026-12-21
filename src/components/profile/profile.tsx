@@ -9,7 +9,7 @@ import {
   useProfile,
 } from "@/components/hooks/use-chain";
 import { MyMatches } from "@/components/lobby/match-lists";
-import { Loader } from "@/components/site/loader";
+import { PageGate } from "@/components/site/page-loader";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { WalletButton } from "@/components/wallet/wallet-button";
@@ -41,7 +41,7 @@ export function Profile() {
   }
 
   if (profile.loading) {
-    return <Loader label="Reading your profile from Solana…" />;
+    return <PageGate label="Reading your profile from Solana…" />;
   }
   if (profile.error && !profile.data) {
     return (

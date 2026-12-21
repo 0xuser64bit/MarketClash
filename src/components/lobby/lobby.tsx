@@ -11,7 +11,7 @@ import {
   useProfile,
   useProgram,
 } from "@/components/hooks/use-chain";
-import { Loader } from "@/components/site/loader";
+import { PageGate } from "@/components/site/page-loader";
 import { RecordStrip } from "@/components/profile/record-strip";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
@@ -99,7 +99,7 @@ export function Lobby() {
   }
 
   if (profile.loading || cards.loading) {
-    return <Loader label="Reading your profile from Solana…" />;
+    return <PageGate label="Reading your profile from Solana…" />;
   }
 
   if ((profile.error && !profile.data) || (cards.error && !cards.data)) {

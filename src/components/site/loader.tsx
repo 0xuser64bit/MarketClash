@@ -1,12 +1,5 @@
 import styles from "./loader.module.css";
-import {
-  MARK_BASELINE,
-  MARK_CENTER_TICK,
-  MARK_PATH,
-  MARK_TICKS,
-} from "./wordmark";
-
-export type LoaderLayout = "inline" | "stacked";
+import { MARK_PATH } from "./wordmark";
 
 const RULER_TICKS =
   "M12 46.4V45.2M20 46.4V45.2M28 46.4V45.2M36 46.4V45.2M44 46.4V45.2M52 46.4V45.2M68 46.4V45.2M76 46.4V45.2M84 46.4V45.2M92 46.4V45.2M100 46.4V45.2M108 46.4V45.2";
@@ -62,87 +55,54 @@ function WideMark() {
   );
 }
 
-function CompactMark() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      aria-hidden
-      className={styles.compact}
-    >
-      <path
-        className={styles.tapeLine}
-        pathLength={1}
-        d={MARK_BASELINE}
-        strokeWidth="0.8"
-        opacity="0.32"
-      />
-      <path className={styles.tapeEnds} d={MARK_TICKS} strokeWidth="0.8" />
-      <path
-        className={styles.tapeCenter}
-        d={MARK_CENTER_TICK}
-        strokeWidth="0.8"
-      />
-      <g strokeLinecap="round" strokeLinejoin="round">
-        <path
-          className={styles.line}
-          pathLength={1}
-          d={MARK_PATH}
-          strokeWidth="2.15"
-        />
-        <path
-          className={styles.nib}
-          pathLength={1}
-          d={MARK_PATH}
-          strokeWidth="2.6"
-        />
-        <path
-          className={styles.pulse}
-          pathLength={1}
-          d={MARK_PATH}
-          strokeWidth="2.85"
-        />
-      </g>
-    </svg>
-  );
-}
-
 /**
  * The mark, plotting itself: a hairline tape, the price line drawing the M with a
  * live nib, then a short ink pulse quoting along the finished line. There is no
  * visible copy; `label` is announced to assistive technology only. Without a label
  * the loader is decorative and hidden from assistive technology.
+ *
+ * The mark belongs to page-level loads only (route transitions, the splash, the
+ * arena boot). A panel waiting on a read uses `Reading` instead.
  */
 export function Loader({
   label,
-  layout = "inline",
-  size = "md",
   className = "",
 }: {
   /** Screen-reader status text; nothing is rendered visibly around the mark. */
   label?: string;
-  layout?: LoaderLayout;
-  /** Compact inline loader for panels; ignored by the wide layout. */
-  size?: "sm" | "md";
   className?: string;
 }) {
-  const stacked = layout === "stacked";
   const statusProps = label
     ? ({ role: "status", "aria-live": "polite" } as const)
     : ({ "aria-hidden": true } as const);
-  const rootClass = [
-    stacked ? styles.stacked : styles.inline,
-    !stacked && size === "sm" ? styles.sm : "",
-    className,
-  ]
-    .filter(Boolean)
-    .join(" ");
-
   return (
-    <span {...statusProps} className={rootClass}>
-      {stacked ? <WideMark /> : <CompactMark />}
+    <span {...statusProps} className={`${styles.stacked} ${className}`}>
+      <WideMark />
       {label && <span className="sr-only">{label}</span>}
+    </span>
+  );
+}
+
+/**
+ * A panel waiting on a read: the label in caps over a hairline that quotes a short
+ * ink segment back and forth. Deliberately quiet — the mark animation is reserved
+ * for page-level loads.
+ */
+export function Reading({
+  label,
+  className = "",
+}: {
+  label: string;
+  className?: string;
+}) {
+  return (
+    <span
+      role="status"
+      aria-live="polite"
+      className={`${styles.reading} ${className}`}
+    >
+      <span className={styles.label}>{label}</span>
+      <span aria-hidden className={styles.sweep} />
     </span>
   );
 }

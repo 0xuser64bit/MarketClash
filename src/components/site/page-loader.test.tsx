@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { PageLoader, Splash } from "./page-loader";
+import { PageGate, PageLoader, Splash } from "./page-loader";
 
 describe("PageLoader", () => {
   it("renders a full-page status with only the mark", () => {
@@ -15,6 +15,15 @@ describe("PageLoader", () => {
     const { container } = render(<PageLoader leaving />);
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
     expect(container.firstElementChild).toHaveAttribute("aria-hidden", "true");
+  });
+});
+
+describe("PageGate", () => {
+  it("centres the page loader in a sized content area", () => {
+    render(<PageGate label="Finding the match on Solana…" />);
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Finding the match on Solana…",
+    );
   });
 });
 

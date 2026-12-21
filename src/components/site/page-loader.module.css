@@ -1,8 +1,10 @@
-/* Full-viewport mark loader and first-load splash. Both are only the mark animation. */
+/* The page-level mark loader and the first-load splash. Both are only the mark
+   animation. The page loader covers the content area (its nearest positioned
+   ancestor) — never the header — and draws the mark smaller than the splash. */
 
 .page {
-  --loader-width: min(20rem, 72vw);
-  position: fixed;
+  --loader-width: min(11rem, 44vw);
+  position: absolute;
   inset: 0;
   z-index: 50;
   display: grid;

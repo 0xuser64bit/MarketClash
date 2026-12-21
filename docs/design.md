@@ -80,36 +80,41 @@ Three voices, all system fonts so builds stay offline (ADR 0002):
 - Loading: the `Loader` plots the mark itself. A hairline tape draws in, the price line
   traces the M with a live nib, then a short ink pulse keeps quoting along the finished
   line. The loader is only the mark: no visible copy, with status text kept for screen
-  readers. `PageLoader` fills the viewport for route loading and the arena boot, and
-  `Splash` plays the same mark once on first load before CSS dismisses it; the arena
-  field dissolves over 360 ms while the canvas settles in over 480 ms. Reduced motion
-  shows the completed mark without the pulse and skips the splash.
+  readers. The mark belongs to page-level waits: `Splash` plays it big once on first
+  load before CSS dismisses it, `PageLoader` draws it smaller inside the content area
+  for route loading and the arena boot — the header and footer stay in place — and
+  `PageGate` centres the same field while a page waits on a Solana read. A panel
+  waiting on data uses `Reading` instead: a caps label over a hairline quoting one
+  ink segment, never the mark. The arena field dissolves over 360 ms while the canvas
+  settles in over 480 ms. Reduced motion shows the completed mark without the pulse,
+  stills the sweep and skips the splash.
 - Easing: `ease-out`, redefined as `cubic-bezier(0.2, 0.7, 0.2, 1)` (Tailwind's default is
   flatter), 150 ms for state changes.
 - Focus: a 2 px ink outline, offset 2 px, on every focusable element.
 
 ## Components
 
-| Component       | File                                      | Notes                                                          |
-| --------------- | ----------------------------------------- | -------------------------------------------------------------- |
-| `Button`        | `src/components/ui/button.tsx`            | `primary` (solid ink), `secondary`, `quiet`, `danger`          |
-| `Modal`         | `src/components/ui/modal.tsx`             | Native `<dialog>`, hairline border, `shadow-lift`              |
-| `SigningNote`   | `src/components/ui/signing-note.tsx`      | Cluster, fee payer and effect before every signature           |
-| `ErrorFallback` | `src/components/error-fallback.tsx`       | Digest only; reassures that onchain state is intact            |
-| `Wordmark`      | `src/components/site/wordmark.tsx`        | Rising price-line M on a hairline tape, then the serif name    |
-| `Loader`        | `src/components/site/loader.tsx`          | The mark plotting itself; no visible copy, sr-only status      |
-| `PageLoader`    | `src/components/site/page-loader.tsx`     | Full-viewport mark field; `Splash` plays it once on first load |
-| `NavLinks`      | `src/components/site/nav-links.tsx`       | `aria-current` on the section; wrap in `Suspense`              |
-| `Sparkline`     | `src/components/ui/sparkline.tsx`         | Real price data only; no axes; flat series sit mid-height      |
-| `CardImage`     | `src/components/cards/card-image.tsx`     | The printed card for a template, alt names grade and leverage  |
-| `WalletButton`  | `src/components/wallet/wallet-button.tsx` | Picker dialog and account menu                                 |
-| `Segmented`     | `src/components/ui/segmented.tsx`         | A few options, all visible: a radio group of joined segments   |
-| `Notice`        | `src/components/ui/notice.tsx`            | A state to act on, on a coloured left rule; errors are alerts  |
-| `Panel`         | `src/components/lobby/panel.tsx`          | A named section: serif heading on a hairline, never a box      |
-| `CardPicker`    | `src/components/cards/card-picker.tsx`    | Checkboxes drawn as cards; picks lift, ring and number         |
-| `MoveTicket`    | `src/components/match/move-ticket.tsx`    | Card, side, and a button that restates the order               |
-| `ResultSlip`    | `src/components/match/result-slip.tsx`    | Serif result, each seat's total as a ledger line               |
-| `ProofPanel`    | `src/components/match/proof-panel.tsx`    | Where the match lives, and every transaction as a tape         |
+| Component       | File                                      | Notes                                                                                        |
+| --------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `Button`        | `src/components/ui/button.tsx`            | `primary` (solid ink), `secondary`, `quiet`, `danger`                                        |
+| `Modal`         | `src/components/ui/modal.tsx`             | Native `<dialog>`, hairline border, `shadow-lift`                                            |
+| `SigningNote`   | `src/components/ui/signing-note.tsx`      | Cluster, fee payer and effect before every signature                                         |
+| `ErrorFallback` | `src/components/error-fallback.tsx`       | Digest only; reassures that onchain state is intact                                          |
+| `Wordmark`      | `src/components/site/wordmark.tsx`        | Rising price-line M on a hairline tape, then the serif name                                  |
+| `Loader`        | `src/components/site/loader.tsx`          | The mark plotting itself, page level only; sr-only status                                    |
+| `Reading`       | `src/components/site/loader.tsx`          | Panel-level wait: caps label over a sweeping hairline                                        |
+| `PageLoader`    | `src/components/site/page-loader.tsx`     | Small mark field in the content area; `PageGate` for data waits, `Splash` once on first load |
+| `NavLinks`      | `src/components/site/nav-links.tsx`       | `aria-current` on the section; wrap in `Suspense`                                            |
+| `Sparkline`     | `src/components/ui/sparkline.tsx`         | Real price data only; no axes; flat series sit mid-height                                    |
+| `CardImage`     | `src/components/cards/card-image.tsx`     | The printed card for a template, alt names grade and leverage                                |
+| `WalletButton`  | `src/components/wallet/wallet-button.tsx` | Picker dialog and account menu                                                               |
+| `Segmented`     | `src/components/ui/segmented.tsx`         | A few options, all visible: a radio group of joined segments                                 |
+| `Notice`        | `src/components/ui/notice.tsx`            | A state to act on, on a coloured left rule; errors are alerts                                |
+| `Panel`         | `src/components/lobby/panel.tsx`          | A named section: serif heading on a hairline, never a box                                    |
+| `CardPicker`    | `src/components/cards/card-picker.tsx`    | Checkboxes drawn as cards; picks lift, ring and number                                       |
+| `MoveTicket`    | `src/components/match/move-ticket.tsx`    | Card, side, and a button that restates the order                                             |
+| `ResultSlip`    | `src/components/match/result-slip.tsx`    | Serif result, each seat's total as a ledger line                                             |
+| `ProofPanel`    | `src/components/match/proof-panel.tsx`    | Where the match lives, and every transaction as a tape                                       |
 
 ## Layout and shell
 

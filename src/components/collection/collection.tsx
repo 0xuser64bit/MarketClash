@@ -7,7 +7,7 @@ import type { OwnedCard } from "@/chain/client";
 import { addressUrl } from "@/chain/explorer";
 import { CardImage } from "@/components/cards/card-image";
 import { useOwnedCards } from "@/components/hooks/use-chain";
-import { Loader } from "@/components/site/loader";
+import { Reading } from "@/components/site/loader";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { Segmented } from "@/components/ui/segmented";
@@ -51,7 +51,7 @@ export function Collection() {
       </section>
     );
   }
-  if (cards.loading) return <Loader label="Reading your cards from Solana…" />;
+  if (cards.loading) return <Reading label="Reading your cards from Solana…" />;
   if (cards.error && !cards.data) {
     return (
       <Notice

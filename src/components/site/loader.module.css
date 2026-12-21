@@ -1,29 +1,11 @@
 /* The loader is the mark plotting itself: the tape is laid, the price line draws the
    M with a live nib, then a short ink pulse keeps quoting along the finished line.
-   It carries no visible copy. */
-
-.inline {
-  display: inline-flex;
-  align-items: center;
-}
+   It carries no visible copy, and appears at page level only. */
 
 .stacked {
   display: flex;
   flex-direction: column;
   align-items: center;
-}
-
-.compact {
-  display: block;
-  flex: none;
-  width: 2rem;
-  height: 2rem;
-  color: var(--color-ink);
-}
-
-.inline.sm .compact {
-  width: 1.5rem;
-  height: 1.5rem;
 }
 
 .wide {
@@ -45,11 +27,6 @@
   animation-duration: 1050ms;
   animation-timing-function: cubic-bezier(0.5, 0.02, 0.2, 1);
   animation-delay: 180ms;
-}
-
-.compact .line {
-  animation-duration: 900ms;
-  animation-delay: 140ms;
 }
 
 .tapeEnds,
@@ -81,11 +58,6 @@
   animation: nib-run 1050ms cubic-bezier(0.5, 0.02, 0.2, 1) 180ms both;
 }
 
-.compact .nib {
-  animation-duration: 900ms;
-  animation-delay: 140ms;
-}
-
 .pulse {
   stroke-dasharray: 0.12 0.88;
   stroke-dashoffset: 1;
@@ -94,9 +66,39 @@
     both;
 }
 
-.compact .pulse {
-  animation-duration: 1500ms;
-  animation-delay: 1700ms;
+/* The panel-level stand-in: a caps label over a hairline quoting one ink segment. */
+
+.reading {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.375rem;
+}
+
+.label {
+  font-size: 0.6875rem;
+  line-height: 1rem;
+  font-weight: 500;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--color-ink-3);
+}
+
+.sweep {
+  position: relative;
+  width: 3rem;
+  height: 1px;
+  overflow: hidden;
+  background: var(--color-line);
+}
+
+.sweep::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--color-ink-2);
+  transform: translateX(-101%);
+  animation: sweep 1300ms var(--ease-out) infinite;
 }
 
 @keyframes draw {
@@ -155,6 +157,12 @@
   }
 }
 
+@keyframes sweep {
+  to {
+    transform: translateX(101%);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .tapeLine,
   .line {
@@ -173,5 +181,11 @@
   .pulse {
     display: none;
     animation: none;
+  }
+
+  .sweep::after {
+    animation: none;
+    transform: none;
+    opacity: 0.35;
   }
 }

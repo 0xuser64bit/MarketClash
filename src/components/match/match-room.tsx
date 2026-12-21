@@ -59,7 +59,7 @@ import {
 import { useAutopilot } from "@/components/hooks/use-autopilot";
 import { usePoll } from "@/components/hooks/use-poll";
 import { JoinDialog } from "@/components/lobby/match-lists";
-import { Loader } from "@/components/site/loader";
+import { PageGate } from "@/components/site/page-loader";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { Notice } from "@/components/ui/notice";
@@ -493,7 +493,7 @@ export function MatchRoom({ address }: { address: string }) {
     );
   }
   if (live.location === "loading") {
-    return <Loader label="Finding the match on Solana…" />;
+    return <PageGate label="Finding the match on Solana…" />;
   }
   if (!match) {
     return (

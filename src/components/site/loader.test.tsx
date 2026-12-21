@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { Loader } from "./loader";
+import { Loader, Reading } from "./loader";
 import { MARK_PATH } from "./wordmark";
 
 describe("Loader", () => {
@@ -17,15 +17,25 @@ describe("Loader", () => {
   });
 
   it("draws the wide mark with no wordmark around it", () => {
-    render(<Loader layout="stacked" label="Setting up the arena…" />);
+    render(<Loader label="Setting up the arena…" />);
     expect(screen.getByText("Setting up the arena…")).toHaveClass("sr-only");
     expect(screen.queryByText("Market Clash")).not.toBeInTheDocument();
   });
 
   it("stays hidden from assistive technology when decorative", () => {
-    const { container } = render(<Loader layout="stacked" />);
+    const { container } = render(<Loader />);
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
     expect(container.firstElementChild).toHaveAttribute("aria-hidden", "true");
     expect(container.firstElementChild).not.toHaveAttribute("aria-live");
+  });
+});
+
+describe("Reading", () => {
+  it("shows the label visibly, without the mark", () => {
+    const { container } = render(<Reading label="Reading Solana…" />);
+    const status = screen.getByRole("status");
+    expect(status).toHaveAttribute("aria-live", "polite");
+    expect(screen.getByText("Reading Solana…")).toBeVisible();
+    expect(container.querySelector("svg")).not.toBeInTheDocument();
   });
 });

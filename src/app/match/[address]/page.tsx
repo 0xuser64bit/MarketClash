@@ -16,7 +16,7 @@ async function Room({
 
 export default function MatchPage({ params }: PageProps<"/match/[address]">) {
   return (
-    <main className="shell flex flex-1 flex-col py-8 lg:py-10">
+    <main className="shell relative flex flex-1 flex-col py-8 lg:py-10">
       <h1 className="sr-only">Match</h1>
       <Suspense fallback={<PageLoader label="Loading the match…" />}>
         <Room params={params} />
