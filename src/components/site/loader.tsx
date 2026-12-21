@@ -110,24 +110,21 @@ function CompactMark() {
 
 /**
  * The mark, plotting itself: a hairline tape, the price line drawing the M with a
- * live nib, then a short ink pulse quoting along the finished line. `stacked` adds
- * the serif name for the arena's loading card; `inline` sits beside a status line.
- * Without a label the loader is decorative and hidden from assistive technology.
+ * live nib, then a short ink pulse quoting along the finished line. There is no
+ * visible copy; `label` is announced to assistive technology only. Without a label
+ * the loader is decorative and hidden from assistive technology.
  */
 export function Loader({
   label,
   layout = "inline",
   size = "md",
-  name = false,
   className = "",
 }: {
-  /** Visible status text; omit it when a parent already announces the wait. */
+  /** Screen-reader status text; nothing is rendered visibly around the mark. */
   label?: string;
   layout?: LoaderLayout;
-  /** Compact inline loader for panels; ignored by the stacked layout. */
+  /** Compact inline loader for panels; ignored by the wide layout. */
   size?: "sm" | "md";
-  /** Show the serif wordmark under the mark in the stacked layout. */
-  name?: boolean;
   className?: string;
 }) {
   const stacked = layout === "stacked";
@@ -143,23 +140,9 @@ export function Loader({
     .join(" ");
 
   return (
-    <div {...statusProps} className={rootClass}>
+    <span {...statusProps} className={rootClass}>
       {stacked ? <WideMark /> : <CompactMark />}
-      {stacked
-        ? (name || label) && (
-            <div className={styles.caption}>
-              {name && (
-                <span
-                  translate="no"
-                  className="font-serif text-[1.3125rem] leading-none tracking-[-0.012em] text-ink"
-                >
-                  Market Clash
-                </span>
-              )}
-              {label && <span className={styles.label}>{label}</span>}
-            </div>
-          )
-        : label && <span className={styles.label}>{label}</span>}
-    </div>
+      {label && <span className="sr-only">{label}</span>}
+    </span>
   );
 }

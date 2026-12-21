@@ -4,11 +4,11 @@ import { Loader } from "./loader";
 import { MARK_PATH } from "./wordmark";
 
 describe("Loader", () => {
-  it("announces its label and draws the mark", () => {
+  it("announces its label to assistive tech without visible copy", () => {
     const { container } = render(<Loader label="Loading players…" />);
     const status = screen.getByRole("status");
-    expect(status).toHaveTextContent("Loading players…");
     expect(status).toHaveAttribute("aria-live", "polite");
+    expect(screen.getByText("Loading players…")).toHaveClass("sr-only");
     const svg = container.querySelector("svg");
     expect(svg).toHaveAttribute("aria-hidden", "true");
     expect(
@@ -16,14 +16,14 @@ describe("Loader", () => {
     ).toBeInTheDocument();
   });
 
-  it("renders the stacked loading card with the serif name", () => {
-    render(<Loader layout="stacked" name label="Setting up the arena…" />);
-    expect(screen.getByText("Market Clash")).toHaveAttribute("translate", "no");
-    expect(screen.getByText("Setting up the arena…")).toBeInTheDocument();
+  it("draws the wide mark with no wordmark around it", () => {
+    render(<Loader layout="stacked" label="Setting up the arena…" />);
+    expect(screen.getByText("Setting up the arena…")).toHaveClass("sr-only");
+    expect(screen.queryByText("Market Clash")).not.toBeInTheDocument();
   });
 
   it("stays hidden from assistive technology when decorative", () => {
-    const { container } = render(<Loader layout="stacked" name />);
+    const { container } = render(<Loader layout="stacked" />);
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
     expect(container.firstElementChild).toHaveAttribute("aria-hidden", "true");
     expect(container.firstElementChild).not.toHaveAttribute("aria-live");

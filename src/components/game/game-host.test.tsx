@@ -41,7 +41,7 @@ describe("GameHost", () => {
     expect(destroy).toHaveBeenCalledTimes(1);
   });
 
-  it("shows the loading card until the renderer is ready, then clears it", async () => {
+  it("shows the full-page loader until the renderer is ready, then clears it", async () => {
     let boot: () => void = () => {};
     const ready = new Promise<void>((resolve) => (boot = resolve));
     const { createGame, loadRuntime } = fakeRuntime(ready);

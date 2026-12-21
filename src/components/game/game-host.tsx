@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { ArenaIntent, ArenaState } from "@/game/arena-state";
 import type { CreateGameOptions, GameHandle } from "@/game/create-game";
-import { Loader } from "@/components/site/loader";
+import { PageLoader } from "@/components/site/page-loader";
 import { serializeError } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 import styles from "./game-host.module.css";
@@ -115,18 +115,10 @@ export function GameHost({
         data-testid="game-canvas-parent"
       />
       {overlay !== "hidden" && (
-        <div
-          aria-hidden={overlay === "leaving" ? true : undefined}
-          className={`absolute inset-0 grid place-items-center bg-sunken ${
-            overlay === "leaving" ? styles.overlayLeaving : ""
-          }`}
-        >
-          <Loader
-            layout="stacked"
-            name
-            label={status === "loading" ? "Setting up the arena…" : undefined}
-          />
-        </div>
+        <PageLoader
+          label={status === "loading" ? "Setting up the arena…" : undefined}
+          leaving={overlay === "leaving"}
+        />
       )}
       {status === "failed" && (
         <p
