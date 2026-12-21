@@ -314,6 +314,9 @@ export function toArenaState({
     series: chart.series,
     results,
     selectedCard: shownCard,
+    lockedMove: locked
+      ? { index: locked.card, direction: locked.direction }
+      : null,
     canSelect,
     banner,
   };

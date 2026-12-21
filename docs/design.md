@@ -217,7 +217,10 @@ cannot read CSS, so `DESK` in the scene repeats the tokens; keep the two in step
 - **Cards** are the printed cards in small: paper, the asset's ink in the cartouche, and
   the frame by printing grade (a second rule from Rare, heavier at Epic, foil at
   Legendary). A face-down card shows a foil lattice and nothing to read. Played cards
-  fade; the picked card lifts, with an ink ring around it.
+  fade; the picked card lifts, with an ink ring around it. A pickable card swells
+  towards the pointer. When a move locks in, the played card spins edge-on and pops
+  back stamped: the cartouche inks gain green or loss red and LONG or SHORT takes it
+  in place of the symbol, with a ring in the side's colour.
 - **Time** is a rule under the header that shortens as the phase runs out, turning loss
   red in its last quarter, with the seconds in mono.
 - **Chart.** Hairlines, a dashed zero line like a ledger's, each asset in its colour and

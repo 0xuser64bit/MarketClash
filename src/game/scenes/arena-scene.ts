@@ -114,8 +114,11 @@ class CardSlot {
   private readonly symbol: Phaser.GameObjects.Text;
   private readonly leverage: Phaser.GameObjects.Text;
   private readonly grade: Phaser.GameObjects.Text;
+  private readonly stamp: Phaser.GameObjects.Text;
   private readonly baseY: number;
   private lifted = false;
+  /** The side this card is stamped with (0 long, 1 short), or null. */
+  private stamped: number | null = null;
   private readonly hit: Phaser.GameObjects.Rectangle | null = null;
   /** Whether a click picks this card: set by render from the state. */
   private pickable = false;
@@ -139,6 +142,18 @@ class CardSlot {
       TEXT.paper,
       "bold",
     ).setOrigin(0.5);
+    // The bid stamp takes the cartouche when the move is locked.
+    this.stamp = text(
+      scene,
+      w / 2,
+      h * 0.4,
+      Math.round(h * 0.14),
+      "serif",
+      TEXT.paper,
+      "bold",
+    )
+      .setOrigin(0.5)
+      .setVisible(false);
     this.leverage = text(
       scene,
       w / 2,
@@ -158,6 +173,7 @@ class CardSlot {
     const children: Phaser.GameObjects.GameObject[] = [
       this.frame,
       this.symbol,
+      this.stamp,
       this.leverage,
       this.grade,
     ];
@@ -166,6 +182,29 @@ class CardSlot {
       hit.setInteractive();
       hit.on(Phaser.Input.Events.GAMEOBJECT_POINTER_UP, () => {
         if (this.pickable) onSelect();
+      });
+      // A pickable card swells towards the pointer, like a card you can pick up.
+      hit.on(Phaser.Input.Events.GAMEOBJECT_POINTER_OVER, () => {
+        if (!this.pickable || this.stamped !== null) return;
+        this.scene.tweens.killTweensOf(this.container);
+        this.scene.tweens.add({
+          targets: this.container,
+          scaleX: 1.05,
+          scaleY: 1.05,
+          duration: 140,
+          ease: "Sine.easeOut",
+        });
+      });
+      hit.on(Phaser.Input.Events.GAMEOBJECT_POINTER_OUT, () => {
+        if (this.stamped !== null) return;
+        this.scene.tweens.killTweensOf(this.container);
+        this.scene.tweens.add({
+          targets: this.container,
+          scaleX: 1,
+          scaleY: 1,
+          duration: 160,
+          ease: "Sine.easeOut",
+        });
       });
       children.push(hit);
       this.hit = hit;
@@ -177,14 +216,27 @@ class CardSlot {
     card: ArenaCard | undefined,
     selected: boolean,
     selectable: boolean,
+    bid: number | null = null,
   ): void {
+    // A fresh lock-in slams the card edge-on and it pops back stamped; a new round
+    // (or no move yet) quietly lifts the stamp.
+    if (bid !== this.stamped) {
+      this.stamped = bid;
+      this.scene.tweens.killTweensOf(this.container);
+      this.container.setScale(1);
+      if (bid !== null) this.flip();
+    }
+
     const g = this.frame;
     const { w, h } = this;
     const r = Math.round(w * 0.08);
+    const stamped = this.stamped !== null;
     this.pickable = Boolean(card && selectable && !card.used && !card.hidden);
     if (this.hit?.input)
       this.hit.input.cursor = this.pickable ? "pointer" : false;
     g.clear();
+    this.stamp.setVisible(false);
+    this.symbol.setVisible(true);
     this.container.setAlpha(card?.used && !selected ? 0.45 : 1);
     if (!card) {
       g.lineStyle(1, DESK.line, 1);
@@ -197,6 +249,15 @@ class CardSlot {
       this.write("", "", "");
       return;
     }
+
+    // A locked bid inks the cartouche in the side's colour: gain for long, loss
+    // for short.
+    const bidInk =
+      this.stamped === 0
+        ? DESK.gain
+        : this.stamped === 1
+          ? DESK.loss
+          : card.ink;
 
     // Paper, its edge, and the printed frame: one rule for Common, a second for Rare, a
     // heavier frame for Epic and foil for Legendary, as on the full card.
@@ -228,7 +289,7 @@ class CardSlot {
     g.lineStyle(1, card.ink, 0.28);
     for (let i = 0; i < 3; i += 1)
       g.strokeEllipse(cx, cy, w * (0.62 + i * 0.1), h * (0.34 + i * 0.05));
-    g.fillStyle(card.ink, 1);
+    g.fillStyle(bidInk, 1);
     g.fillEllipse(cx, cy, w * 0.68, h * 0.26);
     g.lineStyle(1, DESK.paper, 0.6);
     g.strokeEllipse(cx, cy, w * 0.6, h * 0.21);
@@ -242,6 +303,13 @@ class CardSlot {
       `${card.leverage}×`,
       (card.used ? "Played" : card.rarity).toUpperCase(),
     );
+    if (stamped) {
+      this.symbol.setVisible(false);
+      this.stamp.setText(this.stamped === 0 ? "LONG" : "SHORT");
+      this.stamp.setVisible(true);
+      g.lineStyle(2.5, bidInk, 0.9);
+      g.strokeRoundedRect(-4, -4, w + 8, h + 8, r + 4);
+    }
 
     if (selected) {
       g.lineStyle(3, DESK.ink, 1);
@@ -260,6 +328,17 @@ class CardSlot {
         ease: "Sine.easeOut",
       });
     }
+  }
+
+  /** The lock-in flourish: edge-on like a card spinning on the desk, back with a bounce. */
+  private flip(): void {
+    this.scene.tweens.chain({
+      targets: this.container,
+      tweens: [
+        { scaleX: 0, scaleY: 1.08, duration: 140, ease: "Sine.easeIn" },
+        { scaleX: 1, scaleY: 1, duration: 300, ease: "Back.easeOut" },
+      ],
+    });
   }
 
   /** The card's back: dark stock with a foil frame and a lattice, nothing to read. */
@@ -550,7 +629,11 @@ export class ArenaScene extends Phaser.Scene {
     }
     view.cards.forEach((slot, i) => {
       const selected = seat.isYou && state.selectedCard === i;
-      slot.render(seat.cards[i], selected, seat.isYou && state.canSelect);
+      const bid =
+        seat.isYou && state.lockedMove?.index === i
+          ? state.lockedMove.direction
+          : null;
+      slot.render(seat.cards[i], selected, seat.isYou && state.canSelect, bid);
     });
   }
 

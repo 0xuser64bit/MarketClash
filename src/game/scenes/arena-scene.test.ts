@@ -55,6 +55,11 @@ const texts = (scene: Phaser.Scene) =>
     o instanceof Phaser.GameObjects.Text ? [o.text] : [],
   );
 
+const visibleTexts = (scene: Phaser.Scene) =>
+  objects(scene).flatMap((o) =>
+    o instanceof Phaser.GameObjects.Text && o.visible ? [o.text] : [],
+  );
+
 const click = (hit: Phaser.GameObjects.Rectangle) =>
   hit.emit(Phaser.Input.Events.GAMEOBJECT_POINTER_UP);
 
@@ -140,6 +145,22 @@ describe("ArenaScene", () => {
     const { scene } = await mount(arenaState({ usedCard: 0 }));
     expect(texts(scene)).toContain("PLAYED");
   });
+
+  it("stamps the locked card with its side, and lifts the stamp next round", async () => {
+    const { handle, scene } = await mount(
+      arenaState({ lockedMove: { index: 1, direction: 0 } }),
+    );
+    // The symbol leaves the cartouche and the side takes it.
+    expect(visibleTexts(scene)).toContain("LONG");
+    expect(visibleTexts(scene).filter((t) => t === "SOL")).toHaveLength(5);
+
+    handle.setState(arenaState({ lockedMove: { index: 1, direction: 1 } }));
+    expect(visibleTexts(scene)).toContain("SHORT");
+
+    handle.setState(arenaState({}));
+    expect(visibleTexts(scene)).not.toContain("SHORT");
+    expect(visibleTexts(scene).filter((t) => t === "SOL")).toHaveLength(6);
+  });
 });
 
 describe("countdownFraction", () => {
@@ -188,6 +209,7 @@ function arenaState(
     series: [],
     results: [],
     selectedCard: null,
+    lockedMove: null,
     canSelect: true,
     banner: null,
     ...rest,

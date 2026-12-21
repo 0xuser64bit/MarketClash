@@ -66,6 +66,14 @@ export interface ArenaState {
   readonly results: readonly ArenaRoundResult[];
   /** The card the local player has picked for this round, if any. */
   readonly selectedCard: number | null;
+  /**
+   * The move the local player locked in this round, while it is still sealed:
+   * the arena stamps that card LONG or SHORT (direction 0 or 1) with a flip.
+   */
+  readonly lockedMove: {
+    readonly index: number;
+    readonly direction: number;
+  } | null;
   /** Whether the local player may pick a card now. */
   readonly canSelect: boolean;
   readonly banner: { readonly title: string; readonly subtitle: string } | null;

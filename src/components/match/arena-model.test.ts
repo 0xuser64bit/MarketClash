@@ -238,8 +238,22 @@ describe("locked moves", () => {
       labels,
     });
     expect(state.selectedCard).toBe(1);
+    expect(state.lockedMove).toEqual({ index: 1, direction: 1 });
     expect(state.seats[1].status).toBe("BTC short · position open");
     expect(state.series.find((s) => s.highlight)?.symbol).toBe("BTC");
+  });
+
+  it("offers no locked move while the player is still choosing", () => {
+    const state = toArenaState({
+      match: fakeMatch({}),
+      seat: 0,
+      clockOffset: 0,
+      selectedCard: 2,
+      localMove: { card: 2, direction: 0 },
+      history,
+      labels,
+    });
+    expect(state.lockedMove).toBeNull();
   });
 });
 

@@ -135,6 +135,7 @@ function arenaState(overrides: Partial<ArenaState>): ArenaState {
     ],
     results: [],
     selectedCard: null,
+    lockedMove: null,
     canSelect: true,
     banner: null,
     ...overrides,
