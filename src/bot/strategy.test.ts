@@ -7,8 +7,11 @@ import {
   PriceTracker,
   chooseLoadout,
   chooseMove,
+  commitDue,
   joinCandidates,
   mayJoin,
+  shouldSettle,
+  thinkSecs,
 } from "./strategy";
 
 const loadout = [
@@ -80,6 +83,72 @@ describe("chooseLoadout", () => {
       { asset: 0, rarity: 2, id: "c" },
     ];
     expect(chooseLoadout(cards).map((c) => c.id)).toEqual(["c", "b", "a"]);
+  });
+});
+
+describe("commit pacing", () => {
+  const at = { opened: 1_000, deadline: 1_030, think: 2.5 };
+
+  it("thinks for one to three seconds", () => {
+    expect(thinkSecs(() => 0)).toBe(1);
+    expect(thinkSecs(() => 0.999)).toBeCloseTo(3, 2);
+  });
+
+  it("waits out its think time while the opponent is still choosing", () => {
+    expect(commitDue({ ...at, now: 1_002, opponentCommitted: false })).toBe(
+      false,
+    );
+    expect(commitDue({ ...at, now: 1_002.5, opponentCommitted: false })).toBe(
+      true,
+    );
+  });
+
+  it("commits almost at once when the opponent is already waiting", () => {
+    expect(commitDue({ ...at, now: 1_000.2, opponentCommitted: true })).toBe(
+      false,
+    );
+    expect(commitDue({ ...at, now: 1_000.5, opponentCommitted: true })).toBe(
+      true,
+    );
+  });
+
+  it("never waits into the last five seconds", () => {
+    expect(
+      commitDue({ ...at, think: 40, now: 1_025, opponentCommitted: false }),
+    ).toBe(true);
+  });
+});
+
+describe("shouldSettle", () => {
+  const revealed = { card: 0, direction: 0, state: 1 };
+  const finished = {
+    status: "finished",
+    finishedAt: 1_000,
+    moves: [
+      [revealed, revealed, revealed],
+      [revealed, revealed, revealed],
+    ],
+  } as const;
+
+  it("leaves a rewarded opponent a minute to settle and claim together", () => {
+    const match = { ...finished, winner: 0 } as never;
+    expect(shouldSettle(match, 1, 1_030)).toBe(false);
+    expect(shouldSettle(match, 1, 1_060)).toBe(true);
+  });
+
+  it("settles at once when it won, on a draw, or on a walkover", () => {
+    expect(shouldSettle({ ...finished, winner: 1 } as never, 1, 1_001)).toBe(
+      true,
+    );
+    expect(shouldSettle({ ...finished, winner: 2 } as never, 1, 1_001)).toBe(
+      true,
+    );
+    const walkover = {
+      ...finished,
+      winner: 0,
+      moves: [finished.moves[0], [{ ...revealed, state: 2 }]],
+    };
+    expect(shouldSettle(walkover as never, 1, 1_001)).toBe(true);
   });
 });
 

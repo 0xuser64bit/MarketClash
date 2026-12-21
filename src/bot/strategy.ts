@@ -7,7 +7,7 @@
  */
 
 import { PublicKey } from "@solana/web3.js";
-import type { MatchView } from "@/chain/client";
+import { type MatchView, rewardEligible } from "@/chain/client";
 import { canJoin } from "@/chain/lobby";
 import {
   DIRECTION_LONG,
@@ -67,6 +67,58 @@ export function chooseMove(
     direction = direction === DIRECTION_LONG ? DIRECTION_SHORT : DIRECTION_LONG;
   }
   return { card: best.index, direction };
+}
+
+/**
+ * Seconds the bot pauses before committing in a round, so it does not always move
+ * first. Short: the round cannot close until both seats commit.
+ */
+export function thinkSecs(random: () => number): number {
+  return 1 + random() * 2;
+}
+
+/**
+ * Whether the bot should commit now. Once the opponent has locked in they are waiting
+ * on the bot, so it commits almost at once; it never waits into the last five seconds.
+ */
+export function commitDue({
+  now,
+  opened,
+  deadline,
+  think,
+  opponentCommitted,
+}: {
+  now: number;
+  opened: number;
+  deadline: number;
+  think: number;
+  opponentCommitted: boolean;
+}): boolean {
+  if (now >= deadline - 5) return true;
+  return now >= opened + (opponentCommitted ? Math.min(think, 0.5) : think);
+}
+
+/** Seconds the bot leaves a won-by-the-opponent match unsettled for their own claim. */
+export const WINNER_SETTLE_GRACE_SECS = 60;
+
+/**
+ * Whether the bot should settle a returned match now. When the opponent won a reward
+ * they settle and claim in one transaction, so settling first would make theirs fail:
+ * the bot waits a minute before settling for them.
+ */
+export function shouldSettle(
+  match: Pick<MatchView, "status" | "winner" | "moves" | "finishedAt">,
+  botSeat: number,
+  nowSecs: number,
+): boolean {
+  const opponentRewarded =
+    match.status === "finished" &&
+    match.winner < 2 &&
+    match.winner !== botSeat &&
+    rewardEligible(match);
+  return (
+    !opponentRewarded || nowSecs - match.finishedAt >= WINNER_SETTLE_GRACE_SECS
+  );
 }
 
 /** Picks a three-card loadout: highest rarity first, then as many distinct assets as possible. */

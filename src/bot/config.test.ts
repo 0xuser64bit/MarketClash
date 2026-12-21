@@ -12,7 +12,7 @@ describe("parseBotConfig", () => {
     );
     expect(config.createKeypair).toBe(false);
     expect(config.rpcUrl).toBe("https://rpc.magicblock.app/devnet");
-    expect(config.openAfterSecs).toBe(45);
+    expect(config.openAfterSecs).toBe(10);
     expect(config.minBalanceSol).toBe(0.5);
   });
 

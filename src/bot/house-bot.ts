@@ -38,6 +38,7 @@ import {
   locateMatch,
   rewardEligible,
   settleMatchIx,
+  watchMatches,
 } from "@/chain/client";
 import { DEVNET_GENESIS_HASH } from "@/chain/cluster";
 import { commitmentHash, randomSalt } from "@/chain/commitment";
@@ -74,10 +75,13 @@ import {
   PriceTracker,
   chooseLoadout,
   chooseMove,
+  commitDue,
   joinCandidates,
+  shouldSettle,
+  thinkSecs,
 } from "./strategy";
 
-const TICK_MS = 750;
+const TICK_MS = 500;
 const SCAN_MS = 1_500;
 const PRICE_MS = 2_000;
 const UPKEEP_MS = 300_000;
@@ -139,6 +143,9 @@ export class HouseBot {
   private readonly gate = new AttemptGate();
   private readonly ers = new Map<string, ErState>();
   private readonly failedJoins = new Map<string, number>();
+  /** Matches with a join in flight, so a push and a scan never join twice. */
+  private readonly joining = new Set<string>();
+  private readonly baseBlockhashes: BlockhashCache;
   private readonly thinkSecs = new Map<string, number>();
   private cards: { readonly cards: OwnedCard[]; readonly at: number } | null =
     null;
@@ -161,6 +168,7 @@ export class HouseBot {
     this.store = new FileStore(join(config.dataDir, "sessions.json"));
     this.base = new Connection(config.rpcUrl, "confirmed");
     this.program = programFor(this.base);
+    this.baseBlockhashes = new BlockhashCache(this.base, 10_000);
   }
 
   get publicKey(): PublicKey {
@@ -184,57 +192,83 @@ export class HouseBot {
       );
     }
     await this.upkeep();
-    let lastScan = 0;
-    let lastPrices = 0;
-    let lastUpkeep = Date.now();
-    let scanning = false;
-    let sampling = false;
-    let upkeeping = false;
-    while (!this.stopped) {
-      const started = Date.now();
-      // Lobby reads and price samples run alongside the match loop, never in front of
-      // it: a slow RPC on one must not delay joining a waiting player or a reveal.
-      if (started - lastPrices >= PRICE_MS && !sampling) {
-        lastPrices = started;
-        sampling = true;
-        void this.samplePrices().finally(() => {
-          sampling = false;
-        });
-      }
-      if (started - lastScan >= SCAN_MS && !scanning) {
-        lastScan = started;
-        scanning = true;
-        void this.scan()
-          .catch((err: unknown) =>
-            this.log.warn("Lobby scan failed", { err: serializeError(err) }),
-          )
-          .finally(() => {
-            scanning = false;
+    // Invitations arrive by websocket the moment they confirm; the scan below stays as
+    // the fallback for a dropped socket and for untaken open matches.
+    const unwatch = watchMatches(
+      this.program,
+      this.base,
+      { status: "open", invited: this.bot.publicKey },
+      (match) => {
+        const candidates = joinCandidates(
+          [match],
+          this.bot.publicKey,
+          Date.now() / 1000,
+          this.config.openAfterSecs,
+        );
+        for (const candidate of candidates) {
+          void this.tryJoin(candidate).catch((err: unknown) =>
+            this.log.warn("Join failed", { err: serializeError(err) }),
+          );
+        }
+      },
+    );
+    try {
+      let lastScan = 0;
+      let lastPrices = 0;
+      let lastUpkeep = Date.now();
+      let scanning = false;
+      let sampling = false;
+      let upkeeping = false;
+      while (!this.stopped) {
+        const started = Date.now();
+        // Lobby reads and price samples run alongside the match loop, never in front of
+        // it: a slow RPC on one must not delay joining a waiting player or a reveal.
+        if (started - lastPrices >= PRICE_MS && !sampling) {
+          lastPrices = started;
+          sampling = true;
+          void this.samplePrices().finally(() => {
+            sampling = false;
           });
-      }
-      if (started - lastUpkeep >= UPKEEP_MS && !upkeeping) {
-        lastUpkeep = started;
-        upkeeping = true;
-        void this.upkeep()
-          .catch((err: unknown) =>
-            this.log.warn("Upkeep failed", { err: serializeError(err) }),
-          )
-          .finally(() => {
-            upkeeping = false;
-          });
-      }
-      await Promise.all(
-        sessionMatchKeys(this.store).map((address) =>
-          this.drive(address).catch((err: unknown) =>
-            this.log.warn("Match step failed", {
-              match: address.toBase58(),
-              err: serializeError(err),
-            }),
+        }
+        if (started - lastScan >= SCAN_MS && !scanning) {
+          lastScan = started;
+          scanning = true;
+          void this.scan()
+            .catch((err: unknown) =>
+              this.log.warn("Lobby scan failed", { err: serializeError(err) }),
+            )
+            .finally(() => {
+              scanning = false;
+            });
+        }
+        if (started - lastUpkeep >= UPKEEP_MS && !upkeeping) {
+          lastUpkeep = started;
+          upkeeping = true;
+          void this.upkeep()
+            .catch((err: unknown) =>
+              this.log.warn("Upkeep failed", { err: serializeError(err) }),
+            )
+            .finally(() => {
+              upkeeping = false;
+            });
+        }
+        await Promise.all(
+          sessionMatchKeys(this.store).map((address) =>
+            this.drive(address).catch((err: unknown) =>
+              this.log.warn("Match step failed", {
+                match: address.toBase58(),
+                err: serializeError(err),
+              }),
+            ),
           ),
-        ),
-      );
-      const elapsed = Date.now() - started;
-      await new Promise((r) => setTimeout(r, Math.max(50, TICK_MS - elapsed)));
+        );
+        const elapsed = Date.now() - started;
+        await new Promise((r) =>
+          setTimeout(r, Math.max(50, TICK_MS - elapsed)),
+        );
+      }
+    } finally {
+      unwatch();
     }
     this.log.info("House bot stopped");
   }
@@ -311,43 +345,65 @@ export class HouseBot {
     const open = await fetchMatches(this.program, this.base, {
       status: "open",
     });
-    const now = Date.now();
-    const active = sessionMatchKeys(this.store).length;
-    let joined = 0;
-    for (const match of joinCandidates(
+    const candidates = joinCandidates(
       open,
       this.bot.publicKey,
-      now / 1000,
+      Date.now() / 1000,
       this.config.openAfterSecs,
-    )) {
-      const key = match.address.toBase58();
-      // A bounded load keeps every match the bot plays on time, and one match per
-      // creator stops a single wallet from tying the bot up.
-      if (active + joined >= MAX_ACTIVE_MATCHES) break;
-      if (this.busyWith(match.creator)) continue;
-      if (loadSession(this.store, match.address)) continue;
-      if (now - (this.failedJoins.get(key) ?? 0) < JOIN_BACKOFF_MS) continue;
-      try {
-        const cards = await this.botCards();
-        if (cards.length < RULES.loadoutSize) continue;
-        const signature = await joinMatch(
-          this.program,
-          this.base,
-          keypairSigner(this.bot),
-          this.store,
-          match,
-          chooseLoadout(cards, RULES.loadoutSize),
-        );
-        joined += 1;
-        this.opponents.set(key, match.creator.toBase58());
-        this.log.info("Joined match", { match: key, signature });
-      } catch (err) {
-        this.failedJoins.set(key, now);
-        // The join may have landed even though sending reported an error: keep the
-        // session key unless the seat is verifiably someone else's.
-        if (!(await this.seatedIn(match.address))) this.forget(match.address);
-        this.log.warn("Join failed", { match: key, err: serializeError(err) });
+    );
+    // In order, so direct invitations are joined before older open seats.
+    for (const match of candidates) await this.tryJoin(match);
+  }
+
+  /** Joins `match` unless the bot is full, already in it, or backing off from it. */
+  private async tryJoin(match: MatchView): Promise<void> {
+    const key = match.address.toBase58();
+    const now = Date.now();
+    // A bounded load keeps every match the bot plays on time, and one match per
+    // creator stops a single wallet from tying the bot up.
+    if (this.joining.has(key)) return;
+    const active = new Set([
+      ...sessionMatchKeys(this.store).map((k) => k.toBase58()),
+      ...this.joining,
+    ]);
+    if (active.size >= MAX_ACTIVE_MATCHES) return;
+    if (this.busyWith(match.creator)) return;
+    if (loadSession(this.store, match.address)) return;
+    if (now - (this.failedJoins.get(key) ?? 0) < JOIN_BACKOFF_MS) return;
+    this.joining.add(key);
+    // Claimed for the creator before any await, so a push and a scan cannot seat the
+    // bot twice against the same wallet.
+    this.opponents.set(key, match.creator.toBase58());
+    try {
+      const cards = await this.botCards();
+      if (cards.length < RULES.loadoutSize) {
+        this.opponents.delete(key);
+        return;
       }
+      // The program checks the join, and the RPC preflight returns its logs on failure,
+      // so skipping the separate simulation saves a round trip for a waiting player.
+      const signature = await joinMatch(
+        this.program,
+        this.base,
+        keypairSigner(this.bot),
+        this.store,
+        match,
+        chooseLoadout(cards, RULES.loadoutSize),
+        { simulate: false, getBlockhash: () => this.baseBlockhashes.get() },
+      );
+      this.log.info("Joined match", {
+        match: key,
+        signature,
+        waitedSecs: Math.round(now / 1000 - match.createdAt),
+      });
+    } catch (err) {
+      this.failedJoins.set(key, now);
+      // The join may have landed even though sending reported an error: keep the
+      // session key unless the seat is verifiably someone else's.
+      if (!(await this.seatedIn(match.address))) this.forget(match.address);
+      this.log.warn("Join failed", { match: key, err: serializeError(err) });
+    } finally {
+      this.joining.delete(key);
     }
   }
 
@@ -427,7 +483,9 @@ export class HouseBot {
   private async onBase(match: MatchView): Promise<void> {
     const key = match.address.toBase58();
     if (match.status === "open" || match.status === "ready") return;
+    const seat = match.players.findIndex((p) => p.equals(this.bot.publicKey));
     if (!match.settled) {
+      if (!shouldSettle(match, seat, Date.now() / 1000)) return;
       if (!this.gate.tryNow(`settle:${key}`, 5_000)) return;
       const signature = await sendInstructions(
         this.base,
@@ -444,7 +502,6 @@ export class HouseBot {
       this.log.info("Settled", { match: key, signature, winner: match.winner });
       return;
     }
-    const seat = match.players.findIndex((p) => p.equals(this.bot.publicKey));
     if (
       match.status === "finished" &&
       match.winner === seat &&
@@ -575,11 +632,17 @@ export class HouseBot {
     const roundKey = `${match.address.toBase58()}:${match.round}`;
     let think = this.thinkSecs.get(roundKey);
     if (think === undefined) {
-      think = 2 + Math.random() * 5;
+      think = thinkSecs(Math.random);
       this.thinkSecs.set(roundKey, think);
     }
-    const opened = match.phaseDeadline - RULES.commitSecs;
-    if (now < opened + think && now < match.phaseDeadline - 5) return;
+    const due = commitDue({
+      now,
+      opened: match.phaseDeadline - RULES.commitSecs,
+      deadline: match.phaseDeadline,
+      think,
+      opponentCommitted: match.committed[seat === 0 ? 1 : 0],
+    });
+    if (!due) return;
     if (!this.gate.tryNow(`commit:${roundKey}`, 2_000)) return;
 
     // Reuse a move already saved for this round (a crash between save and send).

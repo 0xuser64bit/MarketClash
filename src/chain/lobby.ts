@@ -17,7 +17,11 @@ import {
 } from "./client";
 import { type MarketClashProgram, matchPda } from "./program";
 import { type KeyValueStore, createSession } from "./session";
-import { type TransactionSigner, sendInstructions } from "./tx";
+import {
+  type SendOptions,
+  type TransactionSigner,
+  sendInstructions,
+} from "./tx";
 
 export interface NewMatch {
   readonly windowSecs: number;
@@ -91,24 +95,30 @@ export async function joinMatch(
   store: KeyValueStore,
   match: MatchView,
   loadout: readonly LoadoutCard[],
+  options: SendOptions = {},
 ): Promise<string> {
   requireLoadout(loadout);
   const session = createSession(store, match.address);
-  return sendInstructions(connection, signer, [
-    await joinMatchIx(program, {
-      opponent: signer.publicKey,
-      matchAccount: match.address,
-      matchId: match.matchId,
-      sessionKey: session.publicKey,
-      loadout: loadoutOf(loadout),
-    }),
-    await delegateMatchIx(
-      program,
-      signer.publicKey,
-      match.creator,
-      match.nonce,
-    ),
-  ]);
+  return sendInstructions(
+    connection,
+    signer,
+    [
+      await joinMatchIx(program, {
+        opponent: signer.publicKey,
+        matchAccount: match.address,
+        matchId: match.matchId,
+        sessionKey: session.publicKey,
+        loadout: loadoutOf(loadout),
+      }),
+      await delegateMatchIx(
+        program,
+        signer.publicKey,
+        match.creator,
+        match.nonce,
+      ),
+    ],
+    options,
+  );
 }
 
 /** Cancels the creator's own open match and refunds the stake. */

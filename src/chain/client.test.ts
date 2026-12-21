@@ -15,6 +15,7 @@ import {
   decodeMatch,
   delegateMatchIx,
   fetchMatchesByAddress,
+  watchMatches,
   joinMatchIx,
   requestSeedIx,
   rewardEligible,
@@ -120,6 +121,7 @@ describe("instruction builders", () => {
 describe("match decoding", () => {
   it("round-trips the account and keeps the filter offsets in sync", async () => {
     const creator = key();
+    const invitee = key();
     const players = [key(), key()];
     const zeroPrices = () => Array.from({ length: 6 }, () => new BN(0));
     const snapshot = { mint: key(), asset: 1, rarity: 2 };
@@ -131,7 +133,7 @@ describe("match decoding", () => {
       vaultBump: 253,
       status: { active: {} },
       validator: key(),
-      invited: PublicKey.default,
+      invited: invitee,
       stakeLamports: new BN(10_000_000),
       windowSecs: 20,
       createdAt: new BN(1_766_000_000),
@@ -168,6 +170,9 @@ describe("match decoding", () => {
       rewardClaimed: false,
     });
     expect(data[MATCH_OFFSETS.status]).toBe(3);
+    expect(
+      data.subarray(MATCH_OFFSETS.invited, MATCH_OFFSETS.invited + 32),
+    ).toEqual(invitee.toBuffer());
     expect(
       data.subarray(MATCH_OFFSETS.playerOne, MATCH_OFFSETS.playerOne + 32),
     ).toEqual(players[0]?.toBuffer());
@@ -299,5 +304,58 @@ describe("fetchMatchesByAddress", () => {
     expect(found.map((f) => f.location)).toEqual(["base", "delegated"]);
     expect(found[1]?.view.address.equals(real)).toBe(true);
     expect(found[0]?.view.status).toBe("ready");
+  });
+});
+
+describe("watchMatches", () => {
+  it("subscribes with the invitee filter and passes on decoded matches only", async () => {
+    const creator = key();
+    const invitee = key();
+    const real = matchPda(creator, 1n);
+    const data = await encodeMatch(creator, 1n);
+    let listener:
+      | ((update: {
+          accountId: PublicKey;
+          accountInfo: { data: Buffer };
+        }) => void)
+      | undefined;
+    let options: { filters: { memcmp: { offset: number; bytes: string } }[] };
+    let removed: number | undefined;
+    const connection = {
+      onProgramAccountChange: (
+        program: PublicKey,
+        callback: typeof listener,
+        opts: typeof options,
+      ) => {
+        expect(program.equals(PROGRAM_ID)).toBe(true);
+        listener = callback;
+        options = opts;
+        return 7;
+      },
+      removeProgramAccountChangeListener: (id: number) => {
+        removed = id;
+        return Promise.resolve();
+      },
+    } as unknown as Connection;
+    const seen: string[] = [];
+
+    const stop = watchMatches(
+      program,
+      connection,
+      { status: "open", invited: invitee },
+      (match) => seen.push(match.address.toBase58()),
+    );
+    expect(
+      options!.filters.find((f) => f.memcmp.offset === MATCH_OFFSETS.invited)
+        ?.memcmp.bytes,
+    ).toBe(invitee.toBase58());
+    listener!({ accountId: real, accountInfo: { data } });
+    // The same bytes away from the match PDA are not a match.
+    listener!({ accountId: key(), accountInfo: { data } });
+    listener!({ accountId: real, accountInfo: { data: Buffer.alloc(8) } });
+    stop();
+
+    expect(seen).toEqual([real.toBase58()]);
+    expect(removed).toBe(7);
   });
 });

@@ -703,6 +703,7 @@ export async function fetchOwnedCards(
 /** Byte offsets inside the Match account (after the 8-byte discriminator). */
 export const MATCH_OFFSETS = {
   status: 8 + 32 + 8 + 8 + 1 + 1,
+  invited: 8 + 32 + 8 + 8 + 1 + 1 + 1 + 32,
   playerOne: 8 + 32 + 8 + 8 + 1 + 1 + 1 + 32 + 32 + 8 + 2 + 8,
   playerTwo: 8 + 32 + 8 + 8 + 1 + 1 + 1 + 32 + 32 + 8 + 2 + 8 + 32,
 } as const;
@@ -719,12 +720,18 @@ function discriminatorFilter(
   return { memcmp: { offset: 0, bytes: disc.bytes } };
 }
 
-/** Matches owned by the program on Solana, optionally filtered by status byte or player. */
-export async function fetchMatches(
+export interface MatchFilter {
+  readonly status?: MatchStatus;
+  readonly player?: PublicKey;
+  readonly seat?: 0 | 1;
+  /** Only matches reserved for this wallet. */
+  readonly invited?: PublicKey;
+}
+
+function matchFilters(
   program: MarketClashProgram,
-  connection: Connection,
-  filter: { status?: MatchStatus; player?: PublicKey; seat?: 0 | 1 } = {},
-): Promise<MatchView[]> {
+  filter: MatchFilter,
+): MemcmpFilter[] {
   const filters: MemcmpFilter[] = [discriminatorFilter(program, "match")];
   if (filter.status) {
     const index = MATCH_STATUSES.indexOf(filter.status);
@@ -737,10 +744,61 @@ export async function fetchMatches(
       filter.seat === 1 ? MATCH_OFFSETS.playerTwo : MATCH_OFFSETS.playerOne;
     filters.push({ memcmp: { offset, bytes: filter.player.toBase58() } });
   }
+  if (filter.invited) {
+    filters.push({
+      memcmp: {
+        offset: MATCH_OFFSETS.invited,
+        bytes: filter.invited.toBase58(),
+      },
+    });
+  }
+  return filters;
+}
+
+/** Matches owned by the program on Solana, optionally filtered by status, player or invitee. */
+export async function fetchMatches(
+  program: MarketClashProgram,
+  connection: Connection,
+  filter: MatchFilter = {},
+): Promise<MatchView[]> {
+  const filters = matchFilters(program, filter);
   const accounts = await connection.getProgramAccounts(PROGRAM_ID, { filters });
   return accounts
     .map(({ pubkey, account }) => decodeMatch(program, pubkey, account.data))
     .sort((a, b) => b.createdAt - a.createdAt);
+}
+
+/**
+ * Calls `onMatch` whenever a program-owned match passing `filter` changes on Solana (a
+ * websocket push, so a new invitation is seen without waiting for the next lobby scan).
+ * Undecodable data is ignored: RPC data is untrusted. Returns the unsubscribe function.
+ */
+export function watchMatches(
+  program: MarketClashProgram,
+  connection: Connection,
+  filter: MatchFilter,
+  onMatch: (match: MatchView) => void,
+): () => void {
+  const id = connection.onProgramAccountChange(
+    PROGRAM_ID,
+    ({ accountId, accountInfo }) => {
+      let view: MatchView;
+      try {
+        view = decodeMatch(program, accountId, accountInfo.data);
+      } catch (err) {
+        log.debug("Ignoring an undecodable pushed match", {
+          address: accountId.toBase58(),
+          err: serializeError(err),
+        });
+        return;
+      }
+      onMatch(view);
+    },
+    { commitment: "confirmed", filters: matchFilters(program, filter) },
+  );
+  return () => {
+    void connection.removeProgramAccountChangeListener(id).catch(() => {});
+  };
 }
 
 export async function fetchProfiles(

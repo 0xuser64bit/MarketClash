@@ -31,7 +31,7 @@ const schema = z.object({
   HOUSE_BOT_RPC_URL: z
     .url({ protocol: /^https?$/ })
     .default(resolveClusterConfig({ cluster: "devnet" }).rpcUrl),
-  HOUSE_BOT_OPEN_AFTER: z.coerce.number().int().min(0).max(3_600).default(45),
+  HOUSE_BOT_OPEN_AFTER: z.coerce.number().int().min(0).max(3_600).default(10),
   HOUSE_BOT_MIN_BALANCE: z.coerce.number().min(0).max(100).default(0.5),
   NEXT_PUBLIC_LOG_LEVEL: z.enum(LOG_LEVELS).default("info"),
 });

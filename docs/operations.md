@@ -59,8 +59,9 @@ Checks:
 
 - `docker logs --tail 50 market-clash-house-bot` shows JSON lines: `Joined match`,
   `Committed`, `Revealing`, `Settled`, `Claimed reward`.
-- An "Anyone" match created on the site is joined within about 45 seconds, and a "house
-  bot" match within about 3 seconds.
+- An "Anyone" match created on the site is joined within about 10 seconds, and a "house
+  bot" match within about 2 seconds (the bot hears invitations over a websocket and
+  falls back to a lobby scan every 1.5 seconds). `Joined match` logs `waitedSecs`.
 - The bot asks the faucet for SOL when its balance drops below 0.5 SOL. If the faucet is
   closed, send it devnet SOL from any funded wallet.
 

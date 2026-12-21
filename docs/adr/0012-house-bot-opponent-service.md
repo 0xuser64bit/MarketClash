@@ -51,7 +51,8 @@ Checked on 2026-12-19:
 **What it plays**
 
 - It joins only **zero-stake** matches, and only those that either invite it or have
-  waited unclaimed in the open lobby for `HOUSE_BOT_OPEN_AFTER` seconds (45 by default;
+  waited unclaimed in the open lobby for `HOUSE_BOT_OPEN_AFTER` seconds (10 by default,
+  lowered from 45 so a player in an empty lobby is not left waiting;
   0 turns this off).
 - It plays at most six matches at once, and one per creator, so a single wallet cannot
   tie it up.
