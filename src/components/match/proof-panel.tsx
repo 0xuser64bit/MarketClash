@@ -1,6 +1,5 @@
 "use client";
 
-import { useId } from "react";
 import type { MatchView } from "@/chain/client";
 import { addressUrl, txUrl } from "@/chain/explorer";
 import { PROGRAM_ID } from "@/chain/program";
@@ -19,8 +18,9 @@ export function medianRollupMs(
 }
 
 /**
- * Where the match lives and every transaction this page sent, each with its time and an
- * explorer link: the evidence that the match is played onchain, as a tape.
+ * Where the match lives and every transaction this browser sent, each with its time
+ * and an explorer link: the evidence that the match is played onchain, as two
+ * receipts on a wide desk.
  */
 export function ProofPanel({
   match,
@@ -35,7 +35,6 @@ export function ProofPanel({
   validatorRpc: Parameters<typeof addressUrl>[1];
   entries: readonly ActivityEntry[];
 }) {
-  const id = useId();
   const median = medianRollupMs(entries);
   const links = [
     {
@@ -60,13 +59,10 @@ export function ProofPanel({
   ];
   return (
     <section
-      aria-labelledby={`${id}-title`}
-      className="flex flex-col gap-5 text-sm"
+      aria-label="Onchain proof details"
+      className="grid gap-6 text-sm lg:grid-cols-[minmax(0,0.88fr)_minmax(0,1.12fr)] lg:items-start"
     >
-      <header className="flex flex-col gap-2 border-b border-line pb-3">
-        <h2 id={`${id}-title`} className="font-serif text-2xl leading-tight">
-          Onchain proof
-        </h2>
+      <div className="flex flex-col gap-5 rounded-sm border border-line-strong bg-ground p-5 shadow-card">
         <p className="flex items-center gap-2 text-ink-2">
           <span
             aria-hidden
@@ -78,65 +74,77 @@ export function ProofPanel({
               ? "On Solana devnet, waiting for an opponent."
               : "On Solana devnet."}
         </p>
-      </header>
 
-      <dl className="grid grid-cols-2 gap-px border-b border-line bg-line">
-        {(
-          [
-            ["Stake", formatSol(match.stakeLamports)],
-            ["Window", `${match.windowSecs} s`],
-            ["Match", `No. ${match.matchId.toString()}`],
-            ["Rollup tx, median", median === null ? "—" : `${median} ms`],
-          ] as const
-        ).map(([label, value]) => (
-          <div
-            key={label}
-            className="flex flex-col gap-1 bg-ground py-3 pl-3 odd:pl-0"
-          >
-            <dt className="caps">{label}</dt>
-            <dd className="figure text-ink">{value}</dd>
-          </div>
-        ))}
-      </dl>
-
-      <ul className="flex flex-col">
-        {links.map((link) => (
-          <li key={link.label} className="border-b border-line">
-            <a
-              href={link.href}
-              target="_blank"
-              rel="noreferrer"
-              className="group flex items-baseline justify-between gap-3 py-2.5 no-underline"
+        <dl className="grid grid-cols-2 gap-px border-y border-line bg-line">
+          {(
+            [
+              ["Stake", formatSol(match.stakeLamports)],
+              ["Window", `${match.windowSecs} s`],
+              ["Match", `No. ${match.matchId.toString()}`],
+              ["Rollup tx, median", median === null ? "—" : `${median} ms`],
+            ] as const
+          ).map(([label, value]) => (
+            <div
+              key={label}
+              className="flex flex-col gap-1 bg-ground py-3.5 pl-3 odd:pl-0"
             >
-              <span className="text-ink-2 group-hover:text-ink group-hover:underline">
-                {link.label}
-              </span>
-              <span className="figure shrink-0 text-xs text-ink-3">
-                {shortKey(link.key)} ↗
-              </span>
-            </a>
-          </li>
-        ))}
-      </ul>
+              <dt className="caps">{label}</dt>
+              <dd className="figure text-ink">{value}</dd>
+            </div>
+          ))}
+        </dl>
 
-      <div className="flex flex-col gap-2">
-        <h3 className="caps">This session’s transactions</h3>
+        <ul className="flex flex-col">
+          {links.map((link) => (
+            <li
+              key={link.label}
+              className="border-b border-line last:border-b-0"
+            >
+              <a
+                href={link.href}
+                target="_blank"
+                rel="noreferrer"
+                className="group flex items-baseline justify-between gap-3 py-3 no-underline"
+              >
+                <span className="text-ink-2 group-hover:text-ink group-hover:underline">
+                  {link.label}
+                </span>
+                <span className="figure shrink-0 text-xs text-ink-3">
+                  {shortKey(link.key)} ↗
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div className="flex flex-col gap-4 rounded-sm border border-line bg-raised p-5">
+        <header className="flex items-baseline justify-between gap-3 border-b border-line pb-3">
+          <div>
+            <p className="caps">This browser</p>
+            <h2 className="font-serif text-2xl leading-tight">Transactions</h2>
+          </div>
+          <span className="figure text-xs text-ink-3" aria-live="polite">
+            {entries.length}
+          </span>
+        </header>
         {entries.length === 0 ? (
-          <p className="text-ink-3">
-            None yet. Each one appears here with its time and an explorer link.
+          <p className="py-6 text-sm leading-relaxed text-ink-3">
+            Nothing sent from this browser yet. Moves and settlements will land
+            here with their time and explorer link.
           </p>
         ) : (
-          <ol aria-live="polite" className="flex flex-col">
+          <ol>
             {entries.map((e) => (
               <li
                 key={e.id}
-                className="grid grid-cols-[minmax(0,1fr)_auto_2.5rem] items-baseline gap-3 border-b border-line py-2"
+                className="grid grid-cols-[minmax(0,1fr)_auto_2.5rem] items-baseline gap-3 border-b border-line py-3 last:border-b-0"
               >
                 <span className={`truncate ${e.ok ? "text-ink" : "text-loss"}`}>
                   {e.label}
                   {!e.ok && " · failed"}
                 </span>
-                <span className="figure text-xs text-ink-3">
+                <span className="figure text-xs whitespace-nowrap text-ink-3">
                   {e.validator ? "Rollup" : "Solana"} {e.ms} ms
                 </span>
                 {e.signature ? (

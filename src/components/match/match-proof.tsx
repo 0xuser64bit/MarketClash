@@ -43,7 +43,7 @@ export function MatchProof({ address }: { address: string }) {
     return <PageGate label="Finding the match on Solana…" />;
   }
   return (
-    <div className="flex max-w-2xl flex-col gap-8">
+    <div className="flex flex-col gap-6">
       <ProofPanel
         match={match}
         onEr={live.location === "delegated"}

@@ -194,9 +194,8 @@ export function WalletButton({
           Connect a wallet
         </h2>
         <p className="mt-2 text-sm leading-relaxed text-ink-2">
-          Market Clash runs on Solana devnet, where SOL is free test money. Use
-          the guest wallet to start in one click, or switch your own wallet to
-          devnet.
+          Devnet only: test SOL is free. Start with the guest wallet in one
+          click, or switch your wallet to devnet.
         </p>
         {pickerOpen && available.length > 0 && (
           <ul className="mt-6 flex flex-col border-t border-line">

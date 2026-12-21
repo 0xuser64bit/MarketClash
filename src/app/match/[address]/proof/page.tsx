@@ -19,15 +19,11 @@ export default function ProofPage({
 }: PageProps<"/match/[address]/proof">) {
   return (
     <main className="shell relative flex flex-1 flex-col gap-10 py-10 lg:py-14">
-      <header className="flex max-w-2xl flex-col gap-3">
+      <header className="flex flex-col gap-2">
         <p className="caps">Evidence</p>
         <h1 className="font-serif text-4xl leading-tight sm:text-5xl">
           Onchain proof
         </h1>
-        <p className="leading-relaxed text-ink-2">
-          Where the match lives, which rollup ran it, and every transaction this
-          browser sent — each with its time and an explorer link.
-        </p>
       </header>
       <Suspense fallback={<PageLoader label="Loading the proof…" />}>
         <Proof params={params} />

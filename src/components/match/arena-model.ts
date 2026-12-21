@@ -1,4 +1,4 @@
-import type { PublicKey } from "@solana/web3.js";
+import { PublicKey } from "@solana/web3.js";
 import {
   MOVE_FORFEITED,
   MOVE_PENDING,
@@ -95,6 +95,9 @@ export function describeMove(
 }
 
 function seatCards(match: MatchView, seat: 0 | 1): ArenaCard[] {
+  // An empty seat has no hand yet: draw empty slots rather than the placeholder
+  // cards the program stores there.
+  if (match.players[seat].equals(PublicKey.default)) return [];
   const played = playedMask(match, seat);
   return (match.loadouts[seat] ?? [])
     .map((card) => {

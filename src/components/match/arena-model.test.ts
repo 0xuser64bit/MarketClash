@@ -307,3 +307,21 @@ describe("helpers", () => {
     ]);
   });
 });
+
+describe("empty seats", () => {
+  it("leaves an unclaimed seat's hand empty instead of drawing placeholder cards", () => {
+    const state = toArenaState({
+      match: fakeMatch({
+        status: "open",
+        players: [A, PublicKey.default],
+      }),
+      seat: 0,
+      clockOffset: 0,
+      selectedCard: null,
+      history,
+      labels,
+    });
+    expect(state.seats[0].cards).toEqual([]);
+    expect(state.seats[1].cards).toHaveLength(3);
+  });
+});

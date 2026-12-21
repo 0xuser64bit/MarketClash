@@ -220,10 +220,10 @@ drops below the arena. The proof lives on its own page.
   button. The claim is pressable as soon as the rollup shows the win: it waits for the
   result to land on Solana, then settles and mints in one transaction, and the minted
   card pops in place of the sealed one behind one gold halo.
-- **Proof** has its own page (`/match/[address]/proof`): a dot for where the match
-  lives (gain when on the rollup), its figures, the three explorer links with their
-  keys, and every transaction this browser sent with its time and link. A failure stays
-  in the tape in loss red.
+- **Proof** has its own page (`/match/[address]/proof`): two receipts on a wide desk —
+  the match's location (gain dot when on the rollup), figures and explorer links on the
+  left, and every transaction this browser sent on the right with its time and link. A
+  failure stays in the tape in loss red.
 - **Dead ends** (a bad address, a cancelled match) say what happened and offer one way
   back.
 
