@@ -13,7 +13,7 @@ export function SiteFooter() {
       <div className="shell grid gap-10 py-10 text-sm sm:grid-cols-[1.4fr_1fr_1.4fr]">
         <div className="flex flex-col gap-3">
           <p className="flex items-center gap-2 text-ink">
-            <Mark className="size-4" />
+            <Mark className="size-[1.125rem]" />
             <span className="font-serif text-base">Market Clash</span>
           </p>
           <p className="max-w-xs leading-relaxed text-ink-3">

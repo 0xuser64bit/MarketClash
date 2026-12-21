@@ -49,13 +49,13 @@ function WideMark() {
           className={styles.nib}
           pathLength={1}
           d={MARK_PATH}
-          strokeWidth="2.75"
+          strokeWidth="2.7"
         />
         <path
           className={styles.pulse}
           pathLength={1}
           d={MARK_PATH}
-          strokeWidth="3.25"
+          strokeWidth="3"
         />
       </g>
     </svg>
