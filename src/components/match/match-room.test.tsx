@@ -1,9 +1,14 @@
-import { Keypair, PublicKey } from "@solana/web3.js";
+import {
+  Keypair,
+  PublicKey,
+  type TransactionInstruction,
+} from "@solana/web3.js";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { MatchView } from "@/chain/client";
+import { type MatchView, claimRewardIx, settleMatchIx } from "@/chain/client";
 import { commitmentHash } from "@/chain/commitment";
 import { createSession, saveMove } from "@/chain/session";
+import { sendInstructions } from "@/chain/tx";
 import { MatchRoom } from "./match-room";
 
 const mocks = vi.hoisted(() => ({
@@ -18,6 +23,8 @@ const mocks = vi.hoisted(() => ({
   arena: undefined as unknown,
   rewardEligible: (() => true) as () => boolean,
   clock: { now: 1_000 as number | null, offset: 0 },
+  signer: null as { publicKey: PublicKey } | null,
+  refresh: vi.fn(() => Promise.resolve()),
 }));
 
 vi.mock("next/link", () => ({
@@ -68,16 +75,21 @@ vi.mock("@/components/game/game-host", () => ({
   },
 }));
 vi.mock("@/components/hooks/use-activity", () => ({
-  useActivity: () => ({ entries: [], track: vi.fn() }),
+  useActivity: () => ({
+    entries: [],
+    track: (_label: string, _validator: unknown, send: () => Promise<string>) =>
+      send(),
+  }),
 }));
 vi.mock("@/components/hooks/use-autopilot", () => ({
   useAutopilot: vi.fn(),
 }));
 vi.mock("@/components/hooks/use-chain", () => ({
   useProgram: () => ({}),
-  useSigner: () => null,
+  useSigner: () => mocks.signer,
   requireSigner: () => {
-    throw new Error("no wallet");
+    if (!mocks.signer) throw new Error("no wallet");
+    return mocks.signer;
   },
   useOwnedCards: () => ({
     data: [],
@@ -89,7 +101,7 @@ vi.mock("@/components/hooks/use-chain", () => ({
 }));
 vi.mock("@/components/hooks/use-match", () => ({
   useChainClock: () => mocks.clock,
-  useMatch: () => mocks.live,
+  useMatch: () => ({ ...mocks.live, refresh: mocks.refresh }),
   usePrices: () => ({ latest: [], history: [] }),
 }));
 vi.mock("@/components/hooks/use-poll", () => ({
@@ -176,9 +188,14 @@ function fakeMatch(overrides: Partial<MatchView> = {}): MatchView {
 beforeEach(() => {
   window.localStorage.clear();
   mocks.publicKey = null;
+  mocks.signer = null;
+  mocks.refresh = vi.fn(() => Promise.resolve());
   mocks.arena = undefined;
   mocks.rewardEligible = () => true;
   mocks.clock = { now: 1_000, offset: 0 };
+  vi.mocked(sendInstructions).mockReset();
+  vi.mocked(settleMatchIx).mockReset();
+  vi.mocked(claimRewardIx).mockReset();
   mocks.live = {
     match: null,
     location: "loading",
@@ -375,5 +392,53 @@ describe("MatchRoom", () => {
         /A reward card needs a decisive match in which both players revealed a move/,
       ),
     ).toBeInTheDocument();
+  });
+
+  it("shows the result and reward state while the match returns to Solana", () => {
+    const match = fakeMatch({ status: "finished", phase: "done", round: 2 });
+    mocks.publicKey = match.players[0];
+    mocks.live = {
+      match: { ...match, winner: 0, settled: false },
+      location: "delegated",
+      validator: null,
+      live: true,
+      version: 1,
+    };
+
+    render(<MatchRoom address={match.address.toBase58()} />);
+    expect(
+      screen.getByRole("heading", { name: "You won" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Reward unlocked")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Finalizing on Solana…" }),
+    ).toBeDisabled();
+  });
+
+  it("settles and claims a won reward in one transaction", async () => {
+    const match = fakeMatch({ status: "finished", phase: "done", round: 2 });
+    const player = match.players[0];
+    mocks.publicKey = player;
+    mocks.signer = { publicKey: player };
+    mocks.live = {
+      match: { ...match, winner: 0, settled: false },
+      location: "base",
+      validator: null,
+      live: true,
+      version: 1,
+    };
+    vi.mocked(settleMatchIx).mockResolvedValue({} as TransactionInstruction);
+    vi.mocked(claimRewardIx).mockResolvedValue({} as TransactionInstruction);
+    vi.mocked(sendInstructions).mockResolvedValue("signature");
+
+    render(<MatchRoom address={match.address.toBase58()} />);
+    expect(screen.queryByRole("button", { name: "Settle match" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Claim reward card" }));
+
+    await waitFor(() => expect(sendInstructions).toHaveBeenCalledTimes(1));
+    expect(settleMatchIx).toHaveBeenCalledTimes(1);
+    expect(claimRewardIx).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(sendInstructions).mock.calls[0]?.[2]).toHaveLength(2);
+    await waitFor(() => expect(mocks.refresh).toHaveBeenCalled());
   });
 });

@@ -89,4 +89,23 @@ describe("useMatch", () => {
     expect(result.current.match).toBeNull();
     expect(result.current.location).toBe("loading");
   });
+
+  it("refreshes on demand so a confirmed settlement appears immediately", async () => {
+    const address = Keypair.generate().publicKey;
+    let settled = false;
+    vi.mocked(locateMatch).mockResolvedValue({
+      location: "base",
+      data: Buffer.from([1]),
+    });
+    vi.mocked(decodeMatch).mockImplementation(
+      (_program, matchAddress) =>
+        ({ address: matchAddress, status: "finished", settled }) as MatchView,
+    );
+
+    const { result } = renderHook(() => useMatch(address));
+    await waitFor(() => expect(result.current.match?.settled).toBe(false));
+    settled = true;
+    await result.current.refresh();
+    await waitFor(() => expect(result.current.match?.settled).toBe(true));
+  });
 });

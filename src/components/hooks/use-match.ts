@@ -42,6 +42,8 @@ export interface LiveMatch {
   readonly live: boolean;
   /** Bumps on every fresh state, so effects can react to same-shaped updates. */
   readonly version: number;
+  /** Reads the match again now, e.g. right after a settlement or claim confirms. */
+  readonly refresh: () => Promise<void>;
 }
 
 /**
@@ -51,7 +53,7 @@ export interface LiveMatch {
 export function useMatch(address: PublicKey | null): LiveMatch {
   const program = useProgram();
   const [state, setState] = useState<
-    LiveMatch & { readonly address: PublicKey | null }
+    Omit<LiveMatch, "refresh"> & { readonly address: PublicKey | null }
   >({
     address: null,
     match: null,
@@ -60,6 +62,7 @@ export function useMatch(address: PublicKey | null): LiveMatch {
     live: false,
     version: 0,
   });
+  const refreshRef = useRef<() => Promise<void>>(() => Promise.resolve());
 
   useEffect(() => {
     if (!address) return;
@@ -97,6 +100,16 @@ export function useMatch(address: PublicKey | null): LiveMatch {
         live,
         version: prev.address?.equals(address) === true ? prev.version + 1 : 1,
       }));
+      // A finished match is about to return to Solana; check now instead of waiting
+      // for the base poll so settlement and the claim button unlock immediately.
+      if (
+        live &&
+        location === "delegated" &&
+        match &&
+        (match.status === "finished" || match.status === "voided")
+      ) {
+        void checkBase();
+      }
     };
 
     const followEr = (validator: ErValidator) => {
@@ -137,9 +150,11 @@ export function useMatch(address: PublicKey | null): LiveMatch {
       following = undefined;
     };
 
-    const checkBase = async () => {
+    async function checkBase(): Promise<void> {
+      const current = address;
+      if (!current) return;
       try {
-        const located = await locateMatch(baseConnection(), address).catch(
+        const located = await locateMatch(baseConnection(), current).catch(
           () => null,
         );
         if (!located || cancelled) return;
@@ -168,16 +183,18 @@ export function useMatch(address: PublicKey | null): LiveMatch {
         }
       } catch (err) {
         log.debug("Match lookup failed", {
-          address: address.toBase58(),
+          address: current.toBase58(),
           err: serializeError(err),
         });
       }
-    };
+    }
 
+    refreshRef.current = checkBase;
     void checkBase();
-    const basePoll = setInterval(() => void checkBase(), 4_000);
+    const basePoll = setInterval(() => void checkBase(), 2_000);
     return () => {
       cancelled = true;
+      refreshRef.current = () => Promise.resolve();
       clearInterval(basePoll);
       stopEr();
     };
@@ -190,6 +207,7 @@ export function useMatch(address: PublicKey | null): LiveMatch {
       validator: null,
       live: true,
       version: 0,
+      refresh: () => Promise.resolve(),
     };
   }
   if (state.address?.equals(address) !== true) {
@@ -199,6 +217,7 @@ export function useMatch(address: PublicKey | null): LiveMatch {
       validator: null,
       live: false,
       version: 0,
+      refresh: () => Promise.resolve(),
     };
   }
   return {
@@ -207,6 +226,7 @@ export function useMatch(address: PublicKey | null): LiveMatch {
     validator: state.validator,
     live: state.live,
     version: state.version,
+    refresh: () => refreshRef.current(),
   };
 }
 

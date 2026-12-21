@@ -35,10 +35,22 @@ export function ResultSlip({
   const id = useId();
   // The viewer's own line first.
   const order: (0 | 1)[] = seat === 1 ? [1, 0] : [0, 1];
+  const status =
+    match.status === "voided"
+      ? "Voided"
+      : match.status === "finished" && match.winner === 2
+        ? "Draw"
+        : "Final";
   return (
-    <section aria-labelledby={id} className="flex flex-col gap-5">
-      <header className="flex flex-col gap-1 border-b border-line pb-3">
-        <p className="caps">Result</p>
+    <section
+      aria-labelledby={id}
+      className="flex flex-col gap-5 rounded-sm border border-line border-t-2 border-t-ink bg-raised p-5 shadow-card sm:p-6"
+    >
+      <header className="flex flex-col gap-1 border-b border-line pb-4">
+        <div className="flex items-center justify-between gap-3">
+          <p className="caps">Result</p>
+          <span className="caps">{status}</span>
+        </div>
         <h2 id={id} className="font-serif text-4xl leading-tight">
           {resultTitle(match, seat, names)}
         </h2>

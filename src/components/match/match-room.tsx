@@ -93,6 +93,7 @@ export function MatchRoom({ address }: { address: string }) {
   const signer = useSigner();
   const live = useMatch(matchKey);
   const match = live.match;
+  const refreshMatch = live.refresh;
   const validator =
     live.validator ??
     (match ? validatorByIdentity(match.validator) : undefined) ??
@@ -318,7 +319,7 @@ export function MatchRoom({ address }: { address: string }) {
           ),
         ]),
       );
-      await players.refresh();
+      await Promise.all([refreshMatch(), players.refresh()]);
     });
 
   const claim = () =>
@@ -326,23 +327,36 @@ export function MatchRoom({ address }: { address: string }) {
       if (!match) return;
       const wallet = requireSigner(signer);
       const mint = Keypair.generate();
-      await track("Claim reward card", null, async () =>
-        sendInstructions(
-          baseConnection(),
-          wallet,
-          [
-            await claimRewardIx(
-              program,
-              wallet.publicKey,
-              match.address,
-              mint.publicKey,
-            ),
-          ],
-          {
-            signers: [mint],
-          },
+      // The winner's settle and reward claim go in one transaction: one signature,
+      // one confirmation, and no second wait for a settle refresh before claiming.
+      const instructions: TransactionInstruction[] = [];
+      if (!match.settled) {
+        instructions.push(
+          await settleMatchIx(
+            program,
+            wallet.publicKey,
+            match.address,
+            match.players,
+          ),
+        );
+      }
+      instructions.push(
+        await claimRewardIx(
+          program,
+          wallet.publicKey,
+          match.address,
+          mint.publicKey,
         ),
       );
+      await track(
+        match.settled ? "Claim reward card" : "Settle and claim reward card",
+        null,
+        async () =>
+          sendInstructions(baseConnection(), wallet, instructions, {
+            signers: [mint],
+          }),
+      );
+      await Promise.all([refreshMatch(), players.refresh()]);
     });
 
   const onIntent = useCallback(
@@ -592,10 +606,73 @@ export function MatchRoom({ address }: { address: string }) {
             </section>
           )}
 
-          {backOnSolana &&
-            (match.status === "finished" || match.status === "voided") && (
-              <ResultSlip match={match} seat={seat} names={names}>
-                {!match.settled ? (
+          {(match.status === "finished" || match.status === "voided") && (
+            <ResultSlip match={match} seat={seat} names={names}>
+              {!backOnSolana ? (
+                isWinner &&
+                walletIsPlayer &&
+                !match.rewardClaimed &&
+                match.status === "finished" &&
+                rewardEligible(match) ? (
+                  <div className="flex flex-col gap-4 rounded-sm border border-gold/45 bg-gold/10 p-4">
+                    <div className="flex flex-col gap-1">
+                      <p className="caps text-gold">Reward unlocked</p>
+                      <p className="text-sm leading-relaxed text-ink-2">
+                        Returning the result to Solana. Your claim unlocks the
+                        moment it lands.
+                      </p>
+                    </div>
+                    <Button size="lg" className="w-full" disabled>
+                      Finalizing on Solana…
+                    </Button>
+                  </div>
+                ) : (
+                  <div
+                    aria-live="polite"
+                    className="flex flex-col gap-2 rounded-sm border border-line bg-ground p-4"
+                  >
+                    <p className="caps">Finalizing</p>
+                    <p className="text-sm leading-relaxed text-ink-2">
+                      {match.status === "voided"
+                        ? "Returning the voided match to Solana. Settlement unlocks in a moment."
+                        : "Returning the result to Solana. Settlement unlocks in a moment."}
+                    </p>
+                  </div>
+                )
+              ) : !match.settled ? (
+                isWinner &&
+                walletIsPlayer &&
+                match.status === "finished" &&
+                rewardEligible(match) ? (
+                  <div className="flex flex-col gap-4 rounded-sm border border-gold/45 bg-gold/10 p-4">
+                    <div className="flex flex-col gap-1">
+                      <p className="caps text-gold">Reward unlocked</p>
+                      <p className="text-sm leading-relaxed text-ink-2">
+                        Settle the match and mint your reward card in one
+                        transaction. Its asset and rarity are fixed by this
+                        match’s VRF seed.
+                      </p>
+                    </div>
+                    <Button
+                      size="lg"
+                      className="w-full"
+                      onClick={() => void claim()}
+                      disabled={busy === "claim"}
+                    >
+                      {busy === "claim"
+                        ? "Waiting for wallet…"
+                        : "Claim reward card"}
+                    </Button>
+                    <SigningNote
+                      payer={shortKey(publicKey.toBase58())}
+                      effect={
+                        match.stakeLamports > 0n
+                          ? `Settles the match, pays the ${formatSol(match.stakeLamports * 2n)} pot, records ratings and mints a reward card in one transaction.`
+                          : "Settles the match, records ratings and mints a reward card in one transaction."
+                      }
+                    />
+                  </div>
+                ) : (
                   <div className="flex flex-col gap-3">
                     <p className="text-sm leading-relaxed text-ink-2">
                       {match.status === "voided"
@@ -640,72 +717,84 @@ export function MatchRoom({ address }: { address: string }) {
                       </p>
                     )}
                   </div>
-                ) : (
-                  <div className="flex flex-col gap-4 text-sm">
-                    <p className="text-ink-3">Settled on Solana.</p>
-                    {isWinner &&
-                      walletIsPlayer &&
-                      !match.rewardClaimed &&
-                      match.status === "finished" &&
-                      rewardEligible(match) && (
-                        <div className="flex flex-col gap-3">
-                          <div>
-                            <Button
-                              size="lg"
-                              onClick={() => void claim()}
-                              disabled={busy === "claim"}
-                            >
-                              {busy === "claim"
-                                ? "Waiting for wallet…"
-                                : "Claim reward card"}
-                            </Button>
-                          </div>
-                          <SigningNote
-                            payer={shortKey(publicKey.toBase58())}
-                            effect="Mints a new card. Its asset and rarity come from this match’s VRF seed (50/30/15/5% Common to Legendary)."
-                          />
+                )
+              ) : (
+                <div className="flex flex-col gap-4 text-sm">
+                  <p className="text-ink-3">Settled on Solana.</p>
+                  {isWinner &&
+                    walletIsPlayer &&
+                    !match.rewardClaimed &&
+                    match.status === "finished" &&
+                    rewardEligible(match) && (
+                      <div className="flex flex-col gap-4 rounded-sm border border-gold/45 bg-gold/10 p-4">
+                        <div className="flex flex-col gap-1">
+                          <p className="caps text-gold">Reward unlocked</p>
+                          <p className="text-sm leading-relaxed text-ink-2">
+                            Your reward card is ready. Its asset and rarity come
+                            from this match’s VRF seed (50/30/15/5% Common to
+                            Legendary).
+                          </p>
                         </div>
-                      )}
-                    {isWinner &&
-                      walletIsPlayer &&
-                      !match.rewardClaimed &&
-                      match.status === "finished" &&
-                      !rewardEligible(match) && (
-                        <p className="text-ink-3">
-                          A reward card needs a decisive match in which both
-                          players revealed a move.
-                        </p>
-                      )}
-                    {match.rewardClaimed && (
-                      <p className="text-ink">
-                        {isWinner && walletIsPlayer
-                          ? "Reward card claimed. It is in your collection."
-                          : "The winner claimed their reward card."}
+                        <Button
+                          size="lg"
+                          className="w-full"
+                          onClick={() => void claim()}
+                          disabled={busy === "claim"}
+                        >
+                          {busy === "claim"
+                            ? "Waiting for wallet…"
+                            : "Claim reward card"}
+                        </Button>
+                        <SigningNote
+                          payer={shortKey(publicKey.toBase58())}
+                          effect="Mints a new card. Its asset and rarity come from this match’s VRF seed (50/30/15/5% Common to Legendary)."
+                        />
+                      </div>
+                    )}
+                  {isWinner &&
+                    walletIsPlayer &&
+                    !match.rewardClaimed &&
+                    match.status === "finished" &&
+                    !rewardEligible(match) && (
+                      <p className="text-ink-3">
+                        A reward card needs a decisive match in which both
+                        players revealed a move.
                       </p>
                     )}
-                    <div className="flex flex-wrap gap-3">
-                      <Link
-                        href="/play"
-                        className={buttonClass(
-                          isWinner && !match.rewardClaimed
-                            ? "secondary"
-                            : "primary",
-                          "no-underline",
-                        )}
-                      >
-                        Play again
-                      </Link>
-                      <Link
-                        href="/collection"
-                        className={buttonClass("quiet", "no-underline")}
-                      >
-                        Collection
-                      </Link>
-                    </div>
+                  {match.rewardClaimed && (
+                    <p className="flex items-center gap-2 text-ink">
+                      <span
+                        aria-hidden
+                        className="size-1.5 shrink-0 rounded-full bg-gold"
+                      />
+                      {isWinner && walletIsPlayer
+                        ? "Reward card claimed. It is in your collection."
+                        : "The winner claimed their reward card."}
+                    </p>
+                  )}
+                  <div className="flex flex-wrap gap-3">
+                    <Link
+                      href="/play"
+                      className={buttonClass(
+                        isWinner && !match.rewardClaimed
+                          ? "secondary"
+                          : "primary",
+                        "no-underline",
+                      )}
+                    >
+                      Play again
+                    </Link>
+                    <Link
+                      href="/collection"
+                      className={buttonClass("quiet", "no-underline")}
+                    >
+                      Collection
+                    </Link>
                   </div>
-                )}
-              </ResultSlip>
-            )}
+                </div>
+              )}
+            </ResultSlip>
+          )}
 
           {Boolean(error) && (
             <p role="alert" className="text-sm leading-relaxed text-loss">
