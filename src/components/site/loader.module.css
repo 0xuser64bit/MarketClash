@@ -5,7 +5,6 @@
   display: inline-flex;
   align-items: center;
   gap: 0.625rem;
-  color: var(--color-ink-3);
 }
 
 .inline.sm {
@@ -17,7 +16,6 @@
   flex-direction: column;
   align-items: center;
   gap: 0.75rem;
-  color: var(--color-ink-3);
   text-align: center;
 }
 
@@ -49,6 +47,7 @@
   flex: none;
   width: 1.5rem;
   height: 1.5rem;
+  color: var(--color-ink);
 }
 
 .inline.sm .compact {
@@ -60,6 +59,7 @@
   display: block;
   width: min(15rem, calc(100vw - 4rem));
   height: auto;
+  color: var(--color-ink);
 }
 
 .tapeLine,
