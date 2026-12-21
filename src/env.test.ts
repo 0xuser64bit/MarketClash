@@ -6,6 +6,7 @@ const unset = {
   NEXT_PUBLIC_SOLANA_RPC_URL: undefined,
   NEXT_PUBLIC_LOG_LEVEL: undefined,
   NEXT_PUBLIC_HOUSE_BOT: undefined,
+  NEXT_PUBLIC_HOUSE_BOTS: undefined,
   NODE_ENV: undefined,
 };
 
@@ -29,6 +30,10 @@ describe("createAppEnv", () => {
     ["a non-http RPC URL", { NEXT_PUBLIC_SOLANA_RPC_URL: "ftp://rpc.test" }],
     ["a malformed house bot key", { NEXT_PUBLIC_HOUSE_BOT: "not-a-key!" }],
     [
+      "a malformed house bot list",
+      { NEXT_PUBLIC_HOUSE_BOTS: "not-a-key!,also-bad" },
+    ],
+    [
       "mainnet without an RPC URL",
       { NEXT_PUBLIC_SOLANA_CLUSTER: "mainnet-beta" },
     ],
@@ -47,5 +52,15 @@ describe("createAppEnv", () => {
       NEXT_PUBLIC_SOLANA_RPC_URL: "https://rpc.example.test",
     });
     expect(env.NEXT_PUBLIC_SOLANA_CLUSTER).toBe("mainnet-beta");
+  });
+
+  it("accepts a comma-separated list of house bot keys", () => {
+    const env = createAppEnv({
+      ...unset,
+      NEXT_PUBLIC_HOUSE_BOT: "CYvKy977Fqw2rwNAGYUJkiNeJ3RyAxvTom3xaiNqxr54",
+      NEXT_PUBLIC_HOUSE_BOTS:
+        "9XvWmQJ3LhWn9N2BPJPSh2XrjPeVRpGSqMBJqzkwQuY4, CYvKy977Fqw2rwNAGYUJkiNeJ3RyAxvTom3xaiNqxr54",
+    });
+    expect(env.NEXT_PUBLIC_HOUSE_BOTS).toContain("9XvWmQJ3LhWn9N2");
   });
 });

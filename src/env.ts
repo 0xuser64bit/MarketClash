@@ -16,10 +16,27 @@ const client = {
   NEXT_PUBLIC_SOLANA_CLUSTER: z.enum(SOLANA_CLUSTERS).default("devnet"),
   NEXT_PUBLIC_SOLANA_RPC_URL: z.url({ protocol: /^https?$/ }).optional(),
   NEXT_PUBLIC_LOG_LEVEL: z.enum(LOG_LEVELS).optional(),
-  /** House bot wallet that accepts "play the house" invites; unset hides the option. */
+  /** House bot wallets that accept "play the house" invites; unset hides the option. */
   NEXT_PUBLIC_HOUSE_BOT: z
     .string()
     .regex(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/, "Must be a base58 public key")
+    .optional(),
+  /** Extra house bot wallets, comma-separated, to spread house matches over a pool. */
+  NEXT_PUBLIC_HOUSE_BOTS: z
+    .string()
+    .refine(
+      (value) => {
+        const keys = value
+          .split(",")
+          .map((key) => key.trim())
+          .filter(Boolean);
+        return (
+          keys.length > 0 &&
+          keys.every((key) => /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(key))
+        );
+      },
+      { message: "Must be comma-separated base58 public keys" },
+    )
     .optional(),
 };
 
@@ -63,5 +80,6 @@ export const env = createAppEnv({
   NEXT_PUBLIC_SOLANA_RPC_URL: process.env.NEXT_PUBLIC_SOLANA_RPC_URL,
   NEXT_PUBLIC_LOG_LEVEL: process.env.NEXT_PUBLIC_LOG_LEVEL,
   NEXT_PUBLIC_HOUSE_BOT: process.env.NEXT_PUBLIC_HOUSE_BOT,
+  NEXT_PUBLIC_HOUSE_BOTS: process.env.NEXT_PUBLIC_HOUSE_BOTS,
   NODE_ENV: process.env.NODE_ENV,
 });

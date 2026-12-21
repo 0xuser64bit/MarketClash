@@ -1,11 +1,9 @@
 import Link from "next/link";
 import { buttonClass } from "@/components/ui/button";
-import { env } from "@/env";
+import { HAS_HOUSE_BOT } from "@/lib/house-bots";
 import { RULES, rarity } from "@/lib/rules";
 import { HeroStage } from "./hero-stage";
 import styles from "./hero.module.css";
-
-const houseBot = Boolean(env.NEXT_PUBLIC_HOUSE_BOT);
 
 /**
  * The opening spread: the thesis set huge on ink while a hand of real cards floats
@@ -76,7 +74,7 @@ export function Hero() {
               ·
             </span>
             <span>No install, one click</span>
-            {houseBot && (
+            {HAS_HOUSE_BOT && (
               <>
                 <span aria-hidden className="text-paper/20">
                   ·

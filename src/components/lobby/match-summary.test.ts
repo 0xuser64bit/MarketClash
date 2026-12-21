@@ -61,7 +61,7 @@ describe("matchSummary", () => {
   it("names the opponent: an open seat, the house bot, or a short key", () => {
     const open = match({ status: "open", players: [me, PublicKey.default] });
     expect(matchSummary(open, me, false).opponent).toBe("Open seat");
-    expect(matchSummary(match({}), me, false, them.toBase58()).opponent).toBe(
+    expect(matchSummary(match({}), me, false, [them.toBase58()]).opponent).toBe(
       "House bot",
     );
     const key = them.toBase58();

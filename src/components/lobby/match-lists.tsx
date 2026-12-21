@@ -29,8 +29,8 @@ import { Button, buttonClass } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { SigningNote } from "@/components/ui/signing-note";
 import { shortKey } from "@/components/wallet/wallet-button";
-import { env } from "@/env";
 import { formatSol } from "@/lib/format";
+import { HOUSE_BOT_KEYS } from "@/lib/house-bots";
 import { RULES, asset, formatPnl, rarity } from "@/lib/rules";
 import { type SummaryTone, matchSummary } from "./match-summary";
 import { ErrorText, Panel } from "./panel";
@@ -304,12 +304,7 @@ export function MyMatches() {
         <ul className="flex flex-col">
           {rows.map(({ view: m, live }) => {
             const key = m.address.toBase58();
-            const summary = matchSummary(
-              m,
-              publicKey,
-              live,
-              env.NEXT_PUBLIC_HOUSE_BOT,
-            );
+            const summary = matchSummary(m, publicKey, live, HOUSE_BOT_KEYS);
             const mine =
               m.status === "open" && publicKey && m.creator.equals(publicKey);
             return (

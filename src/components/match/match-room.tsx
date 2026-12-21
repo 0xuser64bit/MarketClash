@@ -65,9 +65,9 @@ import { Modal } from "@/components/ui/modal";
 import { Notice } from "@/components/ui/notice";
 import { SigningNote } from "@/components/ui/signing-note";
 import { shortKey, WalletButton } from "@/components/wallet/wallet-button";
-import { env } from "@/env";
 import type { ArenaIntent } from "@/game/arena-state";
 import { formatSol } from "@/lib/format";
+import { HOUSE_BOT_KEYS, isHouseBotKey } from "@/lib/house-bots";
 import { type Direction, RULES } from "@/lib/rules";
 import { defaultLabels, playedMask, toArenaState } from "./arena-model";
 import { Celebration, type CelebrationOutcome } from "./celebration";
@@ -442,7 +442,7 @@ export function MatchRoom({ address }: { address: string }) {
   }, [match, seat, storedSession, localMoveKey]);
   const localMove = matchedMove?.key === localMoveKey ? matchedMove.move : null;
 
-  const houseBot = env.NEXT_PUBLIC_HOUSE_BOT;
+  const houseBot = HOUSE_BOT_KEYS;
   const arena = useMemo(() => {
     if (!match) return undefined;
     const labels = defaultLabels(match, houseBot);
@@ -521,8 +521,7 @@ export function MatchRoom({ address }: { address: string }) {
     publicKey !== null &&
     match.players[seat].equals(publicKey);
   const names = defaultLabels(match, houseBot).names;
-  const invitedBot =
-    houseBot !== undefined && match.invited.toBase58() === houseBot;
+  const invitedBot = isHouseBotKey(match.invited.toBase58());
   // Read from the ER copy as soon as it finishes: the result is final there, so the
   // reward can be offered before it has returned to Solana.
   const rewardable =
@@ -806,7 +805,7 @@ export function MatchRoom({ address }: { address: string }) {
               </div>
               <p className="text-sm leading-relaxed text-ink-2">
                 {match.invited.equals(PublicKey.default)
-                  ? houseBot !== undefined && match.stakeLamports === 0n
+                  ? houseBot.length > 0 && match.stakeLamports === 0n
                     ? "Anyone with three cards can take the seat. The house bot steps in if nobody does."
                     : "Anyone with three cards can take the seat."
                   : invitedBot

@@ -16,13 +16,13 @@ import { RecordStrip } from "@/components/profile/record-strip";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { WalletButton } from "@/components/wallet/wallet-button";
-import { env } from "@/env";
+import { HAS_HOUSE_BOT } from "@/lib/house-bots";
 import { RULES } from "@/lib/rules";
 import { CreateMatch } from "./create-match";
 import { MyMatches, OpenMatches } from "./match-lists";
 import { FaucetHint, Onboarding, StarterDeck } from "./onboarding";
 
-const HOUSE_BOT = env.NEXT_PUBLIC_HOUSE_BOT;
+const HOUSE_BOT = HAS_HOUSE_BOT;
 
 async function waitForCards(
   program: ReturnType<typeof useProgram>,

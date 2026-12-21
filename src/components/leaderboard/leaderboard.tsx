@@ -7,8 +7,8 @@ import { useProfiles } from "@/components/hooks/use-chain";
 import { PageGate } from "@/components/site/page-loader";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
-import { env } from "@/env";
 import { shortKey } from "@/lib/format";
+import { isHouseBotKey } from "@/lib/house-bots";
 import { formatPnl } from "@/lib/rules";
 
 export function rankProfiles(profiles: readonly ProfileView[]): ProfileView[] {
@@ -115,9 +115,7 @@ export function Leaderboard() {
                 </td>
                 <td className={cell}>
                   <span className="figure text-ink">
-                    {key === env.NEXT_PUBLIC_HOUSE_BOT
-                      ? "House bot"
-                      : shortKey(key)}
+                    {isHouseBotKey(key) ? "House bot" : shortKey(key)}
                   </span>
                   {you && <span className="caps ml-3 text-ink">you</span>}
                 </td>

@@ -16,14 +16,18 @@ import {
 } from "@/components/hooks/use-chain";
 import { Button } from "@/components/ui/button";
 import { SigningNote } from "@/components/ui/signing-note";
-import { env } from "@/env";
 import { formatSol, shortKey } from "@/lib/format";
+import {
+  HAS_HOUSE_BOT,
+  HOUSE_BOT_KEYS,
+  pickHouseBotKey,
+} from "@/lib/house-bots";
 import { RULES } from "@/lib/rules";
 import { ErrorText, Panel } from "./panel";
 
 const STAKES = [0n, 10_000_000n, 50_000_000n, 100_000_000n];
 const WINDOWS = [10, 20, 30, 60];
-const HOUSE_BOT = env.NEXT_PUBLIC_HOUSE_BOT;
+const HOUSE_BOT = HAS_HOUSE_BOT;
 
 type Opponent = "open" | "house" | "invite";
 
@@ -177,9 +181,10 @@ export function CreateMatch({ cards }: { cards: readonly OwnedCard[] }) {
     setBusy(true);
     setError(null);
     try {
+      const botKey = houseMatch ? pickHouseBotKey(HOUSE_BOT_KEYS) : null;
       const invited =
-        houseMatch && HOUSE_BOT
-          ? new PublicKey(HOUSE_BOT)
+        botKey !== null
+          ? new PublicKey(botKey)
           : opponent === "invite"
             ? inviteKey
             : null;

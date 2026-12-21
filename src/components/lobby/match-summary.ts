@@ -22,7 +22,7 @@ export function matchSummary(
   match: MatchView,
   me: PublicKey | null,
   live: boolean,
-  houseBot?: string,
+  houseBots?: readonly string[],
 ): MatchSummary {
   const seat = me ? match.players.findIndex((p) => p.equals(me)) : -1;
   // Without a seat (a spectator), the second seat reads as the opponent.
@@ -30,7 +30,7 @@ export function matchSummary(
   const opponent =
     !other || other.equals(PublicKey.default)
       ? "Open seat"
-      : houseBot && other.toBase58() === houseBot
+      : houseBots?.includes(other.toBase58())
         ? "House bot"
         : shortKey(other.toBase58());
   const totalCents =

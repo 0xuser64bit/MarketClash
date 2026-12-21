@@ -22,10 +22,13 @@ export interface SeatLabels {
   readonly details: readonly [string, string];
 }
 
-export function defaultLabels(match: MatchView, houseBot?: string): SeatLabels {
+export function defaultLabels(
+  match: MatchView,
+  houseBots?: readonly string[],
+): SeatLabels {
   const name = (seat: 0 | 1) => {
     const key = match.players[seat];
-    return houseBot && key.toBase58() === houseBot ? "House bot" : short(key);
+    return houseBots?.includes(key.toBase58()) ? "House bot" : short(key);
   };
   return {
     names: [name(0), name(1)],
