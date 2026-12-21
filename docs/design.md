@@ -113,6 +113,7 @@ Three voices, all system fonts so builds stay offline (ADR 0002):
 | `NavLinks`      | `src/components/site/nav-links.tsx`       | `aria-current` on the section; wrap in `Suspense`                                                       |
 | `Sparkline`     | `src/components/ui/sparkline.tsx`         | Real price data only; no axes; flat series sit mid-height                                               |
 | `CardImage`     | `src/components/cards/card-image.tsx`     | The printed card for a template, alt names grade and leverage                                           |
+| `TiltCard`      | `src/components/cards/tilt-card.tsx`      | Cards tip towards the pointer in preserve-3d, with a sheen; reduced motion flattens it                  |
 | `WalletButton`  | `src/components/wallet/wallet-button.tsx` | Picker dialog and account menu                                                                          |
 | `Segmented`     | `src/components/ui/segmented.tsx`         | A few options, all visible: a radio group of joined segments                                            |
 | `Notice`        | `src/components/ui/notice.tsx`            | A state to act on, on a coloured left rule; errors are alerts                                           |

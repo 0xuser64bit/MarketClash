@@ -14,6 +14,7 @@ import { baseConnection } from "@/chain/connections";
 import { canJoin, cancelMatch, joinMatch } from "@/chain/lobby";
 import { sessionMatchKeys } from "@/chain/session";
 import { CardImage } from "@/components/cards/card-image";
+import { TiltCard } from "@/components/cards/tilt-card";
 import { CardPicker } from "@/components/cards/card-picker";
 import {
   requireSigner,
@@ -187,12 +188,14 @@ export function JoinDialog({
           <ul className="flex gap-3">
             {theirs.map((c, i) => (
               <li key={i} className="w-20">
-                <CardImage
-                  assetIndex={c.asset}
-                  rarityIndex={c.rarity}
-                  width={80}
-                  className="w-full rounded-[6px] shadow-card"
-                />
+                <TiltCard>
+                  <CardImage
+                    assetIndex={c.asset}
+                    rarityIndex={c.rarity}
+                    width={80}
+                    className="w-full rounded-[6px] shadow-card"
+                  />
+                </TiltCard>
               </li>
             ))}
           </ul>

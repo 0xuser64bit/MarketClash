@@ -1,0 +1,49 @@
+/* The 3D card: a perspective stage, the card tipping in preserve-3d, and a sheen
+   that follows the pointer like light over laminated print. */
+
+.stage {
+  perspective: 720px;
+}
+
+.card {
+  position: relative;
+  border-radius: var(--radius-card);
+  transform-style: preserve-3d;
+  transition: transform 240ms var(--ease-out);
+  will-change: transform;
+}
+
+.sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-card);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 200ms var(--ease-out);
+  background: radial-gradient(
+    16rem circle at var(--gx, 50%) var(--gy, 50%),
+    rgb(255 255 255 / 0.5),
+    rgb(255 255 255 / 0.08) 45%,
+    transparent 70%
+  );
+}
+
+.stage:hover .sheen,
+.stage:focus-within .sheen {
+  opacity: 1;
+}
+
+.stage:hover .card {
+  box-shadow: var(--shadow-lift);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    transform: none !important;
+    transition: none;
+  }
+
+  .sheen {
+    display: none;
+  }
+}

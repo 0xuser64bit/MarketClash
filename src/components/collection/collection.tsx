@@ -6,6 +6,7 @@ import { useState } from "react";
 import type { OwnedCard } from "@/chain/client";
 import { addressUrl } from "@/chain/explorer";
 import { CardImage } from "@/components/cards/card-image";
+import { TiltCard } from "@/components/cards/tilt-card";
 import { useOwnedCards } from "@/components/hooks/use-chain";
 import { Reading } from "@/components/site/loader";
 import { Button, buttonClass } from "@/components/ui/button";
@@ -127,12 +128,14 @@ export function Collection() {
             const serial = `No. ${card.serial.toString().padStart(4, "0")}`;
             return (
               <li key={card.mint.toBase58()} className="flex flex-col gap-3">
-                <CardImage
-                  assetIndex={card.asset}
-                  rarityIndex={card.rarity}
-                  width={200}
-                  className="w-full rounded-card shadow-card"
-                />
+                <TiltCard>
+                  <CardImage
+                    assetIndex={card.asset}
+                    rarityIndex={card.rarity}
+                    width={200}
+                    className="w-full rounded-card shadow-card"
+                  />
+                </TiltCard>
                 <div className="flex flex-col gap-1">
                   <p className="flex items-baseline justify-between gap-2">
                     <span className="figure text-sm text-ink">{serial}</span>

@@ -13,6 +13,7 @@ import {
   useSigner,
 } from "@/components/hooks/use-chain";
 import { CardImage } from "@/components/cards/card-image";
+import { TiltCard } from "@/components/cards/tilt-card";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { SigningNote } from "@/components/ui/signing-note";
@@ -193,12 +194,14 @@ export function StarterDeck() {
           className={`motion-safe:animate-deal ${i === 1 ? "-translate-y-4" : ""}`}
           style={{ animationDelay: `${80 + i * 100}ms` }}
         >
-          <CardImage
-            assetIndex={a}
-            rarityIndex={0}
-            width={140}
-            className="w-full rounded-card shadow-card"
-          />
+          <TiltCard>
+            <CardImage
+              assetIndex={a}
+              rarityIndex={0}
+              width={140}
+              className="w-full rounded-card shadow-card"
+            />
+          </TiltCard>
           <p className="mt-3 text-center text-xs text-ink-3">{asset(a).name}</p>
         </li>
       ))}

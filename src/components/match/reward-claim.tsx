@@ -1,4 +1,5 @@
 import { CardImage } from "@/components/cards/card-image";
+import { TiltCard } from "@/components/cards/tilt-card";
 import { Button } from "@/components/ui/button";
 import { REWARD_ODDS, asset, rarity } from "@/lib/rules";
 
@@ -50,18 +51,20 @@ export function RewardClaim({
     >
       <div className="flex items-center gap-5">
         {minted ? (
-          <span className="relative w-28 shrink-0">
+          <div className="relative w-28 shrink-0">
             <span
               aria-hidden
               className="absolute -inset-2 animate-halo rounded-[14px] border-2 border-gold"
             />
-            <CardImage
-              assetIndex={minted.asset}
-              rarityIndex={minted.rarity}
-              width={112}
-              className="w-full animate-reward-pop rounded-card shadow-card"
-            />
-          </span>
+            <TiltCard>
+              <CardImage
+                assetIndex={minted.asset}
+                rarityIndex={minted.rarity}
+                width={112}
+                className="w-full animate-reward-pop rounded-card shadow-card"
+              />
+            </TiltCard>
+          </div>
         ) : (
           <SealedCard />
         )}

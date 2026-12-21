@@ -1,4 +1,5 @@
 import { CardImage } from "@/components/cards/card-image";
+import { TiltCard } from "@/components/cards/tilt-card";
 import { RARITIES, REWARD_ODDS } from "@/lib/rules";
 
 const SPECIMEN_ASSET = 0;
@@ -9,12 +10,14 @@ export function Specimens() {
     <ul className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-4">
       {RARITIES.map((r) => (
         <li key={r.name} className="flex flex-col gap-4">
-          <CardImage
-            assetIndex={SPECIMEN_ASSET}
-            rarityIndex={r.index}
-            width={200}
-            className="w-full rounded-card shadow-card"
-          />
+          <TiltCard>
+            <CardImage
+              assetIndex={SPECIMEN_ASSET}
+              rarityIndex={r.index}
+              width={200}
+              className="w-full rounded-card shadow-card"
+            />
+          </TiltCard>
           <dl className="flex flex-col text-sm">
             <div className="flex items-baseline justify-between border-b border-line pb-2">
               <dt className="sr-only">Grade</dt>
