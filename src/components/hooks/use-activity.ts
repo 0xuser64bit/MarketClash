@@ -1,27 +1,56 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useSyncExternalStore } from "react";
+import {
+  type ActivityEntry,
+  activityRecord,
+  matchActivity,
+  saveActivity,
+} from "@/chain/activity";
 import type { ErValidator } from "@/chain/validators";
 import { serializeError } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 
 const log = logger.child({ scope: "activity" });
 
-export interface ActivityEntry {
-  readonly id: number;
-  readonly label: string;
-  /** null = Solana devnet; otherwise the ER validator the transaction ran on. */
-  readonly validator: ErValidator | null;
-  readonly signature: string | null;
-  readonly ms: number;
-  readonly ok: boolean;
+/** `storage` events only reach other tabs, so this tab tells its own readers. */
+const listeners = new Set<() => void>();
+
+function subscribe(onChange: () => void): () => void {
+  listeners.add(onChange);
+  window.addEventListener("storage", onChange);
+  return () => {
+    listeners.delete(onChange);
+    window.removeEventListener("storage", onChange);
+  };
 }
 
-let nextId = 1;
+function snapshot(): string | null {
+  try {
+    return activityRecord(window.localStorage);
+  } catch {
+    return null;
+  }
+}
 
-/** A timed log of the transactions a page sent, newest first, for the proof panel. */
-export function useActivity(limit = 30) {
-  const [entries, setEntries] = useState<ActivityEntry[]>([]);
+function save(match: string, entry: Omit<ActivityEntry, "id">): void {
+  try {
+    saveActivity(window.localStorage, match, entry);
+  } catch (err) {
+    // The transaction itself went through: a full or blocked store only costs the log line.
+    log.warn("Could not save activity", { err: serializeError(err) });
+    return;
+  }
+  for (const listener of listeners) listener();
+}
+
+/**
+ * A timed log of the transactions this browser sent for one match, newest first. The
+ * match room writes it and the proof page reads it.
+ */
+export function useActivity(match: string) {
+  const record = useSyncExternalStore(subscribe, snapshot, () => null);
+  const entries = useMemo(() => matchActivity(record, match), [record, match]);
 
   const track = useCallback(
     async (
@@ -31,17 +60,14 @@ export function useActivity(limit = 30) {
       { listFailure = true }: { listFailure?: boolean } = {},
     ): Promise<string> => {
       const started = performance.now();
-      const push = (signature: string | null, ok: boolean) => {
-        const entry: ActivityEntry = {
-          id: nextId++,
+      const push = (signature: string | null, ok: boolean) =>
+        save(match, {
           label,
           validator,
           signature,
           ms: Math.round(performance.now() - started),
           ok,
-        };
-        setEntries((prev) => [entry, ...prev].slice(0, limit));
-      };
+        });
       try {
         const signature = await send();
         push(signature, true);
@@ -56,7 +82,7 @@ export function useActivity(limit = 30) {
         throw err;
       }
     },
-    [limit],
+    [match],
   );
 
   return { entries, track };

@@ -33,8 +33,8 @@ bot is always there to play)
 | Ephemeral Rollups  | MagicBlock devnet validators in the US, EU and Asia; the lobby picks the nearest                                                                  |
 | House bot (devnet) | [`CYvKy977Fqw2rwNAGYUJkiNeJ3RyAxvTom3xaiNqxr54`](https://explorer.solana.com/address/CYvKy977Fqw2rwNAGYUJkiNeJ3RyAxvTom3xaiNqxr54?cluster=devnet) |
 
-Every match page has an **Onchain proof** panel. It links each transaction on Solana and
-on the ER, with its measured latency.
+Every match has an **Onchain proof** page. It links the match on Solana and
+on the ER, and each transaction you sent from the match room with its measured latency.
 
 ## Stack
 

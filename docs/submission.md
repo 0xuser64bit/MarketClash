@@ -41,7 +41,7 @@ Trading as a game you can play in two minutes:
 | VRF                      | Match seed from the ephemeral VRF queue: three market events and the reward card's rarity                | `anchor/.../instructions/play.rs` (`request_seed`, `seed_callback`) |
 | Real-time pricing oracle | The program snapshots Pyth Lazer prices on the ER when both moves are in, and again at reveal            | `anchor/.../game/oracle.rs`, `anchor/.../game/assets.rs`            |
 | Session keys (per match) | A match-only key signs commit and reveal: no wallet pop-ups or fees mid-match                            | `rotate_session_key`, `src/chain/session.ts`                        |
-| Gasless real-time feel   | Measured from the browser: median about 250 ms per ER transaction, click to confirmed                    | Onchain proof panel on every match page                             |
+| Gasless real-time feel   | Measured from the browser: median about 250 ms per ER transaction, click to confirmed                    | Onchain proof page of every match (**Proof →**)                     |
 
 Fairness:
 
@@ -62,8 +62,8 @@ Fairness:
    the next round happen by themselves.
 5. After round 3 the winner can click **Claim reward card** at once: the claim goes out
    the moment the match is back on Solana, and the minted card is revealed in place.
-6. The **Onchain proof** panel links every transaction, on Solana and on the ER, with its
-   latency.
+6. The match’s **Proof →** page links the transactions you sent from the match room, on
+   Solana and on the ER, with their latency.
 
 Prefer your own wallet? Switch Phantom, Backpack or Solflare to devnet and connect it
 instead. The flow is the same.
@@ -78,7 +78,7 @@ instead. The flow is the same.
 | 0:50–1:40 | Round 1: market event, pick card and side, lock in, chart  | "Moves are hidden commitments signed by a session key: no pop-ups, about 250 ms each. Prices come from MagicBlock's oracle, read by the program." |
 | 1:40–2:05 | Rounds 2 and 3 quickly, then "You win"                     | "VRF rolled this match's market events. The program scores every round; the client only renders."                                                 |
 | 2:05–2:25 | Settled on Solana → Claim reward card → Collection         | "The match commits back to Solana, the pot settles, and the winner mints a card with VRF-rolled rarity."                                          |
-| 2:25–2:35 | Onchain proof panel, then Leaderboard                      | "Every transaction is linked, on Solana and on the ER. Ratings and records are written by the program."                                           |
+| 2:25–2:35 | Onchain proof page, then Leaderboard                       | "My moves and claim are linked, on Solana and on the ER. Ratings and records are written by the program."                                         |
 
 Tips:
 

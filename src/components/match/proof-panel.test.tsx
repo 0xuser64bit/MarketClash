@@ -1,8 +1,8 @@
 import { Keypair } from "@solana/web3.js";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import type { ActivityEntry } from "@/chain/activity";
 import type { MatchView } from "@/chain/client";
-import type { ActivityEntry } from "@/components/hooks/use-activity";
 import { ProofPanel, medianRollupMs } from "./proof-panel";
 
 // The explorer and program modules derive addresses from env at import.

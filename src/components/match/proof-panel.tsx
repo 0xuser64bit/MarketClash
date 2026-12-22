@@ -1,12 +1,12 @@
 "use client";
 
+import type { ActivityEntry } from "@/chain/activity";
 import type { MatchView } from "@/chain/client";
 import { addressUrl, txUrl } from "@/chain/explorer";
 import { PROGRAM_ID } from "@/chain/program";
-import type { ActivityEntry } from "@/components/hooks/use-activity";
 import { formatSol, shortKey } from "@/lib/format";
 
-/** Median of the rollup round trips this page measured, or null before the first. */
+/** Median of the rollup round trips this browser measured, or null before the first. */
 export function medianRollupMs(
   entries: readonly ActivityEntry[],
 ): number | null {
@@ -18,7 +18,7 @@ export function medianRollupMs(
 }
 
 /**
- * Where the match lives and every transaction this browser sent, each with its time
+ * Where the match lives and what this browser sent from its room, each with its time
  * and an explorer link: the evidence that the match is played onchain, as two
  * receipts on a wide desk.
  */

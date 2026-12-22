@@ -12,13 +12,13 @@ import { ProofPanel } from "./proof-panel";
 
 /**
  * The onchain evidence for one match, on its own page so the arena stays the
- * match room. The session's transaction tape lists what this browser sent;
+ * match room. The transaction tape lists what this browser sent from that room;
  * everything else reads the match account live.
  */
 export function MatchProof({ address }: { address: string }) {
   const matchKey = useMemo(() => parseMatchKey(address), [address]);
   const live = useMatch(matchKey);
-  const { entries } = useActivity();
+  const { entries } = useActivity(address);
   const match = live.match;
   const validator =
     live.validator ??

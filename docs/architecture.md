@@ -78,6 +78,9 @@ rule blocks a change, revisit the design or write an ADR; do not disable the rul
 - **Session keys and move salts** live in `localStorage`, or in a file for the bot
   (`src/chain/session.ts`). React reads them with `useSyncExternalStore` and a `null`
   server snapshot, so prerendering never touches storage.
+- **Sent transactions** are listed per match in `localStorage` (`src/chain/activity.ts`),
+  capped, so the match room can write them and the proof page can show them, also after a
+  reload. They are for display only.
 
 ## Cross-cutting concerns
 

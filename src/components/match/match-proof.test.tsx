@@ -12,7 +12,11 @@ const mocks = vi.hoisted(() => ({
     live: boolean;
     version: number;
   },
-  panel: null as { match: MatchView; onEr: boolean } | null,
+  panel: null as {
+    match: MatchView;
+    onEr: boolean;
+    entries: readonly { label: string }[];
+  } | null,
 }));
 
 vi.mock("next/link", () => ({
@@ -34,13 +38,16 @@ vi.mock("@/chain/validators", () => ({
   validatorByIdentity: () => ({ label: "Test validator" }),
 }));
 vi.mock("@/components/hooks/use-activity", () => ({
-  useActivity: () => ({ entries: [], track: vi.fn() }),
+  useActivity: (match: string) => ({
+    entries: [{ label: `sent for ${match}` }],
+    track: vi.fn(),
+  }),
 }));
 vi.mock("@/components/hooks/use-match", () => ({
   useMatch: () => mocks.live,
 }));
 vi.mock("@/components/match/proof-panel", () => ({
-  ProofPanel: (props: { match: MatchView; onEr: boolean }) => {
+  ProofPanel: (props: NonNullable<typeof mocks.panel>) => {
     mocks.panel = props;
     return <div data-testid="proof" />;
   },
@@ -84,6 +91,7 @@ describe("MatchProof", () => {
     render(<MatchProof address={address} />);
     expect(screen.getByTestId("proof")).toBeInTheDocument();
     expect(mocks.panel?.onEr).toBe(true);
+    expect(mocks.panel?.entries).toEqual([{ label: `sent for ${address}` }]);
     expect(
       screen.getByRole("link", { name: "← Back to the match" }),
     ).toHaveAttribute("href", `/match/${address}`);

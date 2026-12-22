@@ -101,7 +101,7 @@ export function MatchRoom({ address }: { address: string }) {
   const actionable = live.live;
   const clock = useChainClock(onEr ? er : null);
   const prices = usePrices(validator);
-  const { track } = useActivity();
+  const { track } = useActivity(address);
   const blockhashes = useMemo(() => new BlockhashCache(er), [er]);
 
   // The session key lives in localStorage; read it as an external store so a reload,
