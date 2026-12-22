@@ -18,6 +18,14 @@ import { ARENA_READY_EVENT, ArenaScene } from "./scenes/arena-scene";
 export const GAME_WIDTH = 1024;
 export const GAME_HEIGHT = 768;
 
+/**
+ * Phaser waits forever for a request that never answers, and the arena waits for every
+ * card face. Give each file one retry, then open the board without its art: a slot with
+ * no texture still shows the symbol, leverage and grade. The worst case (about 10 s)
+ * stays under the host's stall notice and well inside a 30 s commit phase.
+ */
+const LOADER = { timeout: 5_000, maxRetries: 1 };
+
 export interface CreateGameOptions {
   /** Element the canvas is appended to. Must be attached to the document. */
   parent: HTMLElement;
@@ -60,6 +68,7 @@ export function createGame({
     backgroundColor: "#f3f1ec",
     banner: false,
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+    loader: LOADER,
     scene: [new ArenaScene(onIntent)],
     ...(renderer === "headless" && { audio: { noAudio: true } }),
   });

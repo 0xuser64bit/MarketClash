@@ -95,7 +95,9 @@ Three voices, all system fonts so builds stay offline (ADR 0002):
   waiting on data uses `Reading` instead: a caps label over a hairline quoting one
   ink segment, never the mark. The arena field dissolves over 360 ms while the canvas
   settles in over 480 ms. Reduced motion shows the completed mark without the pulse,
-  stills the sweep and skips the splash.
+  stills the sweep and skips the splash. An arena that is not up after 12 s swaps the
+  mark for one plain sentence and a `Reload the page` button; if it finishes late, the
+  board replaces them.
 - Easing: `ease-out`, redefined as `cubic-bezier(0.2, 0.7, 0.2, 1)` (Tailwind's default is
   flatter), 150 ms for state changes.
 - Focus: a 2 px ink outline, offset 2 px, on every focusable element.

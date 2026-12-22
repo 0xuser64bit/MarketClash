@@ -33,6 +33,17 @@ describe("createGame", () => {
     expect(handle.game.scene.isActive(ARENA_SCENE_KEY)).toBe(true);
   });
 
+  it("never waits forever for a card face that does not download", async () => {
+    const { handle } = mount();
+    await handle.ready;
+    const scene = handle.game.scene.getScene<ArenaScene>(ARENA_SCENE_KEY);
+    // Phaser's default timeout is 0: no limit.
+    const timeout = scene.load.xhr.timeout ?? 0;
+    expect(timeout).toBeGreaterThan(0);
+    const attempts = scene.load.maxRetries + 1;
+    expect(timeout * attempts).toBeLessThan(12_000);
+  });
+
   it("renders state set before and after the scene starts", async () => {
     const { handle } = mount();
     handle.setState(arenaState({ title: "Round 1 of 3" }));

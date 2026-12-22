@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ArenaIntent, ArenaState } from "@/game/arena-state";
 import type { CreateGameOptions, GameHandle } from "@/game/create-game";
 import { PageLoader } from "@/components/site/page-loader";
+import { Button } from "@/components/ui/button";
 import { serializeError } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 import styles from "./game-host.module.css";
@@ -22,6 +23,15 @@ type OverlayState = "loading" | "leaving" | "hidden";
 /** Long enough for the loading card's exit animation to finish. */
 const OVERLAY_EXIT_MS = 420;
 
+/**
+ * How long the board may take before the player is told and offered a reload. Longer than
+ * the runtime's own download retries, so it only shows when those cannot help (the game
+ * chunk itself never arrives, or the renderer never starts).
+ */
+export const STALL_MS = 12_000;
+
+const reloadPage = () => window.location.reload();
+
 const log = logger.child({ scope: "game-host" });
 
 /**
@@ -33,6 +43,7 @@ export function GameHost({
   state,
   onIntent,
   label = "Game",
+  onReload = reloadPage,
 }: {
   loadRuntime?: GameRuntimeLoader;
   /** What the arena shows; pushed to the runtime whenever it changes. */
@@ -40,6 +51,8 @@ export function GameHost({
   onIntent?: (intent: ArenaIntent) => void;
   /** Accessible name of the canvas region. */
   label?: string;
+  /** Starts over. A full reload: a module request that hangs cannot be asked for again. */
+  onReload?: () => void;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const handleRef = useRef<GameHandle | undefined>(undefined);
@@ -47,6 +60,7 @@ export function GameHost({
   const intentRef = useRef(onIntent);
   const [status, setStatus] = useState<HostStatus>("loading");
   const [overlay, setOverlay] = useState<OverlayState>("loading");
+  const [stalled, setStalled] = useState(false);
 
   useEffect(() => {
     stateRef.current = state;
@@ -62,6 +76,16 @@ export function GameHost({
     );
     return () => window.clearTimeout(timer);
   }, [overlay]);
+
+  // The runtime keeps loading behind the notice: if it does finish, the board takes over.
+  useEffect(() => {
+    if (status !== "loading") return;
+    const timer = window.setTimeout(() => {
+      log.warn("Game runtime is slow to start", { afterMs: STALL_MS });
+      setStalled(true);
+    }, STALL_MS);
+    return () => window.clearTimeout(timer);
+  }, [status]);
 
   useEffect(() => {
     const parent = containerRef.current;
@@ -103,6 +127,13 @@ export function GameHost({
     };
   }, [loadRuntime]);
 
+  const problem =
+    status === "failed"
+      ? "The game failed to load."
+      : status === "loading" && stalled
+        ? "The board is taking too long to load."
+        : null;
+
   return (
     <div
       role="region"
@@ -114,19 +145,24 @@ export function GameHost({
         className={`${styles.canvas} ${status === "running" ? styles.canvasReady : ""} absolute inset-0`}
         data-testid="game-canvas-parent"
       />
-      {overlay !== "hidden" && (
+      {overlay !== "hidden" && problem === null && (
         <PageLoader
           label={status === "loading" ? "Setting up the arena…" : undefined}
           leaving={overlay === "leaving"}
         />
       )}
-      {status === "failed" && (
-        <p
+      {problem && (
+        <div
           role="alert"
-          className="absolute inset-0 grid place-items-center px-6 text-center text-sm text-ink-2"
+          className="absolute inset-0 flex flex-col items-center justify-center gap-4 px-6 text-center"
         >
-          The game failed to load. Reload the page to try again.
-        </p>
+          <p className="max-w-xs text-sm leading-relaxed text-ink-2">
+            {problem} Reloading keeps your seat and any move you locked in.
+          </p>
+          <Button variant="secondary" onClick={onReload}>
+            Reload the page
+          </Button>
+        </div>
       )}
     </div>
   );

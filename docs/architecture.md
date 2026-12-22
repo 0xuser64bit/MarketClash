@@ -69,6 +69,8 @@ rule blocks a change, revisit the design or write an ADR; do not disable the rul
 - **Phaser** is created by `GameHost` after mount and destroyed on unmount; see
   [ADR 0004](adr/0004-game-runtime-boundary.md). The match room pushes an `ArenaState`
   through `GameHandle.setState`, and the scene sends back a `select-card` intent.
+  Loading is bounded: a card face gets 5 s and one retry, then the board opens without
+  that art. If there is still no board after 12 s, `GameHost` says so and offers a reload.
 - **A live match** is read from Solana until it is delegated, then from its ER over a
   websocket, with a 2 s polling fallback (`useMatch`). The Solana copy of a delegated
   match is the state at delegation time, so the UI never acts on it (`live: false`).

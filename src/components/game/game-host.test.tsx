@@ -1,9 +1,15 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { StrictMode } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ArenaState } from "@/game/arena-state";
 import type { CreateGameOptions, GameHandle } from "@/game/create-game";
-import { GameHost, type GameRuntimeLoader } from "./game-host";
+import { GameHost, type GameRuntimeLoader, STALL_MS } from "./game-host";
 
 function fakeRuntime(ready: Promise<void> = Promise.resolve()) {
   const destroy = vi.fn(() => Promise.resolve());
@@ -19,6 +25,8 @@ function fakeRuntime(ready: Promise<void> = Promise.resolve()) {
   const loadRuntime: GameRuntimeLoader = () => Promise.resolve({ createGame });
   return { createGame, destroy, setState, loadRuntime };
 }
+
+afterEach(() => vi.useRealTimers());
 
 describe("GameHost", () => {
   it("creates the game inside its container and destroys it on unmount", async () => {
@@ -109,6 +117,53 @@ describe("GameHost", () => {
       "Game runtime failed to start",
       expect.objectContaining({ scope: "game-host", level: "error" }),
     );
+  });
+
+  it("offers a reload when the runtime never arrives", async () => {
+    vi.useFakeTimers();
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const onReload = vi.fn();
+    render(
+      <GameHost
+        loadRuntime={() => new Promise(() => {})}
+        onReload={onReload}
+      />,
+    );
+
+    await act(() => vi.advanceTimersByTimeAsync(STALL_MS - 1));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    await act(() => vi.advanceTimersByTimeAsync(1));
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "The board is taking too long to load.",
+    );
+    expect(screen.queryByText("Setting up the arena…")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Reload the page" }));
+    expect(onReload).toHaveBeenCalledTimes(1);
+  });
+
+  it("clears the notice if the board finishes late", async () => {
+    vi.useFakeTimers();
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    let boot: () => void = () => {};
+    const { destroy, loadRuntime } = fakeRuntime(
+      new Promise<void>((resolve) => (boot = resolve)),
+    );
+    render(<GameHost loadRuntime={loadRuntime} />);
+    await act(() => vi.advanceTimersByTimeAsync(STALL_MS));
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+
+    await act(async () => boot());
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(destroy).not.toHaveBeenCalled();
+  });
+
+  it("never shows the notice once the board is up", async () => {
+    vi.useFakeTimers();
+    const { loadRuntime } = fakeRuntime();
+    render(<GameHost loadRuntime={loadRuntime} />);
+    await act(() => vi.advanceTimersByTimeAsync(STALL_MS * 2));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("pushes state to the runtime and forwards intents to the latest handler", async () => {
