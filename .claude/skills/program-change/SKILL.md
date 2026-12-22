@@ -16,7 +16,7 @@ Change: $ARGUMENTS
    - Always the `solana-dev` skill: `references/programs/anchor.md`,
      `references/testing.md` and `references/security.md`.
    - The `magicblock` skill for delegation, VRF or session keys.
-   - The version facts in `docs/integrations.md` and the toolchain notes in
+   - The version facts in `docs/architecture.md` and the toolchain notes in
      `docs/onchain.md`.
 3. **Design the accounts first.**
    - PDA seeds and bumps, space via `InitSpace`, owner, signer and payer.

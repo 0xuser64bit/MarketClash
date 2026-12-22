@@ -24,6 +24,6 @@ Decision: $ARGUMENTS
    it governs. For an unresolved question, use `Open` and replace Decision with "Direction"
    or "Options", plus "Questions to resolve" and "Decide when".
 5. Add the row to the index in `docs/adr/README.md`. Link the ADR from the docs that
-   depend on it (`docs/architecture.md`, `docs/integrations.md`, `docs/onchain.md`).
+   depend on it (`docs/architecture.md`, `docs/onchain.md`, `docs/development.md`).
 6. Run `pnpm format:check`. Commit the ADR with the change it records, unless it only
    records an open question.

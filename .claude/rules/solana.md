@@ -8,8 +8,8 @@ paths:
 
 - Load `solana-dev` (programs, clients, testing, security) and, for Ephemeral Rollups,
   delegation, VRF or session keys, `magicblock`. Check versions in
-  `docs/integrations.md`; never write SDK calls from memory.
-- Security boundaries (see `docs/integrations.md`): every state change checks its signer;
+  `docs/architecture.md`; never write SDK calls from memory.
+- Security boundaries (see `docs/architecture.md`): every state change checks its signer;
   every account's owner, discriminator and PDA seeds are validated; randomness comes only
   from an authenticated VRF callback; session keys never authorize transfers or rewards;
   value settles on the base layer.

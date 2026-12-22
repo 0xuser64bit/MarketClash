@@ -10,7 +10,7 @@ The asset standard determines how ownership is verified in the program, how card
 wallets and marketplaces, and what minting and rewards cost.
 
 Constraint already fixed: rewards and ownership changes settle on the Solana base layer,
-authorized by program checks (see `docs/integrations.md`), never inside an ER alone.
+authorized by program checks (see `docs/architecture.md`), never inside an ER alone.
 
 Facts (2026-12-18): `anchor-spl` 1.2.2 supports Token-2022 with the metadata-pointer and
 token-metadata extensions through CPI (`token_metadata_initialize`), and LiteSVM 0.10 ships

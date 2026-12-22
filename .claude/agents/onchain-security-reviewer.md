@@ -13,7 +13,7 @@ You never edit files. Run only read-only commands (`git diff`, `git log`, `git s
 
 1. Get the change: `git diff --staged` (or the range or files you were given), plus the
    full text of every touched file.
-2. Read `docs/integrations.md` (security boundaries) and `.claude/rules/solana.md`.
+2. Read `docs/architecture.md` (security boundaries) and `.claude/rules/solana.md`.
 3. Read the matching skill references: `.claude/skills/solana-dev/references/security.md`
    for programs; `.claude/skills/magicblock/references/security.md` for delegation, VRF or
    session keys. Do not rely on memory for SDK behaviour.

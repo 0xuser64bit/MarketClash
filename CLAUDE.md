@@ -1,9 +1,9 @@
 # Market Clash
 
-Competitive 1v1 collectible card game on Solana. **Status: devnet product for the MagicBlock
-Solana Blitz hackathon** (program, client and game; see `docs/product.md`).
-Rules, cards and settlement live in the Anchor program; the client renders and sends
-intents. Change gameplay only through `/program-change` or `/game-change`.
+Competitive 1v1 collectible card game on Solana. **Status: devnet product** (program,
+client and game; see `README.md`). Rules, cards and settlement live in the Anchor program;
+the client renders and sends intents. Change gameplay only through `/program-change` or
+`/game-change`.
 
 @AGENTS.md
 
@@ -17,14 +17,14 @@ intents. Change gameplay only through `/program-change` or `/game-change`.
 
 ## Where to look before changing
 
-| Area                            | Read first                                                   |
-| ------------------------------- | ------------------------------------------------------------ |
-| Anything crossing directories   | `docs/architecture.md` (layer rules are lint-enforced)       |
-| `src/app`, `src/components`     | `node_modules/next/dist/docs/`, `.claude/rules/frontend.md`  |
-| `src/game`                      | `phaser4-core` skill, `.claude/rules/game.md`                |
-| `anchor/`, `src/chain`, wallets | `docs/integrations.md`, `solana-dev` and `magicblock` skills |
-| Env vars, secrets               | `src/env.ts`, ADR 0003                                       |
-| Why something is the way it is  | `docs/adr/README.md`                                         |
+| Area                            | Read first                                                                   |
+| ------------------------------- | ---------------------------------------------------------------------------- |
+| Anything crossing directories   | `docs/architecture.md` (layer rules are lint-enforced)                       |
+| `src/app`, `src/components`     | `node_modules/next/dist/docs/`, `.claude/rules/frontend.md`                  |
+| `src/game`                      | `phaser4-core` skill, `.claude/rules/game.md`                                |
+| `anchor/`, `src/chain`, wallets | `docs/architecture.md`, `docs/onchain.md`, `solana-dev`, `magicblock` skills |
+| Env vars, secrets               | `src/env.ts`, ADR 0003                                                       |
+| Why something is the way it is  | `docs/adr/README.md`                                                         |
 
 ## Rules
 
@@ -40,6 +40,8 @@ intents. Change gameplay only through `/program-change` or `/game-change`.
 - Review with the subagents in `.claude/agents/`: `onchain-security-reviewer` for
   `anchor/` and `src/chain`, `architecture-reviewer` for cross-cutting changes,
   `commit-reviewer` before each commit.
+- Claude Code setup: path rules in `.claude/rules/`, project skills in `.claude/skills/`,
+  policy and hooks in `.claude/settings.json` / `.claude/hooks/` (ADR 0010).
 - Vendored skills in `.claude/skills` are read-only (`pnpm skills:verify`).
 - Chain client libraries, ER usage and card assets follow ADRs 0006 to 0008; SBPF v3
   deploys follow ADR 0011. Changing any of them needs a superseding ADR.

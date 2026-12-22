@@ -3,7 +3,7 @@
  * entrypoints in this directory read stdin, call these, and print the decision.
  *
  * A decision is `{ decision: "deny" | "ask", reason }`, or `null` to defer to the normal
- * permission rules in .claude/settings.json. See docs/ai-environment.md.
+ * permission rules in .claude/settings.json (ADR 0010).
  */
 
 /** Matches .env, .env.local, .env.production… but not .env.example or process.env. */
